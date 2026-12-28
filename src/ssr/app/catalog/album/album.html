@@ -1,0 +1,132 @@
+<main class="surco-main">
+    @if (album(); as album) {
+        <a class="back ll-body-sm" routerLink="/catalog" [queryParams]="{ place: album.state }">
+            {{ 'catalog.places.' + album.state + '.title' | transloco }}
+        </a>
+        <header class="surco-header">
+            <div>
+                <h1 class="ll-headline-lg">{{ album.title }}</h1>
+                <p class="state ll-body-md">
+                    <ll-badge [color]="colors[album.state]">{{ 'album.states.' + album.state | transloco }}</ll-badge>
+                    <span class="surco-muted">{{ album.artist.name }}</span>
+                </p>
+            </div>
+            <div class="surco-header__buttons">
+                @if (trashed()) {
+                    <button ll-button="filled" type="button" [loading]="working()" (click)="setState('restored')">
+                        {{ 'restore' | transloco }}
+                    </button>
+                } @else {
+                    <button ll-button="text" type="button" [disabled]="working()" (click)="setState('trashed')">
+                        <ll-icon>delete</ll-icon> {{ 'trash' | transloco }}
+                    </button>
+                    @if (album.state === 'published') {
+                        <button ll-button type="button" [disabled]="working()" (click)="setState('withdrawn')">
+                            <ll-icon>visibility_off</ll-icon> {{ 'album.withdraw' | transloco }}
+                        </button>
+                    }
+                    @if (changed()) {
+                        <button ll-button="text" type="button" [disabled]="working()" (click)="undo()">
+                            {{ 'undo' | transloco }}
+                        </button>
+                        <button ll-button type="button" [loading]="working()" (click)="save()">
+                            {{ 'save' | transloco }}
+                        </button>
+                    }
+                    @if (album.state !== 'published' || album.unpublished) {
+                        <button ll-button="filled" type="button" [loading]="working()" (click)="setState('published')">
+                            {{ 'publish' | transloco }}
+                        </button>
+                    }
+                }
+            </div>
+        </header>
+        <div class="notices">
+            @if (album.error) {
+                <ll-alert color="error" icon="error">{{ 'album.error' | transloco }}</ll-alert>
+            } @else if (album.arriving) {
+                <ll-alert color="info" icon="info">
+                    {{
+                        (album.wanted === 'published' && album.state !== 'published'
+                            ? 'album.publishing'
+                            : 'album.arriving'
+                        ) | transloco: { count: album.arriving }
+                    }}
+                </ll-alert>
+            }
+            @if (album.missing) {
+                <ll-alert color="warning" icon="warning">
+                    {{ 'album.missing' | transloco: { count: album.missing } }}
+                </ll-alert>
+            }
+        </div>
+        <div class="body">
+            <div class="cover">
+                <app-album-cover [coverId]="album.coverId" [name]="album.title" />
+                @if (!trashed()) {
+                    <button ll-button size="sm" type="button" [disabled]="working()" (click)="pickCover()">
+                        <ll-glyph name="cover" /> {{ (album.coverId ? 'cover.change' : 'cover.add') | transloco }}
+                    </button>
+                }
+            </div>
+            <app-album-editor
+                [album]="draft()!"
+                [checked]="checked()"
+                [aside]="aside"
+                [attr.inert]="trashed() ? '' : null"
+                (albumChange)="write($event)"
+            />
+            <ng-template #aside let-song>
+                @if (trackOf(song); as track) {
+                    @switch (track.state) {
+                        @case ('arriving') {
+                            <app-upload-state [file]="track.id">
+                                <ll-badge color="warning">{{ 'album.songs.halfway' | transloco }}</ll-badge>
+                            </app-upload-state>
+                        }
+                        @case ('missing') {
+                            <ll-badge color="error">{{ 'album.songs.missing' | transloco }}</ll-badge>
+                        }
+                        @case ('withdrawn') {
+                            <ll-badge color="warning">{{ 'album.songs.withdrawn' | transloco }}</ll-badge>
+                        }
+                        @case ('draft') {
+                            @if (album.state === 'published') {
+                                <ll-badge color="info">{{ 'album.songs.draft' | transloco }}</ll-badge>
+                            }
+                        }
+                    }
+                    @if (track.state !== 'arriving' && track.state !== 'missing') {
+                        <button
+                            ll-icon-button="text"
+                            type="button"
+                            [attr.aria-label]="'album.songs.menu' | transloco: { title: song.title }"
+                            [llMenuTriggerFor]="menu"
+                        >
+                            <ll-icon>more_vert</ll-icon>
+                        </button>
+                        <ng-template #menu>
+                            <ll-menu>
+                                <button ll-menu-item type="button" (triggered)="withdraw(track)">
+                                    <ll-icon>{{ track.state === 'withdrawn' ? 'visibility' : 'visibility_off' }}</ll-icon>
+                                    {{ (track.state === 'withdrawn' ? 'album.songs.show' : 'album.songs.hide') | transloco }}
+                                </button>
+                                <button ll-menu-item type="button" (triggered)="delete(track)">
+                                    <ll-icon>delete</ll-icon> {{ 'trash' | transloco }}
+                                </button>
+                            </ll-menu>
+                        </ng-template>
+                    }
+                }
+            </ng-template>
+        </div>
+    } @else {
+        <div class="surco-empty">
+            <ll-glyph name="album" size="32" />
+            <p class="ll-body-md surco-muted">
+                {{ (catalog.failure() === 'missing' ? 'albums.missing' : 'broken.text') | transloco }}
+            </p>
+            <a ll-button routerLink="/catalog">{{ 'catalog.back' | transloco }}</a>
+        </div>
+    }
+</main>

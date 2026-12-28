@@ -1,0 +1,50 @@
+{
+    "allOf": [
+        {
+            "$ref": "../../music/models/track.model.json"
+        },
+        {
+            "type": "object",
+            "properties": {
+                "moods": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "tags": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "fileName": {
+                    "type": "string",
+                    "description": "The one it had in the device"
+                },
+                "size": {
+                    "type": "integer",
+                    "format": "int64"
+                },
+                "state": {
+                    "type": "string",
+                    "description": "`arriving`: it has not finished uploading. `missing`: it is not in Vitral anymore",
+                    "enum": [
+                        "arriving",
+                        "draft",
+                        "published",
+                        "withdrawn",
+                        "missing"
+                    ]
+                }
+            },
+            "required": [
+                "moods",
+                "tags",
+                "fileName",
+                "size",
+                "state"
+            ]
+        }
+    ]
+}

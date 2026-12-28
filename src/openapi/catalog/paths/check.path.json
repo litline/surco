@@ -1,0 +1,26 @@
+{
+    "post": {
+        "tags": [
+            "Catalogue"
+        ],
+        "operationId": "checkCatalog",
+        "summary": "Compares Surco with Vitral now. It is also done every night",
+        "responses": {
+            "204": {
+                "description": "Done"
+            },
+            "401": {
+                "$ref": "../../common/responses/unauthorized.response.json"
+            },
+            "403": {
+                "$ref": "../../common/responses/forbidden.response.json"
+            },
+            "503": {
+                "$ref": "../../common/responses/unavailable.response.json"
+            },
+            "500": {
+                "$ref": "../../common/responses/internal-server-error.response.json"
+            }
+        }
+    }
+}

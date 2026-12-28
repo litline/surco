@@ -1,0 +1,36 @@
+{
+    "get": {
+        "tags": [
+            "Music"
+        ],
+        "operationId": "getAlbums",
+        "summary": "Records that are published, the last ones first",
+        "responses": {
+            "200": {
+                "description": "Done",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "../models/album.model.json"
+                            }
+                        }
+                    }
+                }
+            },
+            "401": {
+                "$ref": "../../common/responses/unauthorized.response.json"
+            },
+            "403": {
+                "$ref": "../../common/responses/forbidden.response.json"
+            },
+            "503": {
+                "$ref": "../../common/responses/unavailable.response.json"
+            },
+            "500": {
+                "$ref": "../../common/responses/internal-server-error.response.json"
+            }
+        }
+    }
+}

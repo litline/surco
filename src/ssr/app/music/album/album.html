@@ -1,0 +1,53 @@
+<main class="surco-main">
+    @if (album(); as album) {
+        <header class="head">
+            <app-album-cover [coverId]="album.coverId" [name]="album.title" />
+            <div>
+                <p class="ll-caption surco-muted">{{ 'types.' + album.type | transloco }}</p>
+                <h1 class="ll-headline-lg surco-break">{{ album.title }}</h1>
+                <p class="ll-title-md">{{ album.artist.name }}</p>
+                <p class="ll-body-sm surco-muted ll-tabular">
+                    {{ [album.released?.slice(0, 4), (album.tracks === 1 ? 'albums.song' : 'albums.songs') | transloco: { count: album.tracks }, duration()] | join }}
+                </p>
+                @if (session.curates()) {
+                    <a ll-button [routerLink]="['/catalog/albums', album.id]">
+                        <ll-icon>edit</ll-icon> {{ 'edit' | transloco }}
+                    </a>
+                }
+            </div>
+        </header>
+        @for (disc of discs(); track disc.number) {
+            @if (discs().length > 1) {
+                <h2 class="ll-title-md surco-subtitle">{{ 'editor.discNumber' | transloco: { disc: disc.number } }}</h2>
+            }
+            <ol class="songs">
+                @for (song of disc.songs; track song.id) {
+                    <li class="song">
+                        <span class="song__number ll-body-sm surco-muted ll-tabular">{{ song.track }}</span>
+                        <span class="song__name">
+                            <span class="ll-body-md">{{ song.title }}</span>
+                            @if (others(song.artists); as others) {
+                                <span class="ll-body-sm surco-muted">{{ others }}</span>
+                            }
+                        </span>
+                        <span class="ll-body-sm surco-muted ll-tabular">{{ song.duration | duration }}</span>
+                    </li>
+                }
+            </ol>
+        }
+        @if (album.credits) {
+            <h2 class="ll-title-md surco-subtitle">{{ 'editor.credits' | transloco }}</h2>
+            <p class="text ll-body-sm">{{ album.credits }}</p>
+        }
+        @if (album.license) {
+            <h2 class="ll-title-md surco-subtitle">{{ 'editor.license' | transloco }}</h2>
+            <p class="text ll-body-sm">{{ album.license }}</p>
+        }
+    } @else {
+        <div class="surco-empty">
+            <ll-icon [size]="32">album</ll-icon>
+            <p class="ll-body-md surco-muted">{{ (missing() ? 'albums.missing' : 'broken.text') | transloco }}</p>
+            <a ll-button routerLink="/">{{ 'albums.back' | transloco }}</a>
+        </div>
+    }
+</main>

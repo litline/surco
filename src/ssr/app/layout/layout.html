@@ -1,0 +1,61 @@
+@if (session.state() === 'ready') {
+    <div class="layout">
+        <app-header>
+            <span llToolbarSpacer></span>
+            <app-language-switch />
+            <app-theme-toggle />
+            <app-account-menu />
+        </app-header>
+        <div class="layout__body">
+            <!-- Whoever only listens has one screen -->
+            @if (session.curates()) {
+                <app-nav />
+            }
+            <div #content class="layout__content"><router-outlet /></div>
+        </div>
+    </div>
+} @else {
+    <div class="gate">
+        <div class="gate__brand">
+            <app-living-logo through [size]="132" [busy]="!drawn()" />
+            <span class="gate__name">Surco</span>
+        </div>
+        <div class="gate__side">
+            <header class="gate__top">
+                <app-language-switch />
+                <app-theme-toggle />
+                <app-account-menu />
+            </header>
+            <main class="gate__main">
+                @switch (session.state()) {
+                    @case ('anonymous') {
+                        <h1 class="ll-headline-lg">{{ 'welcome.title' | transloco }}</h1>
+                        <p class="ll-body-md surco-muted">{{ 'welcome.text' | transloco }}</p>
+                        @if (login() === 'failed') {
+                            <ll-alert color="error" icon="error">{{ 'welcome.failed' | transloco }}</ll-alert>
+                        }
+                        <a ll-button="filled" size="lg" href="/auth/login">
+                            <ll-icon>login</ll-icon> {{ 'welcome.enter' | transloco }}
+                        </a>
+                    }
+                    @case ('forbidden') {
+                        <h1 class="ll-headline-lg">{{ 'forbidden.title' | transloco }}</h1>
+                        <p class="ll-body-md surco-muted surco-break">
+                            {{ 'forbidden.text' | transloco: { name: session.me()?.email ?? session.me()?.name } }}
+                        </p>
+                    }
+                    @case ('error') {
+                        <h1 class="ll-headline-lg">{{ 'broken.title' | transloco }}</h1>
+                        <p class="ll-body-md surco-muted">{{ 'broken.text' | transloco }}</p>
+                        <button ll-button type="button" (click)="session.refresh()">
+                            <ll-icon>refresh</ll-icon> {{ 'broken.retry' | transloco }}
+                        </button>
+                    }
+                }
+            </main>
+            @if (version(); as version) {
+                <footer class="gate__foot ll-tabular">Surco {{ version }}</footer>
+            }
+        </div>
+    </div>
+}

@@ -1,0 +1,187 @@
+<main class="surco-main" llDropTarget [disabled]="!!uploads.reading()" (filesDropped)="drop($event)">
+    <header class="surco-header">
+        <div>
+            <h1 class="ll-headline-lg">{{ 'uploads.title' | transloco }}</h1>
+            <p class="ll-body-md surco-muted">{{ 'uploads.text' | transloco }}</p>
+        </div>
+        <div class="surco-header__buttons">
+            <button ll-button type="button" [disabled]="!!uploads.reading()" (click)="pick(false)">
+                <ll-icon>audio_file</ll-icon> {{ 'uploads.files' | transloco }}
+            </button>
+            <button ll-button="filled" type="button" [disabled]="!!uploads.reading()" (click)="pick(true)">
+                <ll-icon>create_new_folder</ll-icon> {{ 'uploads.folder' | transloco }}
+            </button>
+        </div>
+    </header>
+    <div class="notices" aria-live="polite">
+        @if (uploads.reading(); as reading) {
+            <p class="ll-body-md">{{ 'uploads.reading' | transloco: reading }}</p>
+        }
+        @if (uploads.progress(); as progress) {
+            <div class="progress">
+                <p class="ll-body-md ll-tabular">
+                    {{
+                        [
+                            'uploads.moving' | transloco: { done: progress.arrived, total: progress.files },
+                            'uploads.bytes' | transloco: { done: progress.done | bytes, total: progress.total | bytes },
+                        ] | join
+                    }}
+                </p>
+                <ll-progress-bar [value]="progress.percent" [attr.aria-label]="'uploads.title' | transloco" />
+            </div>
+            @switch (uploads.queueState()) {
+                @case ('offline') {
+                    <ll-alert color="warning" icon="cloud_off">{{ 'uploads.queue.offline' | transloco }}</ll-alert>
+                }
+                @case ('unavailable') {
+                    <ll-alert color="warning" icon="cloud_off">{{ 'uploads.queue.unavailable' | transloco }}</ll-alert>
+                }
+                @case ('blocked') {
+                    <ll-alert color="error" icon="error">{{ 'uploads.queue.blocked' | transloco }}</ll-alert>
+                }
+            }
+            @if (progress.failed) {
+                <ll-alert color="error" icon="error">
+                    {{ 'uploads.failed' | transloco: { count: progress.failed } }}
+                    <button llAlertAction ll-button="text" size="sm" type="button" (click)="uploads.retry()">
+                        {{ 'broken.retry' | transloco }}
+                    </button>
+                </ll-alert>
+            }
+        }
+        @if (uploads.known(); as count) {
+            <ll-alert color="info" icon="info">{{ 'uploads.known' | transloco: { count } }}</ll-alert>
+        }
+    </div>
+    @if (rows().length) {
+        <div class="surco-header drafts__head">
+            <h2 class="ll-title-md">{{ 'uploads.drafts' | transloco: { count: rows().length } }}</h2>
+            @if (rows().length > 1) {
+                <button ll-button type="button" [loading]="savingAll()" (click)="saveAll()">
+                    {{ 'uploads.all.button' | transloco }}
+                </button>
+            }
+        </div>
+        <ul class="drafts">
+            @for (draft of rows(); track draft.key) {
+                <li class="draft">
+                    <div class="draft__row">
+                        <app-album-cover [name]="draft.album.title" [src]="draft.cover?.url" />
+                        <div class="draft__name">
+                            <span class="ll-body-md">{{ draft.album.title || ('uploads.untitled' | transloco) }}</span>
+                            <span class="ll-body-sm surco-muted">
+                                {{
+                                    [
+                                        draft.album.artist,
+                                        draft.album.released.slice(0, 4),
+                                        (draft.album.songs.length === 1 ? 'albums.song' : 'albums.songs') | transloco: { count: draft.album.songs.length },
+                                        draft.warnings
+                                            ? ('uploads.warnings' | transloco: { count: draft.warnings })
+                                            : '',
+                                    ] | join
+                                }}
+                            </span>
+                        </div>
+                        <div class="draft__buttons">
+                            <button ll-button size="sm" type="button" [disabled]="draft.saving" (click)="save(draft, false)">
+                                {{ 'uploads.save' | transloco }}
+                            </button>
+                            <button
+                                ll-button="filled"
+                                size="sm"
+                                type="button"
+                                [loading]="draft.saving"
+                                (click)="save(draft, true)"
+                            >
+                                {{ 'publish' | transloco }}
+                            </button>
+                            <button
+                                ll-icon-button="text"
+                                type="button"
+                                [attr.aria-expanded]="open() === draft.key"
+                                [attr.aria-label]="'uploads.review' | transloco: { title: draft.album.title }"
+                                (click)="toggle(draft.key)"
+                            >
+                                <ll-icon>{{ open() === draft.key ? 'expand_less' : 'expand_more' }}</ll-icon>
+                            </button>
+                        </div>
+                    </div>
+                    @if (draft.problem) {
+                        <ll-alert color="error" icon="error">{{ 'uploads.problems.' + draft.problem | transloco }}</ll-alert>
+                    }
+                    @if (open() === draft.key) {
+                        <div class="draft__form">
+                            <div class="draft__cover">
+                                <app-album-cover [name]="draft.album.title" [src]="draft.cover?.url" />
+                                <button ll-button size="sm" type="button" (click)="pickCover(draft.key)">
+                                    <ll-glyph name="cover" />
+                                    {{ (draft.cover ? 'cover.change' : 'cover.add') | transloco }}
+                                </button>
+                                @if (!draft.cover) {
+                                    <p class="ll-body-sm surco-muted">{{ 'cover.none' | transloco }}</p>
+                                }
+                            </div>
+                            <div class="draft__fields">
+                                @if (draft.into; as into) {
+                                    <ll-alert color="info" icon="info">
+                                        {{ 'uploads.join.text' | transloco: { title: into.title } }}
+                                        <ll-checkbox
+                                            [checked]="draft.join"
+                                            (change)="uploads.change(draft.key, { join: $event.checked })"
+                                            >{{ 'uploads.join.label' | transloco }}</ll-checkbox
+                                        >
+                                    </ll-alert>
+                                }
+                                <app-album-editor
+                                    [album]="draft.album"
+                                    [checked]="draft.failure === 'mistakes'"
+                                    [aside]="aside"
+                                    (albumChange)="uploads.change(draft.key, { album: $event })"
+                                />
+                                <ng-template #aside let-song>
+                                    <app-upload-state [file]="song.key" />
+                                    <button
+                                        ll-icon-button="text"
+                                        type="button"
+                                        [attr.aria-label]="'uploads.remove' | transloco: { title: song.title }"
+                                        (click)="uploads.removeSong(draft.key, song.key)"
+                                    >
+                                        <ll-icon>close</ll-icon>
+                                    </button>
+                                </ng-template>
+                                <button
+                                    ll-button="text"
+                                    class="draft__discard"
+                                    type="button"
+                                    [disabled]="draft.saving"
+                                    (click)="discard(draft)"
+                                >
+                                    <ll-icon>delete</ll-icon> {{ 'uploads.discard.button' | transloco }}
+                                </button>
+                            </div>
+                        </div>
+                    }
+                </li>
+            }
+        </ul>
+    } @else if (!uploads.reading() && !uploads.saved().length && !uploads.progress()) {
+        <div class="surco-empty">
+            <ll-icon [size]="32">library_music</ll-icon>
+            <h2 class="ll-title-md">{{ 'uploads.empty.title' | transloco }}</h2>
+            <p class="ll-body-md surco-muted">{{ 'uploads.empty.text' | transloco }}</p>
+        </div>
+    }
+    @if (uploads.saved().length) {
+        <h2 class="ll-title-md surco-subtitle">{{ 'uploads.saved.title' | transloco }}</h2>
+        <ul class="saved">
+            @for (one of uploads.saved(); track one.id + $index) {
+                <li>
+                    <a [routerLink]="['/catalog/albums', one.id]">{{ one.title }}</a>
+                    <span class="ll-body-sm surco-muted">{{
+                        (one.published ? 'uploads.saved.published' : 'uploads.saved.draft') | transloco
+                    }}</span>
+                </li>
+            }
+        </ul>
+    }
+</main>

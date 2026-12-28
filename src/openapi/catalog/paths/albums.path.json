@@ -1,0 +1,52 @@
+{
+    "post": {
+        "tags": [
+            "Catalogue"
+        ],
+        "operationId": "createAlbum",
+        "summary": "A new record, as a draft, or more songs for one. Its files can be still uploading",
+        "requestBody": {
+            "required": true,
+            "content": {
+                "application/json": {
+                    "schema": {
+                        "$ref": "../requests/album-create.request.json"
+                    }
+                }
+            }
+        },
+        "responses": {
+            "201": {
+                "description": "Done",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "../models/catalog-album-detail.model.json"
+                        }
+                    }
+                }
+            },
+            "400": {
+                "$ref": "../../common/responses/bad-request.response.json"
+            },
+            "401": {
+                "$ref": "../../common/responses/unauthorized.response.json"
+            },
+            "403": {
+                "$ref": "../../common/responses/forbidden.response.json"
+            },
+            "404": {
+                "$ref": "../../common/responses/not-found.response.json"
+            },
+            "409": {
+                "$ref": "../../common/responses/conflict.response.json"
+            },
+            "503": {
+                "$ref": "../../common/responses/unavailable.response.json"
+            },
+            "500": {
+                "$ref": "../../common/responses/internal-server-error.response.json"
+            }
+        }
+    }
+}

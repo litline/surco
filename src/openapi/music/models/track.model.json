@@ -1,0 +1,49 @@
+{
+    "type": "object",
+    "properties": {
+        "id": {
+            "type": "string",
+            "description": "The one of its file in Vitral",
+            "format": "uuid"
+        },
+        "title": {
+            "type": "string"
+        },
+        "artists": {
+            "type": "array",
+            "items": {
+                "$ref": "./artist.model.json"
+            },
+            "description": "Who plays in it, also the guests"
+        },
+        "disc": {
+            "type": "integer",
+            "minimum": 1
+        },
+        "track": {
+            "type": "integer",
+            "minimum": 1
+        },
+        "duration": {
+            "type": "number",
+            "description": "Seconds"
+        },
+        "year": {
+            "type": "integer",
+            "description": "When it was recorded, not when it was published again"
+        },
+        "genres": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        }
+    },
+    "required": [
+        "id",
+        "title",
+        "artists",
+        "disc",
+        "genres"
+    ]
+}

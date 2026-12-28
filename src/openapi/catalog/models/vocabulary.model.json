@@ -1,0 +1,36 @@
+{
+    "type": "object",
+    "description": "What is already written, to write it the same way",
+    "properties": {
+        "artists": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        },
+        "genres": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        },
+        "moods": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        },
+        "tags": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        }
+    },
+    "required": [
+        "artists",
+        "genres",
+        "moods",
+        "tags"
+    ]
+}

@@ -1,0 +1,30 @@
+{
+    "get": {
+        "tags": [
+            "Catalogue"
+        ],
+        "operationId": "getVocabulary",
+        "summary": "What is already written, to suggest it",
+        "responses": {
+            "200": {
+                "description": "Done",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "../models/vocabulary.model.json"
+                        }
+                    }
+                }
+            },
+            "401": {
+                "$ref": "../../common/responses/unauthorized.response.json"
+            },
+            "403": {
+                "$ref": "../../common/responses/forbidden.response.json"
+            },
+            "500": {
+                "$ref": "../../common/responses/internal-server-error.response.json"
+            }
+        }
+    }
+}

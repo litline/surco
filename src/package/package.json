@@ -1,0 +1,40 @@
+{
+    "name": "@litline/surco",
+    "version": "0.0.0-development",
+    "description": "Client of the API of Surco",
+    "author": "Xuty",
+    "license": "MIT",
+    "homepage": "https://github.com/litline/surco#readme",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/litline/surco.git"
+    },
+    "bugs": {
+        "url": "https://github.com/litline/surco/issues"
+    },
+    "keywords": [
+        "surco",
+        "music",
+        "self-hosted",
+        "openapi",
+        "client",
+        "typescript"
+    ],
+    "type": "module",
+    "sideEffects": false,
+    "main": "./index.js",
+    "types": "./types/package/index.d.ts",
+    "exports": {
+        ".": {
+            "types": "./types/package/index.d.ts",
+            "default": "./index.js"
+        },
+        "./package.json": "./package.json"
+    },
+    "dependencies": {
+        "openapi-fetch": "*"
+    },
+    "publishConfig": {
+        "access": "public"
+    }
+}

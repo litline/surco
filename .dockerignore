@@ -1,0 +1,4 @@
+# The image only takes the build (see Dockerfile)
+*
+!healthcheck.mjs
+!dist/surco

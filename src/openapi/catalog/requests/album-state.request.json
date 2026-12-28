@@ -1,0 +1,19 @@
+{
+    "type": "object",
+    "properties": {
+        "state": {
+            "type": "string",
+            "description": "`published`: when every song has arrived. `restored`: out of the trash, without publishing it",
+            "enum": [
+                "published",
+                "withdrawn",
+                "trashed",
+                "restored"
+            ]
+        }
+    },
+    "required": [
+        "state"
+    ],
+    "additionalProperties": false
+}

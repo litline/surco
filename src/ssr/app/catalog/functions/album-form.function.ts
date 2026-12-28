@@ -1,0 +1,61 @@
+import { AlbumCreate, AlbumUpdate, CatalogAlbumDetail, TrackWrite } from '@package';
+
+import { IAlbumDraft, ISongDraft } from '../../../../music/album-draft.interface';
+
+const DATE = /^\d{4}(-\d{2}(-\d{2})?)?$/;
+
+/** What the form shows of a record that there is */
+export function toDraft({ title, artist, type, released, license, credits, songs }: CatalogAlbumDetail): IAlbumDraft {
+    return {
+        title,
+        artist: artist.name,
+        type,
+        released: released ?? '',
+        license: license ?? '',
+        credits: credits ?? '',
+        songs: songs.map(({ id, fileName, title: name, artists, disc, track, year, genres, moods, tags, duration }) => ({
+            ...{ key: id, fileName, title: name, artists: artists.map((one) => one.name), disc, track, year },
+            ...{ genres, moods, tags, duration },
+        })),
+    };
+}
+
+/** What can not be saved, for the form to say it */
+export function findMistakes({ title, artist, released, songs }: IAlbumDraft): string[] {
+    return [
+        ...(title.trim() ? [] : ['title']),
+        ...(artist.trim() ? [] : ['artist']),
+        ...(!released.trim() || DATE.test(released.trim()) ? [] : ['released']),
+        ...(songs.every((song) => song.title.trim() && song.artists.length) ? [] : ['songs']),
+    ];
+}
+
+const toTrack = (id: string, { title, artists, disc, track, year, genres, moods, tags }: ISongDraft): TrackWrite => ({
+    ...{ id, title: title.trim(), artists, disc, track, year, genres, moods, tags },
+});
+
+export function toCreate(draft: IAlbumDraft, ids: string[], albumId?: string): AlbumCreate {
+    const { title, artist, type, released, license, credits, songs } = draft;
+
+    return {
+        title: title.trim(),
+        artist: artist.trim(),
+        type,
+        ...(released.trim() && { released: released.trim() }),
+        ...(license.trim() && { license: license.trim() }),
+        ...(credits.trim() && { credits: credits.trim() }),
+        ...(albumId && { albumId }),
+        songs: songs.map((song, index) => toTrack(ids[index], song)),
+    };
+}
+
+export const toUpdate = ({ title, artist, type, released, license, credits, songs }: IAlbumDraft): AlbumUpdate => ({
+    title: title.trim(),
+    artist: artist.trim(),
+    type,
+    released: released.trim() || null,
+    license: license.trim() || null,
+    credits: credits.trim() || null,
+    // Without songs there is nothing to say about them
+    ...(songs.length && { songs: songs.map((song) => toTrack(song.key, song)) }),
+});

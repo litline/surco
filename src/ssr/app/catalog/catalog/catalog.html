@@ -1,0 +1,110 @@
+<main class="surco-main">
+    <header class="surco-header">
+        <div>
+            <h1 class="ll-headline-lg">{{ 'catalog.title' | transloco }}</h1>
+            <p class="ll-body-md surco-muted">{{ 'catalog.text' | transloco }}</p>
+        </div>
+        <div class="surco-header__buttons">
+            <button ll-button type="button" [loading]="checking()" (click)="check()">
+                <ll-icon>sync</ll-icon> {{ 'catalog.check' | transloco }}
+            </button>
+            <a ll-button="filled" routerLink="/catalog/upload">
+                <ll-icon>upload</ll-icon> {{ 'uploads.title' | transloco }}
+            </a>
+        </div>
+    </header>
+    @if (catalog.failure()) {
+        <ll-alert class="space" color="error" icon="error">{{ 'broken.text' | transloco }}</ll-alert>
+    } @else {
+        @if (catalog.unfinished(); as count) {
+            <ll-alert class="space" color="info" icon="info">{{ 'catalog.unfinished' | transloco: { count } }}</ll-alert>
+        }
+        <nav ll-tab-nav-bar class="space" [attr.aria-label]="'catalog.title' | transloco">
+            @for (tab of tabs(); track tab.place) {
+                <a
+                    ll-tab-link
+                    routerLink="/catalog"
+                    [queryParams]="{ place: tab.place }"
+                    [active]="here() === tab.place"
+                    >{{ 'catalog.places.' + tab.place + '.title' | transloco }}
+                    @if (tab.count) {
+                        <span class="surco-muted ll-tabular">{{ tab.count }}</span>
+                    }
+                </a>
+            }
+        </nav>
+        @if (here() === 'loose' || here() === 'trashed') {
+            <p class="space ll-body-md surco-muted">{{ 'catalog.places.' + here() + '.text' | transloco }}</p>
+        }
+        <ul class="rows">
+            @for (album of albums(); track album.id) {
+                <li>
+                    <a class="row row--link" [routerLink]="['/catalog/albums', album.id]">
+                        <app-album-cover size="small" [coverId]="album.coverId" [name]="album.title" />
+                        <span class="row__name">
+                            <span class="ll-body-md">{{ album.title }}</span>
+                            <span class="ll-body-sm surco-muted">
+                                {{
+                                    [
+                                        album.artist.name,
+                                        album.released?.slice(0, 4),
+                                        (album.tracks === 1 ? 'albums.song' : 'albums.songs') | transloco: { count: album.tracks },
+                                    ] | join
+                                }}
+                            </span>
+                        </span>
+                        <span class="row__badges">
+                            @if (album.error) {
+                                <ll-badge color="error">{{ 'catalog.badges.error' | transloco }}</ll-badge>
+                            } @else if (album.arriving) {
+                                <ll-badge color="info">{{
+                                    'catalog.badges.arriving' | transloco: { count: album.arriving }
+                                }}</ll-badge>
+                            } @else if (album.pending) {
+                                <ll-badge color="info">{{ 'catalog.badges.pending' | transloco }}</ll-badge>
+                            }
+                            @if (album.missing) {
+                                <ll-badge color="warning">{{
+                                    'catalog.badges.missing' | transloco: { count: album.missing }
+                                }}</ll-badge>
+                            }
+                        </span>
+                        <ll-icon class="surco-muted">chevron_right</ll-icon>
+                    </a>
+                </li>
+            }
+            @for (file of files(); track file.id) {
+                <li class="row">
+                    <span class="row__icon surco-muted"
+                        >@if (file.type.startsWith('image/')) {
+                            <ll-glyph name="cover" />
+                        } @else {
+                            <ll-glyph name="uncatalogued" />
+                        }</span
+                    >
+                    <span class="row__name">
+                        <span class="ll-body-md">{{ file.title ?? file.name }}</span>
+                        <span class="ll-body-sm surco-muted">
+                            {{ [file.artist, file.album, file.path, file.duration | duration, file.size | bytes] | join }}
+                        </span>
+                    </span>
+                    @if (here() === 'trashed') {
+                        <button ll-button size="sm" type="button" (click)="restore(file.id)">
+                            {{ 'restore' | transloco }}
+                        </button>
+                    } @else {
+                        <button ll-button size="sm" type="button" (click)="delete(file.id)">
+                            {{ 'trash' | transloco }}
+                        </button>
+                    }
+                </li>
+            }
+        </ul>
+        @if (!albums().length && !files().length) {
+            <div class="surco-empty">
+                <ll-icon [size]="32">library_music</ll-icon>
+                <p class="ll-body-md surco-muted">{{ 'catalog.places.' + here() + '.none' | transloco }}</p>
+            </div>
+        }
+    }
+</main>

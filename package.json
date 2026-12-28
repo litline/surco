@@ -1,0 +1,72 @@
+{
+    "name": "surco",
+    "version": "0.0.0-development",
+    "private": true,
+    "license": "MIT",
+    "description": "Music by invitation: your own records, kept in Vitral",
+    "scripts": {
+        "prestart": "npm run openapi:build",
+        "start": "set -a && . ./.env && ng serve --port $SERVER_PORT",
+        "dev:up": "docker compose up -d",
+        "dev:setup": "node --env-file=.env scripts/dev-setup.mjs",
+        "grant-access": "node scripts/grant-access.mjs",
+        "prebuild": "npm run openapi:build",
+        "build": "ng build && npm run build:package",
+        "build:package": "node scripts/build-package.mjs",
+        "start:prod": "node --env-file=.env dist/surco/server/server.mjs",
+        "openapi:bundle": "redocly bundle src/openapi/definition.json --output src/openapi/specification.json",
+        "openapi:test": "redocly lint src/openapi/specification.json",
+        "openapi:types": "openapi-typescript src/openapi/specification.json -o src/openapi/specification.d.ts",
+        "openapi:build": "npm run openapi:bundle && npm run openapi:test && npm run openapi:types",
+        "test": "npm run test:server && npm run test:web",
+        "test:server": "vitest run --config vitest.config.mts",
+        "test:web": "ng test",
+        "test:coverage": "npm run test:server -- --coverage && npm run test:web -- --configuration=coverage",
+        "typecheck": "tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.spec.json --noEmit && tsc -p tsconfig.package.json --noEmit --emitDeclarationOnly false"
+    },
+    "dependencies": {
+        "@angular/cdk": "^22.3.5",
+        "@angular/common": "^22.3.3",
+        "@angular/compiler": "^22.3.3",
+        "@angular/core": "^22.3.3",
+        "@angular/forms": "^22.3.4",
+        "@angular/platform-browser": "^22.3.3",
+        "@angular/platform-server": "^22.3.3",
+        "@angular/router": "^22.3.3",
+        "@angular/ssr": "^22.3.1",
+        "@jsverse/transloco": "^8.4.1",
+        "@litline/design": "^1.3.0",
+        "@litline/vitral": "^1.11.0",
+        "ajv": "^8.20.0",
+        "express": "^5.1.0",
+        "inversify": "^8.1.0",
+        "music-metadata": "^13.8.0",
+        "openapi-fetch": "^0.17.0",
+        "openid-client": "^6.9.1",
+        "pg": "^8.23.1",
+        "reflect-metadata": "^0.2.2",
+        "rxjs": "~7.8.0",
+        "tslib": "^2.9.1"
+    },
+    "devDependencies": {
+        "@angular/build": "^22.3.1",
+        "@angular/cli": "^22.3.1",
+        "@angular/compiler-cli": "^22.3.3",
+        "@electric-sql/pglite": "^0.6.4",
+        "@redocly/cli": "^2.25.3",
+        "@types/express": "^5.0.6",
+        "@types/node": "^24.19.5",
+        "@types/pg": "^8.23.1",
+        "@vitest/coverage-v8": "^4.1.12",
+        "esbuild": "^0.28.2",
+        "jsdom": "^28.1.0",
+        "openapi-typescript": "^7.13.0",
+        "typescript": "~6.0.0",
+        "vitest": "^4.1.12"
+    },
+    "overrides": {
+        "openapi-typescript": {
+            "typescript": "$typescript"
+        }
+    }
+}

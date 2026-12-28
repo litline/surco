@@ -1,0 +1,547 @@
+# Surco: diseño de la v1
+
+Estado, 2026-12-28: construidas las fases 1 y [2](#resultados-de-la-fase-2), **sin desplegar**. Se sube, se ordena y se publica; todavía no suena nada. De la [fase 0](#resultados-de-la-fase-0) falta acabar la prueba del móvil.
+
+## 1. Qué es
+
+Un Spotify privado, por invitación. La música se sube, se ordena, se publica y se escucha en Surco.
+
+Un surco es la línea de un disco: la aguja la recorre y suena.
+
+| Pieza | Quién la pone |
+|---|---|
+| Cuentas, login y permisos | Ory, con Bia |
+| Guardar los ficheros, clasificarlos con etiquetas y carpetas, y mover los bytes | Vitral, sobre Block IO |
+| Subir, fichas de autores y discos, publicación, escucha y copias en el dispositivo | **Este proyecto** |
+
+**Vitral es una pieza de la instalación**, como PostgreSQL. Quien usa o administra Surco no entra en él ni necesita saber que existe.
+
+**Hay un solo catálogo, común.** Suben y organizan quienes tienen ese permiso, y todos los invitados escuchan lo mismo. Cada uno tiene sus favoritos y sus listas.
+
+**Fuera de la v1:** bibliotecas privadas, enlaces públicos, transcodificar, letras, recomendaciones y una aplicación nativa.
+
+**iPhone y Mac quedan fuera**, igual que en Vitral, por lo que cuesta soportarlos.
+
+## 2. Entrar y permisos
+
+Se entra como en Vitral: OAuth2 con PKCE y las pantallas de Bia. El servidor guarda la sesión, y el navegador nunca ve los tokens.
+
+El modelo de permisos es el mismo, sin espacios de nombres nuevos en Keto. Se reparten desde Surco, con la API de Bia (`/api/applications/surco`).
+
+| Permiso | Deja | En Keto |
+|---|---|---|
+| Entrar | Escuchar lo publicado, y lo suyo: favoritos, listas y copias en el dispositivo | `Application:surco` → `use` |
+| Catálogo | Subir, ordenar, publicar y retirar | `Resource:surco/catalog` → `update` |
+| Repartir perfiles | Invitar y quitar gente | `Application:surco` → `manageMembers` |
+| Administrarlo todo | Todo lo anterior, y cambiar los perfiles | `Application:surco` → `configure` |
+
+| Perfil | Deja |
+|---|---|
+| Oyente | Entrar |
+| Curador | Entrar y el catálogo |
+| Administración | Todo |
+
+- **Tener cuenta no basta.** Sin `use`, Surco dice que falta la invitación.
+- **Nada por disco ni por canción en Keto**, como en Vitral. Qué se ve lo dice la etiqueta `published`.
+- Si Keto no responde, no entra nadie.
+
+## 3. Surco y Vitral
+
+### Una cuenta de servicio
+
+Surco habla con Vitral como una máquina, sin nadie delante. Es el caso que ya describe la guía de Hydra de Bia:
+
+| Dónde | Qué es |
+|---|---|
+| **Hydra** | Un cliente, `surco-vitral`, con *credenciales de cliente*, que solo sirve para Vitral (`audience`) |
+| **Keto** | `ServiceAccount:surco-vitral`, con un perfil de Vitral que deja entrar y subir |
+| **Vitral** | La dueña de todos los ficheros de Surco, con su cuota |
+
+- **Es de la instalación, no de una persona.** Se configura una vez, al desplegar, con tres variables: `VITRAL_URL`, `VITRAL_CLIENT_ID` y `VITRAL_CLIENT_SECRET`. En Surco no hay ninguna pantalla para conectarla.
+- **Nadie inicia sesión con ella.** La música no se ve en la web de Vitral. En su administración sale Surco, cuánto ocupa y su cuota, y nada más.
+- **Solo alcanza lo suyo.** No puede ver ni tocar los ficheros de las personas que usen ese Vitral, ni ellas los de Surco.
+- **No hay nada que renovar ni que guardar.** Surco pide un token con su secreto, lo usa 15 minutos y pide otro.
+- **Puede tirar a la papelera, pero no vaciarla.** Un fallo de Surco se puede deshacer durante 30 días.
+- **Se corta** quitándole el perfil en Keto: Vitral lo nota en 30 segundos.
+
+Son dos clientes de Hydra distintos: `surco`, con el que entran las personas, y `surco-vitral`, con el que entra la máquina.
+
+### Quién hace qué
+
+```mermaid
+flowchart LR
+    curador([Curador]) -- sube, ordena, publica --> surco[Surco]
+    oyente([Oyente]) -- escucha --> surco
+    surco -- fichas, listas y sesiones --> postgres[(PostgreSQL)]
+    surco -- cuenta de servicio --> vitral[API de Vitral]
+    curador == bytes, WebRTC ==> transfer[Transferencias de Vitral]
+    oyente == bytes, WebRTC ==> transfer
+    transfer --> blockio[Block IO]
+    surco -- login y permisos --> bia[Bia y Ory]
+```
+
+- **El navegador solo habla con la API de Surco.** Surco comprueba quién es y qué puede, y pide a Vitral un permiso firmado para esa persona y ese fichero.
+- **Los bytes van directos** entre el dispositivo y el servicio de transferencias de Vitral. No pasan por Surco ni por el túnel de Cloudflare, y no hay puertos abiertos. El porqué está en la sección 5 del diseño de Vitral.
+
+## 4. Dónde vive cada cosa
+
+| Dónde | Qué guarda |
+|---|---|
+| **Vitral** | El catálogo: los ficheros, sus etiquetas y las carpetas `autor/disco` |
+| **PostgreSQL de Surco** | La ficha de cada autor y disco (carátula, fecha, tipo), quién escucha y lo suyo |
+| **El dispositivo** | Copias cifradas para escuchar sin red |
+
+### Las etiquetas
+
+Vitral propone etiquetas para cualquier fichero: el tipo, el año, las carpetas de origen. Surco sabe que es música, y escribe las suyas **al subir**, sin pasar por esas propuestas:
+
+| Etiqueta | Ejemplo |
+|---|---|
+| `album-artist:` | `album-artist:Los Planetas`: de quién es el disco |
+| `artist:` | `artist:Los Planetas`: quién suena en la canción. Una por cada uno, también los invitados |
+| `album:` | `album:Una semana en el motor de un autobús` |
+| `type:` | `type:album`, `type:ep`, `type:single`, `type:compilation` |
+| `released:`, `year:`, `decade:` | `released:1998-04-13`, `year:1998`, `decade:1990`. Las dos últimas las pone Surco solo |
+| `genre:` | `genre:indie`. Puede llevar varios |
+| `disc:`, `track:` | `disc:1`, `track:3` |
+| `kind:` | `kind:audio`, `kind:cover` |
+| `published`, `week:` | Está publicada, y en qué semana: `week:2026-52` |
+| `mood:`, `tag:` | Las que quiera el curador: `mood:noche`, `tag:directo` |
+
+`album-artist:X` y `album:Y` juntas son un disco: tu `://autor/disco/canción`. El título es el nombre del fichero. La carátula lleva esas dos y `kind:cover`.
+
+Van separadas para que un invitado no parezca autor del disco. En un recopilatorio, `album-artist:` es "Varios artistas".
+
+- **Van en cada canción**, también lo que es del disco (tipo, fecha), porque Vitral solo clasifica ficheros. El curador lo escribe una vez, en el disco.
+- **Una etiqueta es igual o no lo es.** Una regla no entiende "entre 1960 y 1969", y por eso existe `decade:`.
+- **El año es el de la grabación, no el de la reedición.** Un recopilatorio de 2009 con canciones de 1965 es de 2009 como disco (`released:`), y cada canción es de los 60. Los ficheros suelen traer el de la reedición, así que Surco lo propone y el curador lo confirma. Para repasarlos basta preguntar por una década y reetiquetar en bloque.
+- **Un remaster que suena distinto es otra canción**, en su disco y con `tag:remaster`.
+- **Los géneros se eligen de los que ya hay.** Si uno sube "Pop", otro "pop español" y otro "Pop/Rock", "Pop de los 60" sale a medias.
+- **Surco es el único que las escribe.** Van en inglés porque nadie las ve.
+- **Renombrar un artista es cambiar dos etiquetas y una carpeta**, no todos sus ficheros.
+- **Una etiqueta no pasa de 64 letras**, contando `album:` o lo que lleve delante. Es el límite de Vitral. La que no cabe se corta, y lleva detrás un trozo de su identificador: `album:Una semana en el motor de...~3f2a91`. El nombre entero está en Surco.
+
+### Las carpetas
+
+Una carpeta de Vitral es una pregunta guardada sobre etiquetas. Surco crea las suyas al subir:
+
+```
+Catálogo                     kind:audio y published
+├── Los Planetas             album-artist:Los Planetas o artist:Los Planetas
+│   ├── Super 8              album-artist:Los Planetas y album:Super 8
+│   └── Una semana en el...  album-artist:Los Planetas y album:Una semana...
+└── Triana                   album-artist:Triana o artist:Triana
+    └── El patio             album-artist:Triana y album:El patio
+Portada                      carpeta Catálogo
+├── Pop de los 60            genre:pop y decade:1960
+└── Para la noche            mood:noche
+Borradores                   kind:audio, menos published
+Carátulas                    kind:cover
+```
+
+- **La carpeta de un autor es todo lo suyo**: sus discos, y lo que canta en los de otros. Las de sus discos piden además que el disco sea suyo.
+- **Cada carpeta hereda la regla de la de arriba.** Nada sin publicar puede salir de "Catálogo", por mal que esté lo de abajo.
+- **`GET /api/folders` da el árbol entero**, con cuántas canciones hay en cada una: autores, y sus discos.
+- **Vitral decide qué canciones hay, y Surco cómo se enseñan.** Las de un disco son las que están en su carpeta. Surco les pone el título, el orden y los artistas, que tiene en [su ficha](#lo-que-vitral-no-puede-guardar).
+- **Para que un oyente vea una canción tienen que decirlo los dos:** está en la carpeta, y Surco la tiene publicada.
+- **Una canción que aún está subiendo no está en ninguna carpeta.** Aparece al llegar entera.
+- **Un disco vacío no se enseña** a los oyentes: es un borrador.
+- **Dos discos de un autor con el mismo título** llevan algo detrás que los distingue: dentro de una carpeta los nombres no se repiten.
+
+### Preguntar sobre las carpetas
+
+Con todo etiquetado, una carpeta más unas etiquetas responden a casi cualquier filtro de música, y **Surco no escribe otro motor**:
+
+| Pregunta | Regla |
+|---|---|
+| Colaboraciones de A y B | carpeta `A` **y** `artist:B` |
+| Lo mismo, al revés | carpeta `B` **y** `artist:A` |
+| Dónde aparece A sin ser suyo el disco | carpeta `A`, **menos** `album-artist:A` |
+| Lo de A de este año | carpeta `A` **y** `year:2026` |
+| Indie de los 90 que no sea en directo | carpeta `Catálogo` **y** `genre:indie` **y** `decade:1990`, **menos** `tag:directo` |
+
+**Es un diagrama de Venn:** cada carpeta es un círculo, y preguntar es quedarse con lo que comparten. Las dos primeras dan lo mismo porque el círculo de A tiene *todo* en lo que suena A. Con solo sus discos, faltaría lo que canta en los de B.
+
+### Las vistas de los curadores
+
+"Pop de los 60" o "Para la noche" son **carpetas dentro de "Portada"**, que hacen los curadores y salen en Inicio. Funcionan con el Vitral de hoy:
+
+- **Se llenan solas:** un disco nuevo que cumpla la regla entra al publicarse.
+- **Nada sin publicar puede salir**, porque heredan de "Catálogo".
+- **Vitral las protege:** renombrar una etiqueta no las rompe, y no deja borrar una que esté en uso.
+- **Surco les añade** la imagen, el texto, el sitio en la portada y el orden de sus canciones.
+
+**A medias:** la regla dice *qué* canciones, y Surco las ordena.
+
+| Vista | Regla | Orden |
+|---|---|---|
+| Lo último publicado | Las semanas recientes: `week:2026-52` **o** `week:2026-51`... | Fecha de publicación |
+| Lo más escuchado, de todo o de "Pop de los 60" | La que toque, o ninguna | Escuchas en Surco |
+
+- **La semana va con su año en una sola etiqueta.** `year:` ya es el de la grabación, y las semanas no encajan con los años: el 1 de enero de 2027 es de la semana 53 de 2026.
+- **Se piden varias semanas**, porque la actual empieza vacía cada lunes. Esta regla la mueve Surco, porque es siempre la misma.
+- **No se acumulan.** Solo se preguntan las recientes, así que Surco borra las de hace más de 8 semanas: nunca hay más de 9 etiquetas `week:`. La fecha exacta sigue en la ficha.
+- Las que dicen "de este año" las mantienen los curadores.
+
+**Lo que no puede ser una carpeta:**
+
+| Vista | Por qué | De dónde sale |
+|---|---|---|
+| Seguir escuchando | Depende de cada oyente | Surco |
+| Diez canciones elegidas y en un orden | No tienen nada en común | Una lista normal |
+
+### Preguntar sin guardar
+
+Para lo que un oyente filtra en Explorar no se crea una carpeta: serían infinitas. Se **pregunta sin guardarla**: `POST /api/files/search` de Vitral, con la misma regla y el mismo traductor a SQL.
+
+- **Un oyente puede guardar su filtro** como lista inteligente. Vive en Surco, y no crea nada en Vitral.
+- **El buscador de texto** (`search`) es para la caja de buscar, dentro de "Catálogo". No vale para lo anterior: mira trozos, y `album:D` trae también *Discovery*.
+
+### Cuántas carpetas aguanta
+
+Una por autor y otra por disco son miles, y Vitral se atascaba ahí: para contar los ficheros de cada una, comparaba cada combinación de etiquetas con todas las carpetas. **Ya está cambiado** (commit `0fe9c63` de Vitral): para cada fichero, solo mira las que alguna de sus etiquetas puede abrir. Medido en un portátil, con los servicios de Vitral y PGlite, la base de datos de sus pruebas:
+
+| Con 20.000 canciones y 2.500 carpetas | Antes | Ahora |
+|---|---|---|
+| Listar todas las carpetas | 22 s | **0,4 s** |
+| Crear una | Lo mismo que listar | **0,4 s** |
+| Abrir una, o dos cruzadas | 0,06 s | 0,06 s |
+
+Crear una sigue contando todas. Subir de golpe 100 discos nuevos son unos 40 segundos solo en carpetas, y por eso se crean en segundo plano.
+
+### Lo que Vitral no puede guardar
+
+Una carpeta es un nombre y una regla. No tiene carátula, ni fecha, ni foto, y no se puede ordenar por ellas. Eso es la **ficha**, que vive en Surco y apunta a la carpeta:
+
+- "Los discos de A por fecha de salida" y "lo último publicado" salen de las fichas.
+- El tipo y la fecha están en los dos sitios: en la ficha para ordenar, y en las etiquetas para preguntar. Se escriben a la vez, y manda la ficha.
+- **Cada canción también tiene la suya**, con el título, los artistas, el orden y lo que decía su fichero. Sin ella no se podría preparar un disco mientras sube, ni guardar un cambio con Vitral parado. Su título va además como nombre del fichero en Vitral.
+- Las listas y los favoritos apuntan al fichero de Vitral.
+
+**Un cambio son varias llamadas a Vitral**, y puede cortarse a mitad. Surco apunta lo que le queda y lo reintenta: al minuto, a los dos, a los cuatro, y como mucho una vez al día. Repetirlo no duplica nada. `published` es lo último que se pone, a todo el disco a la vez.
+
+**El precio:** un oyente no ve el catálogo si Vitral no contesta. Tampoco podría sonar. Los curadores sí lo ven y lo cambian.
+
+### Tablas
+
+| Tabla | Qué guarda |
+|---|---|
+| `users`, `sessions` | Quién ha entrado y sus sesiones, como en Vitral |
+| `artists` | Nombre y carpeta de Vitral. La foto, en la fase 3 |
+| `albums` | Carpeta de Vitral, tipo (álbum, EP, sencillo, recopilatorio), fecha de salida, carátula, créditos, licencia, estado y lo que le falta por escribir en Vitral |
+| `files` | Todo lo que Surco tiene en Vitral, desde antes de su primer byte, y las etiquetas que le ha puesto |
+| `tracks` | La ficha de cada canción, en su disco |
+| `covers` | Carátulas ya reducidas |
+| `activity` | Quién subió, publicó, cambió o invitó. Se apunta, y falta su pantalla |
+| `views` (fase 3) | Las de Inicio: carpeta de Vitral, imagen, texto, sitio y orden |
+| `plays` (fase 3) | Escuchas por canción, oyente y día |
+| `favorites`, `playlists`, `playlist_tracks` (fase 5) | De cada oyente. Nunca tocan el catálogo |
+| `smart_lists` (fase 5) | Los filtros que guarda cada oyente |
+
+Una canción es de un solo álbum. Una suelta es un álbum de tipo sencillo.
+
+## 5. Subir
+
+### Los pasos
+
+1. El curador elige ficheros o una carpeta entera, o los suelta encima.
+2. **Su navegador los lee** antes de subir y propone los discos ya montados. No gasta servidor.
+3. Empiezan a subir **mientras** revisa los datos.
+4. Al confirmar, el álbum queda como borrador, con sus etiquetas y su carpeta en Vitral.
+5. **Publicar** es otro botón. Hasta entonces, ningún oyente recibe ni el título. Se puede pulsar sin esperar: el disco sale cuando llega su última canción.
+
+### Qué se lee
+
+| De dónde | Qué se saca |
+|---|---|
+| Dentro del fichero, con `music-metadata` | Título, artistas, artista del álbum, álbum, fecha, género, disco, número de pista, duración, licencia y carátula |
+| La carpeta, si falta algo | `Artista/Álbum`, y `cover.jpg` o `folder.jpg` |
+| El nombre, si falta algo | `03 - Título` |
+
+Vitral ya usa esa librería, pero se queda con cuatro datos: título, artista, álbum y duración. Surco los quiere todos.
+
+### Lo que Surco sabe por ser de música
+
+- **Agrupa por álbum y artista del álbum**, no por artista: un disco con invitados no se parte en cinco, y los recopilatorios quedan en "Varios artistas".
+- **Reconoce lo que ya existe.** "los planetas" es "Los Planetas", y tres canciones de un disco a medias se suman a él.
+- **Avisa de lo raro:** falta la pista 4, hay dos pistas 7, no hay carátula, o dos años distintos.
+- **Avisa de lo repetido:** el mismo fichero, o la misma canción en otro formato.
+- **Se corrige en bloque:** el artista, la fecha o el género de todo un disco a la vez. El orden, arrastrando.
+
+El fichero no se toca: lo corregido vive en las etiquetas y en la ficha, no dentro del audio.
+
+### Que no se pierda nada
+
+Las subidas son las de Vitral: por partes, varias a la vez, y siguen tras un corte o al volver a abrir la página. La cola que las mueve ya recibe de fuera la API con la que habla, así que Surco le da la suya.
+
+- **El identificador se conoce desde el principio** y no cambia al terminar. Surco lo apunta antes de que suba el primer byte.
+- **Cada noche, a las 4, se comparan las dos listas**, y también con un botón. Las canciones que no están en ningún disco salen en "Sueltos". Las que Vitral ya no tiene se marcan y dejan de ofrecerse.
+- **Elegir otra vez la misma carpeta** solo sube lo que falta: cada fichero se reconoce por su sitio, nombre, tamaño y fecha.
+- **Se ve cuánto ocupa la música, no cuánto queda.** Vitral solo le dice su cuota a una persona, no a una aplicación. Empieza en los 20 GB de cualquiera, y se cambia en su administración. Si se llena, Surco lo dice al subir.
+
+### Carátulas
+
+La original se guarda en Vitral, como un fichero más. El navegador del curador la reduce a dos tamaños (96 y 512 px, WebP), y esas van a PostgreSQL. Son pocos KB cada una y así no hay otro volumen que copiar. Llegan por HTTP, detrás de la sesión.
+
+### Retirar y borrar
+
+- **Retirar** un álbum o una canción lo esconde a los oyentes, y le quita `published`. Se vuelve a publicar cuando se quiera.
+- **Borrar** lo manda a la papelera de Surco y a la de Vitral a la vez. Se puede recuperar durante 30 días.
+
+## 6. Escuchar
+
+### El camino
+
+```mermaid
+sequenceDiagram
+    participant O as Navegador del oyente
+    participant S as Surco
+    participant V as API de Vitral
+    participant T as Transferencias de Vitral
+    O->>S: Quiero oír esta canción
+    S->>S: ¿Tiene sesión y `use`?
+    S->>V: Permiso para este fichero y este oyente
+    V-->>S: Permiso firmado, 5 minutos, y sus etiquetas
+    S->>S: ¿Tiene `published`?
+    S-->>O: Permiso firmado
+    O->>T: Dame la parte 0, la 1... (WebRTC)
+    T-->>O: Bytes, con su SHA-256
+```
+
+La conexión se abre igual: el navegador da su descripción a Surco, Surco se la pasa a Vitral y vuelve con la respuesta.
+
+### Partes pequeñas
+
+Vitral mueve partes de 16 MiB y no da una por buena hasta tenerla entera y comprobada. Para descargar va bien; para darle al *play*, no. Medido con su servicio de transferencias, en una línea simulada de 11 Mbps (la de un móvil en las pruebas de Vitral) y 40 ms de ida y vuelta:
+
+| | 256 KiB | **64 KiB** |
+|---|---|---|
+| Empezar un MP3 o un AAC | 0,3 s | **0,1-0,3 s** |
+| Saltar lejos, MP3 o AAC | 0,6-0,8 s | **0,2-0,5 s** |
+| Saltar lejos, FLAC, en Chrome | 1,0-1,2 s | **0,3-0,5 s** |
+| Saltar lejos, FLAC, en Firefox | 2,8-4,1 s | **2,2-2,3 s** |
+
+Con una sola parte para toda la canción, un MP3 de 7 MB tarda 5,6 s en empezar.
+
+**Se usan 64 KiB.** En FLAC, Firefox busca el sitio tanteando por mitades, y cada tanteo es un viaje. Solo pasa al saltar a una zona que aún no ha llegado.
+
+El tamaño de la parte va dentro del permiso firmado, y el servicio de transferencias usa el que diga. Solo tiene que poder elegirlo la API. Las subidas siguen con 16 MiB.
+
+### El reproductor
+
+- **Un `<audio>` normal**, que pide `/audio/<canción>`. Lo contesta un *service worker* con trozos (`Range`): del dispositivo si está, y si no, los pide a la página, que es quien tiene la conexión.
+- **Saltar a mitad** trae las partes de ahí y olvida lo que se estaba adelantando. Solo se adelanta cuando se lee seguido.
+- **Las dos siguientes canciones se adelantan** enteras, cuando la actual ya lo está.
+- **Dos `<audio>`**, para que la siguiente arranque 0,6 s antes de que acabe la actual. Con uno solo, [Android corta la red](#el-móvil-se-para-al-cambiar-de-canción).
+- **Pantalla de bloqueo y auriculares**, con la API Media Session.
+- **Cola, aleatorio y repetir.** La cola vive en el dispositivo.
+- **Plan B**, si el *service worker* no aguanta: la canción entera en memoria, empezando más tarde.
+
+**Suena tal cual se subió:** MP3, AAC, FLAC, Ogg, Opus y WAV. Lo que el navegador no sepa abrir se dice al subir, no al darle al *play*.
+
+### Lo que hay que respetar
+
+- **Si la red no deja conectar, no suena.** Se dice claro, y se ofrece lo que ya está en el dispositivo.
+- **Surco no deja sin sitio a Vitral.** Su servicio admite 120 conexiones. Surco da 4 a cada oyente y 12 más a un curador mientras sube. Vitral no deja pasar de 16 por persona, y entre todos comparten las 80 de quien viene sin cuenta de Vitral.
+- **Un oyente puede ver la IP pública de tu casa.** Es lo que tiene ir directo. Por eso, solo con invitación.
+- **Quitar el acceso** corta lo que suena en unos 5 minutos.
+
+## 7. En el dispositivo, cifrado
+
+| | Qué es | Cuánto |
+|---|---|---|
+| **Caché** | Lo escuchado se queda, y se borra lo más antiguo | 500 MB, se cambia en Ajustes |
+| **Descargado** | Lo que el oyente marca para tener sin red | Lo que quepa |
+
+- **Cada parte se cifra aparte** con AES-GCM y se guarda en el almacén privado del navegador (OPFS). Lleva atados la canción y su número: no se puede cambiar una por otra, y se puede saltar a mitad sin descifrar lo anterior.
+- **La clave se crea en el dispositivo** y no se puede exportar desde la página. Una por persona y navegador. Al servidor no llega nunca: si se pierde, se vuelve a descargar.
+- **Caduca a los 30 días sin conectar** , como en Spotify. Al volver a haber red se renueva sola.
+- **Al cerrar sesión, o si ya no tiene acceso,** se borran la clave y los ficheros en cuanto el dispositivo conecta.
+- **Lo retirado del catálogo** se borra en la siguiente conexión.
+- **Surco abre sin red**, solo con lo descargado.
+
+### Qué protege y qué no
+
+| Caso | Resultado |
+|---|---|
+| Alguien copia los ficheros de audio del almacén | No le sirven |
+| Otra persona entra en Surco en el mismo navegador | No ve lo del anterior |
+| Un oyente decidido, con las herramientas del navegador | **Puede sacar el audio**: para que suene hay que descifrarlo |
+| Alguien copia el perfil entero del navegador | **Puede llevarse también la clave** |
+| Un dispositivo que no vuelve a conectarse | Lo conserva, y Surco deja de abrirlo a los 30 días |
+
+Spotify añade un DRM del sistema para eso, y necesita licencias de terceros. Aquí se escucha por invitación: basta con que no queden MP3 sueltos.
+
+Heredado de lo medido en Vitral: Firefox da 10 GB por sitio y al llenarse **escribe de menos sin avisar**. Hay que comprobar cada escritura.
+
+## 8. Qué cambia en los demás
+
+### Vitral
+
+**Hecho en la [fase 1](#resultados-de-la-fase-1)**, y publicado en la versión 1.11.0.
+
+| Cambio | Para qué |
+|---|---|
+| **Aceptar cuentas de servicio** en su API, con un token de Hydra | Hoy solo entiende su propia cookie. Se comprueba la firma con las claves públicas de Hydra (el cliente los pide como JWT), sin abrirle el puerto de administración |
+| **Preguntar a Keto por `ServiceAccount:<cliente>`** | Hoy solo pregunta por personas |
+| **Darle un dueño** en su base de datos | Los dueños son un identificador de persona de Ory (`uuid`), y el de un cliente es un nombre. Una tabla `applications` une los dos, y así ficheros, etiquetas y cuotas funcionan sin cambios |
+| **Pedir conexiones, subidas y descargas para alguien** (`app:surco:<persona>`), eligiendo el tamaño de parte al descargar y con 5 minutos de validez | Que el permiso de uno no le sirva a otro. Es lo que ya hacen los enlaces con `link:<enlace>` |
+| **El paquete `@litline/vitral`**, con el cliente y las transferencias del navegador | Hoy solo existen dentro de su repositorio. Está en npm |
+| **Contar más rápido** los ficheros de cada carpeta | [Tener una por autor y por disco](#cuántas-carpetas-aguanta). No cambia la API, y lo nota cualquiera con muchas carpetas |
+| **Preguntar con una regla sin guardarla**, `POST /api/files/search` | [Carpeta más etiquetas](#preguntar-sin-guardar): Explorar y las listas inteligentes |
+| **Distinguir aplicaciones de personas** en su administración | Que Surco no parezca alguien que ha entrado |
+
+- **Sin cookie no hay CSRF:** las peticiones con token no pasan por la comprobación de `Origin`. Con cookie, todo sigue igual.
+- **Una cuenta de servicio no administra nada:** solo ficheros, etiquetas, carpetas, subidas, conexiones y papelera, sin vaciarla.
+- **Sirve para lo que venga.** Nada de esto habla de música: una aplicación de vídeo o de libros usaría lo mismo.
+
+### Bia
+
+Nada de código. Dos clientes en Hydra, y Surco en `ALLOWED_ORIGINS` para repartir sus perfiles. 
+
+**La cuenta de servicio ya está en manifiestos**, en `xuty-lab/xuty-dev` (`access/clients/surco.yaml` y `access/vitral`): el cliente `surco-vitral` y su perfil `no-links`, que una tarea mantiene en Keto, como los permisos del registro.
+
+### Litline
+
+**El color es el azul de Vitral.** Surco vive sobre Vitral, y lo dice. Hoy la norma es "cada aplicación usa un color, el suyo", así que se amplía:
+
+> Una aplicación que vive sobre otra toma su color, y se distingue por su dibujo.
+
+- Futuras aplicaciones sobre Vitral también serían azules: **el azul pasa a ser el contenido**.
+- **El precio:** en una fila de pestañas, Vitral y Surco solo se distinguen por la forma. El dibujo tiene que ser muy distinto a 16 px.
+- Es `provideLlTheme({ app: 'surco' })`: un nombre propio que apunta al mismo azul, por si un día cambia.
+
+**El logo:** dos arcos concéntricos en tinta, los surcos, y un trazo encendido que los toca, la aguja. Bia tiene un arco vertical, Vitral una diagonal y Block IO una figura isométrica: el círculo está libre.
+
+**Litline → Vitral → Surco.** La animación cuenta la dependencia: la luz sale de Litline, dibuja Vitral, y su línea encendida se suelta y dibuja los surcos. `ll-logo` ya sabe hacerlo, con `through`.
+
+- **Solo la primera vez en cada dispositivo**, en la portada. Dura el doble que las demás, y al abrir Surco cada día cansaría. Después, de Litline a Surco.
+- Con `prefers-reduced-motion`, aparece ya dibujado.
+- Los oyentes ven pasar el dibujo de Vitral, sin su nombre.
+
+**Las piezas de música también son de Litline:** la fase 2 usa las carátulas, los iconos y el orden arrastrando, y la 3 usará las estanterías, las filas de canciones, la cola y el reproductor. La maqueta completa está en Litline, en `projects/litline/docs/surco.html`.
+
+## 9. Pantallas
+
+A la izquierda, un menú; en el móvil, abajo. El reproductor está siempre a la vista, encima del menú del móvil.
+
+| Pantalla | Qué tiene |
+|---|---|
+| Inicio | [Las vistas de los curadores](#las-vistas-de-los-curadores), lo último publicado y lo último que escuchaste |
+| Artistas | Su foto y sus discos, por fecha de salida |
+| Álbum | Carátula, artista, fecha y canciones en orden |
+| Buscar | Canciones, discos y artistas, sin acentos ni mayúsculas |
+| Explorar | Filtrar por artistas, género, época y lo que haya etiquetado, y guardarlo como lista inteligente |
+| Tuyo | Favoritos, listas y lo descargado |
+| Sonando | Carátula, progreso y cola, sobre el cristal oscuro de Litline |
+| Ajustes | Idioma, tema y espacio en el dispositivo |
+| **Catálogo** | Subir, borradores, publicado, retirado, sueltos, vistas de Inicio y papelera. Solo con su permiso |
+| **Administrar** | Personas, perfiles, espacio y actividad. Solo para quien puede |
+
+- `/artistas/<artista>` y `/artistas/<artista>/<álbum>` son direcciones que se pueden guardar.
+- **La línea encendida es lo que suena:** el progreso de la canción. Lo descargado y lo pausado se dicen con un símbolo, no con otro color.
+- **Si Vitral no responde**, solo suena lo que está en el dispositivo. Administrar dice qué pasa.
+
+Se instala como aplicación desde Chrome y Edge.
+
+## 10. Código
+
+Mismo stack y organización que Bia y Vitral: Angular con SSR y Litline, Express, Inversify, contrato OpenAPI con cliente tipado (`@litline/surco`), PostgreSQL, Transloco en español e inglés, y Vitest con el 80 % de cobertura.
+
+- **Un solo programa.** Las transferencias son las de Vitral.
+- **Un solo sitio conoce la API de Vitral**, detrás de una interfaz propia, como hace Vitral con Block IO.
+- **El servidor pregunta a Vitral por la red interna**, y Vitral solo deja pasar a Surco además de a Traefik.
+- En el clúster, en su propio *namespace*, `surco`, y en `surco.<dominio>`.
+
+## 11. Fases
+
+La **primera versión** son las fases 0 a 3: con eso ya se puede invitar a alguien.
+
+| Fase | Resultado | Se da por buena cuando |
+|---|---|---|
+| 0 | Pruebas de riesgo, con código de usar y tirar. [Hecha, menos el móvil](#resultados-de-la-fase-0) | Una canción suena por WebRTC en partes pequeñas y se salta a mitad, en Chrome y Firefox. En un Android con la pantalla bloqueada suenan 10 seguidas. Una cifrada suena sin red. Vitral reconoce por su firma un token de la cuenta de servicio |
+| 1 | [Cambios en Vitral](#vitral). [Hecha](#resultados-de-la-fase-1) | Un permiso pedido para una persona no sirve en la conexión de otra. La cuenta de servicio no alcanza ficheros ajenos, no administra y no vacía la papelera. Con 20.000 canciones y 2.500 carpetas, listarlas tarda menos de un segundo |
+| 2 | Entrar, subir, catálogo, carátulas, etiquetas y publicar. [Hecha, sin desplegar](#resultados-de-la-fase-2) | Una carpeta con varios discos sube con un corte a mitad y queda publicada, en orden y con sus etiquetas y carpetas en Vitral. Nada sin publicar sale en la API de un oyente |
+| 3 | Artistas, discos, vistas de Inicio, buscar, explorar, reproductor, cola y pantalla de bloqueo. Personas y perfiles. Despliegue | Una persona invitada, desde otra red y con su móvil, escucha un disco entero sin tocar nada. Las colaboraciones de dos artistas salen completas, y ninguna sin publicar |
+| 4 | Caché, descargas cifradas y abrir sin red | En modo avión suena lo descargado. Al quitar el acceso y conectar, no queda nada |
+| 5 | Favoritos, listas y listas inteligentes | Una lista propia no cambia nada del catálogo ni la ve nadie más |
+
+### Resultados de la fase 0
+
+Código en `pruebas/fase-0`, con el servicio de transferencias y la conexión de Vitral, Chrome 129 y Firefox 155 en Linux. Cada canción es un tono que cambia cada 10 segundos, y se comprueba cuál se oye.
+
+| Prueba | Chrome | Firefox |
+|---|---|---|
+| Suena por WebRTC y salta: MP3, FLAC, Opus, Ogg, AAC y WAV | Sí | Sí |
+| Sigue sonando si el navegador cierra el *service worker* | Sí | Sí |
+| Cuatro cambios de canción, renovando permisos caducados | 10-19 ms de hueco | 14-24 ms |
+| Cifrada, con el servidor apagado: abre, suena y salta | Sí | Sí |
+| El fichero guardado no tiene audio legible, la clave no se exporta, y una parte cambiada por otra se nota | Sí | Sí |
+| **10 seguidas en Android, con la pantalla bloqueada** | [3 seguidas](#el-móvil-se-para-al-cambiar-de-canción). Falta llegar a 10 | - |
+
+**Cuenta de servicio, con Hydra 26.2:** un cliente con `access_token_strategy: jwt` recibe un token que se comprueba solo con las claves públicas, en menos de 2 ms. Se rechazan el caducado, el retocado, el firmado por otro, el que no lleva firma y el opaco. **Un token bueno de otro cliente también tiene la firma bien**, así que Vitral debe mirar además `client_id` y la audiencia.
+
+Sin probar todavía: una red de fuera de casa, y varios oyentes a la vez.
+
+#### El móvil se para al cambiar de canción
+
+Con Chrome 152 en Android y un solo `<audio>`, dos veces de dos. Las dos iguales, con la pantalla bloqueada:
+
+| Segundo | Qué pasó |
+|---|---|
+| 0 | Suena una canción |
+| 180 | Acaba entera, y la siguiente empieza en 0,1 s |
+| 185-187 | Se pierden las cuatro conexiones, y tampoco sale nada por internet. Se para en el segundo 6,3: solo sonó lo adelantado |
+| Al desbloquear | Vuelve la red, y sigue sonando |
+
+**Lo que se sabe:** el móvil deja a Chrome sin red al cambiar de canción, y no solo a WebRTC. Cambiar con el botón «siguiente», a los 5 s de bloquear, no falló. **Lo que se supone:** en ese instante no suena nada, y Android deja de tratarlo como un reproductor.
+
+**Lo que lo arregla:** dos canciones enteras por delante, y dos `<audio>`, para que la siguiente arranque 0,6 s antes de que acabe la actual. En el mismo móvil, con la pantalla apagada, cambió bien **tres veces de tres**, y tras cada una bajó otra canción entera en 2,3 s: la red siguió viva.
+
+**Sin saber** 🔶: a los diez minutos la pantalla se encendió y se apagó dos veces, y ahí acaba el registro. El cuarto cambio, que tocaba minuto y medio después, no está. Puede ser que se cerrara la página, o que Android la parara. Hay que repetirla hasta las 10.
+
+### Resultados de la fase 1
+
+Con Hydra, Keto, PostgreSQL y Block IO reales, el servidor y las transferencias de Vitral compilados, y el paquete `@litline/vitral` instalado desde fuera. Todo en local, sin navegador: la conexión WebRTC la abrió Node.
+
+| Prueba | Resultado |
+|---|---|
+| Entra con su token. No entra sin audiencia, con el token cambiado, ni otro cliente bien firmado pero sin perfil | Sí |
+| No administra, no comparte y no vacía la papelera | Sí |
+| Lo que se firma para Ana, de subida o de bajada, no sirve en la conexión de Luis | Sí |
+| Una canción sube y vuelve idéntica en partes de 64 KiB, con permisos de 5 minutos | Sí |
+| 20.000 canciones y 2.500 carpetas: listarlas | 0,1 s |
+| Un autor y un género, o dos autores juntos | 30-35 ms |
+
+**El espacio:** para Vitral, Surco es uno más, con 20 GB de cuota. Bastan para las pruebas. Antes de cargar toda la música hay que subirla en su administración, y mirar también el límite de todos.
+
+### Resultados de la fase 2
+
+En local, con Bia, Ory, PostgreSQL, Vitral con sus transferencias y Block IO reales, y dos Chrome: el de una curadora y el de un oyente. Cinco discos inventados: 14 ficheros, 150 MB.
+
+| Prueba | Resultado |
+|---|---|
+| Se elige la carpeta y salen los cinco discos, con sus autores, pistas, discos y carátulas | Sí |
+| Se para el servicio de transferencias con 43 MB subidos, y vuelve | Siguió sola hasta el final |
+| Se recarga la página y se elige la misma carpeta | No sube nada otra vez |
+| "Publicar todos", con uno al que le falta el artista | Publica cuatro, y abre el que falta |
+| Etiquetas y carpetas en Vitral: `Catálogo / Artista / Disco`, `Borradores` y `Carátulas` | Correctas |
+| Lo que recibe el oyente antes de publicar | Nada. El catálogo y las subidas le contestan 403 |
+| Cambiar título, orden y carátula, retirar y volver, papelera y deshacer | El oyente lo ve al recargar |
+
+Pruebas automáticas: 259 del servidor y 83 de la web, que pasan por el 95 % de las líneas.
+
+**Sin probar:** fuera de casa, Firefox, y un catálogo grande.
+
+El logo y su animación van en paralelo, en Litline. Ninguna fase los espera.
+
+**Más adelante:** bibliotecas privadas, aplicación nativa como la de Vitral, igualar el volumen entre canciones, y sonidos sueltos con su propia pantalla.
+
+## 12. Por decidir
+
+| 🔶 | Propuesta |
+|---|---|
+| Sitio en las transferencias | 4 por oyente, 16 por curador, y 80 compartidas con los enlaces |
+| Caché en el dispositivo | 500 MB |
+| Días sin conectar | 30 |
+| Que los oyentes vean el dibujo de Vitral en la primera animación | Sí, sin su nombre |

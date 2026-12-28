@@ -1,0 +1,8 @@
+export const CatalogTokens = {
+    IAlbumService: Symbol.for('IAlbumService'),
+    ICatalogController: Symbol.for('ICatalogController'),
+    ICatalogService: Symbol.for('ICatalogService'),
+    ICheckService: Symbol.for('ICheckService'),
+    IFileService: Symbol.for('IFileService'),
+    ISyncService: Symbol.for('ISyncService'),
+} as const;

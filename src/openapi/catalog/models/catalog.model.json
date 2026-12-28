@@ -1,0 +1,41 @@
+{
+    "type": "object",
+    "properties": {
+        "albums": {
+            "type": "array",
+            "items": {
+                "$ref": "./catalog-album.model.json"
+            }
+        },
+        "loose": {
+            "type": "array",
+            "items": {
+                "$ref": "./loose-file.model.json"
+            },
+            "description": "Files that are in no record"
+        },
+        "trash": {
+            "type": "array",
+            "items": {
+                "$ref": "./loose-file.model.json"
+            },
+            "description": "Songs and files that were deleted alone"
+        },
+        "unfinished": {
+            "type": "integer",
+            "description": "Files that did not finish uploading"
+        },
+        "used": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Bytes that the music takes in Vitral, with the trash"
+        }
+    },
+    "required": [
+        "albums",
+        "loose",
+        "trash",
+        "unfinished",
+        "used"
+    ]
+}

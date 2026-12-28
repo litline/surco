@@ -1,0 +1,9 @@
+{
+    "type": "string",
+    "enum": [
+        "album",
+        "ep",
+        "single",
+        "compilation"
+    ]
+}

@@ -1,0 +1,279 @@
+{
+    "header": {
+        "theme": "Cambiar tema",
+        "language": "Idioma",
+        "languages": {
+            "es": "Español",
+            "en": "English"
+        }
+    },
+    "error": "No se ha podido hacer. Vuelve a intentarlo.",
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "undo": "Deshacer",
+    "edit": "Editar",
+    "publish": "Publicar",
+    "restore": "Restaurar",
+    "trash": "A la papelera",
+    "account": {
+        "menu": "Cuenta",
+        "profile": "Tu cuenta",
+        "logout": "Cerrar sesión"
+    },
+    "welcome": {
+        "title": "Tu música, para los tuyos",
+        "text": "Solo para quien tiene invitación.",
+        "enter": "Entrar",
+        "failed": "No se ha podido entrar. Vuelve a intentarlo."
+    },
+    "preview": {
+        "title": "Surco: tu música, para los tuyos",
+        "text": "Escuchar aquí es solo para quien tiene invitación."
+    },
+    "forbidden": {
+        "title": "Te falta la invitación",
+        "text": "La cuenta {{name}} todavía no puede escuchar. Pídeselo a quien lleva Surco."
+    },
+    "broken": {
+        "title": "Surco no responde",
+        "text": "Algo ha fallado por nuestra parte. Vuelve a intentarlo en un momento.",
+        "retry": "Reintentar"
+    },
+    "nav": {
+        "title": "Surco",
+        "space": "Tu música ocupa {{used}}"
+    },
+    "types": {
+        "album": "Álbum",
+        "ep": "EP",
+        "single": "Sencillo",
+        "compilation": "Recopilatorio"
+    },
+    "albums": {
+        "title": "Discos",
+        "song": "{{count}} canción",
+        "songs": "{{count}} canciones",
+        "none": "Todavía no hay discos",
+        "noneText": "Cuando se publique el primero, aparecerá aquí.",
+        "noneCurator": "Sube una carpeta con música y publica el primero.",
+        "missing": "Este disco no está.",
+        "back": "Ver los discos"
+    },
+    "cover": {
+        "add": "Poner carátula",
+        "change": "Cambiar carátula",
+        "none": "No hay carátula ni en la carpeta ni en las canciones.",
+        "unreadable": "El navegador no sabe abrir esa imagen."
+    },
+    "editor": {
+        "title": "Título",
+        "artist": "Artista",
+        "type": "Tipo",
+        "released": "Publicación",
+        "releasedHint": "1975, 1975-04 o 1975-04-14",
+        "genres": "Géneros",
+        "moods": "Estados de ánimo",
+        "tags": "Otras etiquetas",
+        "words": "Escribe para añadir",
+        "newWord": "Añadir «{{word}}»",
+        "more": "Créditos y licencia",
+        "credits": "Créditos",
+        "license": "Licencia",
+        "discNumber": "Disco {{disc}}",
+        "disc": "Disco",
+        "track": "Pista",
+        "songTitle": "Título de la canción",
+        "artists": "Artistas de la canción",
+        "artistsHint": "Si son varios, sepáralos con punto y coma",
+        "year": "Año de la canción",
+        "details": "Más de {{title}}",
+        "wrong": {
+            "title": "Falta el título.",
+            "artist": "Falta el artista.",
+            "songs": "Hay canciones sin título o sin artista."
+        },
+        "warnings": {
+            "noTrack": "Sin número de pista: {{what}}",
+            "repeatedTrack": "Pistas repetidas: {{what}}",
+            "gap": "Pistas que faltan: {{what}}",
+            "repeatedSong": "Canciones que parecen repetidas: {{what}}"
+        }
+    },
+    "uploads": {
+        "title": "Subir música",
+        "text": "Elige una carpeta, o arrástrala aquí. Puede tener varios discos.",
+        "files": "Elegir canciones",
+        "folder": "Elegir carpeta",
+        "reading": "Leyendo las canciones: {{done}} de {{total}}",
+        "moving": "Ficheros subidos: {{done}} de {{total}}",
+        "bytes": "{{done}} de {{total}}",
+        "known": "Ya estaban en el catálogo: {{count}}. No se suben otra vez.",
+        "nothing": "Ahí no hay música.",
+        "failed": "No han podido subir: {{count}}",
+        "drafts": "Por revisar: {{count}}",
+        "untitled": "Sin título",
+        "warnings": "Avisos: {{count}}",
+        "save": "Guardar borrador",
+        "review": "Revisar {{title}}",
+        "remove": "Quitar {{title}}",
+        "join": {
+            "text": "«{{title}}» ya está en el catálogo.",
+            "label": "Añadirle estas canciones"
+        },
+        "all": {
+            "button": "Publicar todos",
+            "title": "¿Publicar {{count}} discos?",
+            "text": "Se guardan como están ahora. Cada uno se verá cuando hayan llegado todas sus canciones.",
+            "confirm": "Publicar"
+        },
+        "discard": {
+            "button": "Descartar",
+            "title": "¿Descartar «{{title}}»?",
+            "text": "Sus canciones ({{count}}) dejan de subir. Las que ya han llegado van a la papelera.",
+            "confirm": "Descartar"
+        },
+        "empty": {
+            "title": "Nada por revisar",
+            "text": "Surco lee lo que dicen las canciones y te propone los discos. Tú los corriges antes de guardarlos."
+        },
+        "saved": {
+            "title": "Guardados ahora",
+            "draft": "Borrador",
+            "published": "Se publica cuando llegan todas sus canciones"
+        },
+        "states": {
+            "waiting": "En espera",
+            "done": "Subida",
+            "failed": "Ha fallado"
+        },
+        "failures": {
+            "NOT_FOUND": "Ya no está en Vitral.",
+            "NO_SPACE": "No queda espacio en el servidor.",
+            "QUOTA_EXCEEDED": "No queda espacio para la música.",
+            "FILE_TOO_LARGE": "Es demasiado grande.",
+            "STORAGE_FULL": "No queda espacio en el servidor.",
+            "NO_ACCESS": "La sesión ha terminado. Recarga la página.",
+            "UNREADABLE": "El fichero ya no se puede leer. ¿Lo has movido?",
+            "NOT_SAVED": "No se ha podido guardar.",
+            "UNKNOWN": "Ha fallado. Reinténtalo."
+        },
+        "queue": {
+            "offline": "No hay conexión. Sigue solo en cuanto vuelva.",
+            "unavailable": "Vitral no responde. Sigue solo en cuanto vuelva.",
+            "blocked": "Esta red no deja conectar directamente con el servidor. Prueba con otra."
+        },
+        "problems": {
+            "mistakes": "Falta algo por rellenar.",
+            "QUOTA_EXCEEDED": "No queda espacio para la música.",
+            "STORAGE_FULL": "No queda espacio en el servidor.",
+            "FILE_TOO_LARGE": "Una de las canciones es demasiado grande.",
+            "SONG_IN_USE": "Una de las canciones ya está en otro disco.",
+            "IN_TRASH": "Ese disco está en la papelera.",
+            "UNKNOWN": "No se ha podido guardar. Vuelve a intentarlo."
+        }
+    },
+    "catalog": {
+        "title": "Catálogo",
+        "text": "Todo lo que hay, se vea o no.",
+        "check": "Comparar con Vitral",
+        "back": "Volver al catálogo",
+        "trashed": "En la papelera.",
+        "unfinished": "Ficheros a medio subir: {{count}}. Para seguir, elige la misma carpeta en «Subir música».",
+        "places": {
+            "draft": {
+                "title": "Borradores",
+                "none": "No hay borradores."
+            },
+            "published": {
+                "title": "Publicados",
+                "none": "No hay discos publicados."
+            },
+            "withdrawn": {
+                "title": "Retirados",
+                "none": "No hay discos retirados."
+            },
+            "loose": {
+                "title": "Sueltos",
+                "text": "Ficheros que están en Vitral y en ningún disco. Para ponerlos en uno, elígelos en «Subir música»: no se suben otra vez.",
+                "none": "No hay ficheros sueltos."
+            },
+            "trashed": {
+                "title": "Papelera",
+                "text": "Se borra del todo a los 30 días.",
+                "none": "La papelera está vacía."
+            }
+        },
+        "badges": {
+            "error": "Pendiente de Vitral",
+            "arriving": "Subiendo: {{count}}",
+            "pending": "Guardando",
+            "missing": "Faltan: {{count}}"
+        }
+    },
+    "album": {
+        "withdraw": "Retirar",
+        "states": {
+            "draft": "Borrador",
+            "published": "Publicado",
+            "withdrawn": "Retirado",
+            "trashed": "En la papelera"
+        },
+        "error": "Los cambios están guardados en Surco, pero Vitral no los tiene todavía. Se reintenta solo.",
+        "arriving": "Canciones que faltan por llegar: {{count}}.",
+        "publishing": "Se publicará cuando lleguen las canciones que faltan: {{count}}.",
+        "missing": "Canciones que ya no están en Vitral: {{count}}. Nadie puede escucharlas.",
+        "trash": {
+            "title": "¿Llevar «{{title}}» a la papelera?",
+            "text": "Deja de verse ahora mismo. Durante 30 días se puede restaurar.",
+            "confirm": "A la papelera"
+        },
+        "songs": {
+            "menu": "Opciones de {{title}}",
+            "halfway": "A medias",
+            "missing": "No está",
+            "withdrawn": "Retirada",
+            "draft": "Sin publicar",
+            "hide": "Retirar esta canción",
+            "show": "Volver a mostrarla"
+        }
+    },
+    "ll": {
+        "close": "Cerrar",
+        "dismiss": "Descartar",
+        "copy": "Copiar",
+        "copied": "Copiado",
+        "showPassword": "Mostrar contraseña",
+        "hidePassword": "Ocultar contraseña",
+        "removeChip": "Quitar",
+        "required": "Obligatorio",
+        "optional": "Opcional",
+        "loading": "Cargando",
+        "otpDigitLabel": "Dígito {{index}} de {{length}}",
+        "itemsPerPage": "Por página",
+        "firstPage": "Primera página",
+        "previousPage": "Página anterior",
+        "nextPage": "Página siguiente",
+        "lastPage": "Última página",
+        "rangeLabel": "{{start}}–{{end}} de {{length}}",
+        "sortAscending": "Orden ascendente",
+        "sortDescending": "Orden descendente",
+        "openCalendar": "Abrir calendario",
+        "calendarLabel": "Calendario",
+        "previousMonth": "Mes anterior",
+        "nextMonth": "Mes siguiente",
+        "previousYear": "Año anterior",
+        "nextYear": "Año siguiente",
+        "previousYears": "Años anteriores",
+        "nextYears": "Años siguientes",
+        "switchToMonthView": "Ver meses",
+        "switchToYearView": "Ver años",
+        "today": "Hoy",
+        "stepOptional": "Opcional",
+        "stepCompleted": "Completado",
+        "stepError": "Error",
+        "removeTag": "Quitar etiqueta",
+        "partsLabel": "{{done}} de {{total}} partes",
+        "reorder": "Mover, con las flechas arriba y abajo",
+        "movedTo": "Puesto {{position}} de {{total}}"
+    }
+}

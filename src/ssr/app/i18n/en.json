@@ -1,0 +1,279 @@
+{
+    "header": {
+        "theme": "Toggle theme",
+        "language": "Language",
+        "languages": {
+            "es": "Español",
+            "en": "English"
+        }
+    },
+    "error": "It could not be done. Try again.",
+    "save": "Save",
+    "cancel": "Cancel",
+    "undo": "Undo",
+    "edit": "Edit",
+    "publish": "Publish",
+    "restore": "Restore",
+    "trash": "Move to trash",
+    "account": {
+        "menu": "Account",
+        "profile": "Your account",
+        "logout": "Sign out"
+    },
+    "welcome": {
+        "title": "Your music, for your people",
+        "text": "By invitation only.",
+        "enter": "Sign in",
+        "failed": "Signing in failed. Try again."
+    },
+    "preview": {
+        "title": "Surco: your music, for your people",
+        "text": "Listening here is by invitation only."
+    },
+    "forbidden": {
+        "title": "You need an invitation",
+        "text": "The account {{name}} can not listen yet. Ask whoever runs Surco."
+    },
+    "broken": {
+        "title": "Surco is not responding",
+        "text": "Something failed on our side. Try again in a moment.",
+        "retry": "Try again"
+    },
+    "nav": {
+        "title": "Surco",
+        "space": "Your music takes {{used}}"
+    },
+    "types": {
+        "album": "Album",
+        "ep": "EP",
+        "single": "Single",
+        "compilation": "Compilation"
+    },
+    "albums": {
+        "title": "Records",
+        "song": "{{count}} song",
+        "songs": "{{count}} songs",
+        "none": "There are no records yet",
+        "noneText": "The first one will appear here when it is published.",
+        "noneCurator": "Upload a folder of music and publish the first one.",
+        "missing": "This record is not here.",
+        "back": "See the records"
+    },
+    "cover": {
+        "add": "Add cover",
+        "change": "Change cover",
+        "none": "There is no cover in the folder or in the songs.",
+        "unreadable": "The browser can not open that image."
+    },
+    "editor": {
+        "title": "Title",
+        "artist": "Artist",
+        "type": "Type",
+        "released": "Released",
+        "releasedHint": "1975, 1975-04 or 1975-04-14",
+        "genres": "Genres",
+        "moods": "Moods",
+        "tags": "Other tags",
+        "words": "Write to add",
+        "newWord": "Add “{{word}}”",
+        "more": "Credits and license",
+        "credits": "Credits",
+        "license": "License",
+        "discNumber": "Disc {{disc}}",
+        "disc": "Disc",
+        "track": "Track",
+        "songTitle": "Title of the song",
+        "artists": "Artists of the song",
+        "artistsHint": "With several, put a semicolon between them",
+        "year": "Year of the song",
+        "details": "More about {{title}}",
+        "wrong": {
+            "title": "The title is missing.",
+            "artist": "The artist is missing.",
+            "songs": "Some songs have no title or no artist."
+        },
+        "warnings": {
+            "noTrack": "Without track number: {{what}}",
+            "repeatedTrack": "Repeated tracks: {{what}}",
+            "gap": "Missing tracks: {{what}}",
+            "repeatedSong": "Songs that look repeated: {{what}}"
+        }
+    },
+    "uploads": {
+        "title": "Upload music",
+        "text": "Choose a folder, or drag it here. It can have several records.",
+        "files": "Choose songs",
+        "folder": "Choose folder",
+        "reading": "Reading the songs: {{done}} of {{total}}",
+        "moving": "Uploaded files: {{done}} of {{total}}",
+        "bytes": "{{done}} of {{total}}",
+        "known": "Already in the catalogue: {{count}}. They are not uploaded again.",
+        "nothing": "There is no music there.",
+        "failed": "Could not be uploaded: {{count}}",
+        "drafts": "To review: {{count}}",
+        "untitled": "Untitled",
+        "warnings": "Warnings: {{count}}",
+        "save": "Save draft",
+        "review": "Review {{title}}",
+        "remove": "Remove {{title}}",
+        "join": {
+            "text": "“{{title}}” is already in the catalogue.",
+            "label": "Add these songs to it"
+        },
+        "all": {
+            "button": "Publish all",
+            "title": "Publish {{count}} records?",
+            "text": "They are saved as they are now. Each one will be seen when all its songs have arrived.",
+            "confirm": "Publish"
+        },
+        "discard": {
+            "button": "Discard",
+            "title": "Discard “{{title}}”?",
+            "text": "Its songs ({{count}}) stop uploading. The ones that have arrived go to the trash.",
+            "confirm": "Discard"
+        },
+        "empty": {
+            "title": "Nothing to review",
+            "text": "Surco reads what the songs say and proposes the records. You correct them before saving."
+        },
+        "saved": {
+            "title": "Saved now",
+            "draft": "Draft",
+            "published": "Published when all its songs arrive"
+        },
+        "states": {
+            "waiting": "Waiting",
+            "done": "Uploaded",
+            "failed": "Failed"
+        },
+        "failures": {
+            "NOT_FOUND": "It is not in Vitral anymore.",
+            "NO_SPACE": "The server has no space left.",
+            "QUOTA_EXCEEDED": "There is no space left for the music.",
+            "FILE_TOO_LARGE": "It is too large.",
+            "STORAGE_FULL": "The server has no space left.",
+            "NO_ACCESS": "The session is over. Reload the page.",
+            "UNREADABLE": "The file can not be read anymore. Did you move it?",
+            "NOT_SAVED": "It could not be saved.",
+            "UNKNOWN": "It failed. Try again."
+        },
+        "queue": {
+            "offline": "There is no connection. It goes on by itself when it is back.",
+            "unavailable": "Vitral is not responding. It goes on by itself when it is back.",
+            "blocked": "This network does not allow a direct connection with the server. Try another one."
+        },
+        "problems": {
+            "mistakes": "Something is not filled in.",
+            "QUOTA_EXCEEDED": "There is no space left for the music.",
+            "STORAGE_FULL": "The server has no space left.",
+            "FILE_TOO_LARGE": "One of the songs is too large.",
+            "SONG_IN_USE": "One of the songs is already in another record.",
+            "IN_TRASH": "That record is in the trash.",
+            "UNKNOWN": "It could not be saved. Try again."
+        }
+    },
+    "catalog": {
+        "title": "Catalogue",
+        "text": "Everything there is, seen or not.",
+        "check": "Compare with Vitral",
+        "back": "Back to the catalogue",
+        "trashed": "In the trash.",
+        "unfinished": "Files that are halfway: {{count}}. To go on, choose the same folder in “Upload music”.",
+        "places": {
+            "draft": {
+                "title": "Drafts",
+                "none": "There are no drafts."
+            },
+            "published": {
+                "title": "Published",
+                "none": "There are no published records."
+            },
+            "withdrawn": {
+                "title": "Withdrawn",
+                "none": "There are no withdrawn records."
+            },
+            "loose": {
+                "title": "Loose",
+                "text": "Files that are in Vitral and in no record. To put them in one, choose them in “Upload music”: they are not uploaded again.",
+                "none": "There are no loose files."
+            },
+            "trashed": {
+                "title": "Trash",
+                "text": "It is deleted for good after 30 days.",
+                "none": "The trash is empty."
+            }
+        },
+        "badges": {
+            "error": "Waiting for Vitral",
+            "arriving": "Uploading: {{count}}",
+            "pending": "Saving",
+            "missing": "Missing: {{count}}"
+        }
+    },
+    "album": {
+        "withdraw": "Withdraw",
+        "states": {
+            "draft": "Draft",
+            "published": "Published",
+            "withdrawn": "Withdrawn",
+            "trashed": "In the trash"
+        },
+        "error": "The changes are saved in Surco, but Vitral does not have them yet. It tries again by itself.",
+        "arriving": "Songs that have not arrived yet: {{count}}.",
+        "publishing": "It will be published when the songs that are left arrive: {{count}}.",
+        "missing": "Songs that are not in Vitral anymore: {{count}}. Nobody can listen to them.",
+        "trash": {
+            "title": "Move “{{title}}” to the trash?",
+            "text": "It stops being seen right now. It can be restored for 30 days.",
+            "confirm": "Move to trash"
+        },
+        "songs": {
+            "menu": "Options of {{title}}",
+            "halfway": "Halfway",
+            "missing": "Not there",
+            "withdrawn": "Withdrawn",
+            "draft": "Not published",
+            "hide": "Withdraw this song",
+            "show": "Show it again"
+        }
+    },
+    "ll": {
+        "close": "Close",
+        "dismiss": "Dismiss",
+        "copy": "Copy",
+        "copied": "Copied",
+        "showPassword": "Show password",
+        "hidePassword": "Hide password",
+        "removeChip": "Remove",
+        "required": "Required",
+        "optional": "Optional",
+        "loading": "Loading",
+        "otpDigitLabel": "Digit {{index}} of {{length}}",
+        "itemsPerPage": "Items per page",
+        "firstPage": "First page",
+        "previousPage": "Previous page",
+        "nextPage": "Next page",
+        "lastPage": "Last page",
+        "rangeLabel": "{{start}}–{{end}} of {{length}}",
+        "sortAscending": "Sorted ascending",
+        "sortDescending": "Sorted descending",
+        "openCalendar": "Open calendar",
+        "calendarLabel": "Calendar",
+        "previousMonth": "Previous month",
+        "nextMonth": "Next month",
+        "previousYear": "Previous year",
+        "nextYear": "Next year",
+        "previousYears": "Previous years",
+        "nextYears": "Next years",
+        "switchToMonthView": "Choose month",
+        "switchToYearView": "Choose year",
+        "today": "Today",
+        "stepOptional": "Optional",
+        "stepCompleted": "Completed",
+        "stepError": "Error",
+        "removeTag": "Remove tag",
+        "partsLabel": "{{done}} of {{total}} parts",
+        "reorder": "Move, with the up and down arrows",
+        "movedTo": "Position {{position}} of {{total}}"
+    }
+}

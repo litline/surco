@@ -1,0 +1,17 @@
+# What Surco needs to run in this machine, besides Ory and Vitral (docs/development.md). Data lives in a volume:
+# `docker compose down -v` erases it
+name: surco
+
+services:
+    postgres:
+        image: postgres:17.12-alpine
+        environment:
+            POSTGRES_USER: surco
+            POSTGRES_PASSWORD: surco
+        ports:
+            - '127.0.0.1:5434:5432'
+        volumes:
+            - postgres:/var/lib/postgresql/data
+
+volumes:
+    postgres:

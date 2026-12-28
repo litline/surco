@@ -1,0 +1,28 @@
+{
+    "allOf": [
+        {
+            "$ref": "./catalog-album.model.json"
+        },
+        {
+            "type": "object",
+            "properties": {
+                "license": {
+                    "type": "string"
+                },
+                "credits": {
+                    "type": "string"
+                },
+                "songs": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "./catalog-track.model.json"
+                    },
+                    "description": "In order"
+                }
+            },
+            "required": [
+                "songs"
+            ]
+        }
+    ]
+}

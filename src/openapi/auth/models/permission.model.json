@@ -1,0 +1,10 @@
+{
+    "type": "string",
+    "description": "`use`: enter. `catalog:manage`: everything about the music, `Resource:surco/catalog` in Keto",
+    "enum": [
+        "use",
+        "configure",
+        "members",
+        "catalog:manage"
+    ]
+}

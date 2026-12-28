@@ -1,0 +1,87 @@
+{
+    "type": "object",
+    "description": "A record, for who keeps the catalogue",
+    "properties": {
+        "id": {
+            "type": "string",
+            "format": "uuid"
+        },
+        "title": {
+            "type": "string"
+        },
+        "artist": {
+            "$ref": "../../music/models/artist.model.json"
+        },
+        "type": {
+            "$ref": "../../music/models/album-type.model.json"
+        },
+        "released": {
+            "type": "string",
+            "description": "When this edition came out, as exactly as it is known",
+            "pattern": "^\\d{4}(-\\d{2}(-\\d{2})?)?$"
+        },
+        "coverId": {
+            "type": "string",
+            "description": "Of its cover, in `/api/covers`",
+            "format": "uuid"
+        },
+        "tracks": {
+            "type": "integer",
+            "description": "How many songs there are"
+        },
+        "state": {
+            "$ref": "./album-state.model.json"
+        },
+        "wanted": {
+            "$ref": "./album-state.model.json"
+        },
+        "arriving": {
+            "type": "integer",
+            "description": "Songs that have not finished uploading"
+        },
+        "unpublished": {
+            "type": "integer",
+            "description": "Songs that listeners do not see, although the record is published"
+        },
+        "missing": {
+            "type": "integer",
+            "description": "Songs that are not in Vitral anymore"
+        },
+        "pending": {
+            "type": "boolean",
+            "description": "Something is not written in Vitral yet. It is tried again by itself"
+        },
+        "error": {
+            "type": "string",
+            "description": "Why it could not be written the last time"
+        },
+        "publishedAt": {
+            "type": "string",
+            "description": "The first time",
+            "format": "date-time"
+        },
+        "updatedAt": {
+            "type": "string",
+            "description": "Last change",
+            "format": "date-time"
+        },
+        "trashedAt": {
+            "type": "string",
+            "description": "It is deleted 30 days after this",
+            "format": "date-time"
+        }
+    },
+    "required": [
+        "id",
+        "title",
+        "artist",
+        "type",
+        "tracks",
+        "state",
+        "arriving",
+        "unpublished",
+        "missing",
+        "pending",
+        "updatedAt"
+    ]
+}

@@ -1,0 +1,32 @@
+{
+    "type": "object",
+    "properties": {
+        "id": {
+            "type": "string",
+            "description": "Identity of Ory",
+            "format": "uuid"
+        },
+        "name": {
+            "type": "string"
+        },
+        "email": {
+            "type": "string"
+        },
+        "permissions": {
+            "type": "array",
+            "items": {
+                "$ref": "./permission.model.json"
+            },
+            "description": "Everything it can do. Nothing without `use`"
+        },
+        "authUrl": {
+            "type": "string",
+            "description": "Where Bia is: the account of the user"
+        }
+    },
+    "required": [
+        "id",
+        "name",
+        "permissions"
+    ]
+}

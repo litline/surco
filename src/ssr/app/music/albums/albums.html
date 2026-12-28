@@ -1,0 +1,35 @@
+<main class="surco-main">
+    <header class="surco-header">
+        <h1 class="ll-headline-lg">{{ 'albums.title' | transloco }}</h1>
+    </header>
+    @if (failed()) {
+        <ll-alert class="albums__error" color="error" icon="error">{{ 'broken.text' | transloco }}</ll-alert>
+    } @else if (albums().length) {
+        <ul class="albums">
+            @for (album of albums(); track album.id) {
+                <li>
+                    <a
+                        ll-cover-tile
+                        [name]="album.title"
+                        [line]="album.artist.name"
+                        [src]="coverUrl(album.coverId)"
+                        [routerLink]="['/albums', album.id]"
+                    ></a>
+                </li>
+            }
+        </ul>
+    } @else {
+        <div class="surco-empty">
+            <ll-glyph name="album" size="32" />
+            <h2 class="ll-title-md">{{ 'albums.none' | transloco }}</h2>
+            @if (session.curates()) {
+                <p class="ll-body-md surco-muted">{{ 'albums.noneCurator' | transloco }}</p>
+                <a ll-button="filled" routerLink="/catalog/upload">
+                    <ll-icon>upload</ll-icon> {{ 'uploads.title' | transloco }}
+                </a>
+            } @else {
+                <p class="ll-body-md surco-muted">{{ 'albums.noneText' | transloco }}</p>
+            }
+        </div>
+    }
+</main>

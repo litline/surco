@@ -1,0 +1,25 @@
+<nav class="app-nav" [attr.aria-label]="'nav.title' | transloco">
+    @for (item of items(); track item.path) {
+        <a
+            class="app-nav__item"
+            [routerLink]="item.path"
+            [class.app-nav__item--here]="here() === item.path"
+            [class.app-nav__item--apart]="item.path === '/catalog/upload'"
+            [attr.aria-current]="here() === item.path ? 'page' : null"
+            [style.--ll-line]="item.path === '/catalog/upload' ? (uploads.progress()?.percent ?? 0) / 100 : null"
+        >
+            @if (item.path === '/') {
+                <ll-glyph name="album" size="21" />
+            } @else {
+                <ll-icon [size]="21">{{ item.icon }}</ll-icon>
+            }
+            <span class="app-nav__label">{{ item.label | transloco }}</span>
+            @if (item.meta) {
+                <span class="app-nav__meta">{{ item.meta }}</span>
+            }
+        </a>
+    }
+</nav>
+@if (catalog.used(); as used) {
+    <p class="app-nav__space">{{ 'nav.space' | transloco: { used: used | bytes } }}</p>
+}

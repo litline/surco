@@ -1,0 +1,77 @@
+{
+    "type": "object",
+    "properties": {
+        "id": {
+            "type": "string",
+            "format": "uuid"
+        },
+        "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+        },
+        "artists": {
+            "type": "array",
+            "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+            },
+            "description": "Names. The ones that do not exist are created",
+            "minItems": 1,
+            "maxItems": 30
+        },
+        "disc": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 99
+        },
+        "track": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 999
+        },
+        "year": {
+            "type": "integer",
+            "minimum": 1000,
+            "maximum": 2999
+        },
+        "genres": {
+            "type": "array",
+            "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 50
+            },
+            "maxItems": 20
+        },
+        "moods": {
+            "type": "array",
+            "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 50
+            },
+            "maxItems": 20
+        },
+        "tags": {
+            "type": "array",
+            "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 50
+            },
+            "maxItems": 20
+        }
+    },
+    "required": [
+        "id",
+        "title",
+        "artists",
+        "disc",
+        "genres",
+        "moods",
+        "tags"
+    ],
+    "additionalProperties": false
+}

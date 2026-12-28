@@ -1,0 +1,51 @@
+{
+    "type": "object",
+    "properties": {
+        "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+        },
+        "artist": {
+            "type": "string",
+            "description": "Name. It is created if it does not exist",
+            "minLength": 1,
+            "maxLength": 200
+        },
+        "type": {
+            "$ref": "../../music/models/album-type.model.json"
+        },
+        "released": {
+            "type": [
+                "string",
+                "null"
+            ],
+            "description": "When this edition came out, as exactly as it is known",
+            "pattern": "^\\d{4}(-\\d{2}(-\\d{2})?)?$"
+        },
+        "license": {
+            "type": [
+                "string",
+                "null"
+            ],
+            "maxLength": 500
+        },
+        "credits": {
+            "type": [
+                "string",
+                "null"
+            ],
+            "maxLength": 4000
+        },
+        "songs": {
+            "type": "array",
+            "items": {
+                "$ref": "../models/track-write.model.json"
+            },
+            "minItems": 1,
+            "maxItems": 1000
+        }
+    },
+    "additionalProperties": false,
+    "minProperties": 1
+}

@@ -1,0 +1,187 @@
+<div class="fields">
+    <ll-form-field class="wide">
+        <ll-label>{{ 'editor.title' | transloco }}</ll-label>
+        <input llInput required maxlength="200" [ngModel]="album().title" (ngModelChange)="set({ title: $event })" />
+        <ll-hint class="wrong">{{ mistakes().includes('title') ? ('editor.wrong.title' | transloco) : '' }}</ll-hint>
+    </ll-form-field>
+    <ll-form-field class="wide">
+        <ll-label>{{ 'editor.artist' | transloco }}</ll-label>
+        <input
+            llInput
+            required
+            maxlength="200"
+            autocomplete="off"
+            [llAutocomplete]="names"
+            [ngModel]="album().artist"
+            (ngModelChange)="set({ artist: $event ?? '' })"
+        />
+        <ll-hint class="wrong">{{ mistakes().includes('artist') ? ('editor.wrong.artist' | transloco) : '' }}</ll-hint>
+    </ll-form-field>
+    <ll-autocomplete #names>
+        @for (name of artists(); track name) {
+            <ll-option [value]="name">{{ name }}</ll-option>
+        }
+    </ll-autocomplete>
+    <ll-form-field>
+        <ll-label>{{ 'editor.type' | transloco }}</ll-label>
+        <ll-select [value]="album().type" (selectionChange)="set({ type: $any($event.value) })">
+            @for (type of types; track type) {
+                <ll-option [value]="type">{{ 'types.' + type | transloco }}</ll-option>
+            }
+        </ll-select>
+    </ll-form-field>
+    <ll-form-field>
+        <ll-label>{{ 'editor.released' | transloco }}</ll-label>
+        <input
+            llInput
+            maxlength="10"
+            placeholder="1975-04-14"
+            [ngModel]="album().released"
+            (ngModelChange)="set({ released: $event })"
+        />
+        <ll-hint [class.wrong]="mistakes().includes('released')">{{ 'editor.releasedHint' | transloco }}</ll-hint>
+    </ll-form-field>
+</div>
+<div class="fields fields--words">
+    @for (kind of kinds; track kind) {
+        <app-word-picker
+            [label]="'editor.' + kind | transloco"
+            [known]="known()[kind]"
+            [words]="common()[kind]"
+            (wordsChange)="setCommon(kind, $event)"
+        />
+    }
+</div>
+<details class="more">
+    <summary class="ll-body-sm">{{ 'editor.more' | transloco }}</summary>
+    <div class="fields">
+        <ll-form-field class="wide">
+            <ll-label>{{ 'editor.credits' | transloco }}</ll-label>
+            <textarea
+                llInput
+                rows="3"
+                maxlength="4000"
+                [ngModel]="album().credits"
+                (ngModelChange)="set({ credits: $event })"
+            ></textarea>
+        </ll-form-field>
+        <ll-form-field class="wide">
+            <ll-label>{{ 'editor.license' | transloco }}</ll-label>
+            <textarea
+                llInput
+                rows="3"
+                maxlength="500"
+                [ngModel]="album().license"
+                (ngModelChange)="set({ license: $event })"
+            ></textarea>
+        </ll-form-field>
+    </div>
+</details>
+@if (warnings().length) {
+    <ll-alert color="warning" icon="warning">
+        <ul class="warnings">
+            @for (warning of warnings(); track warning.code) {
+                <li>{{ 'editor.warnings.' + warning.code | transloco: { what: warning.what } }}</li>
+            }
+        </ul>
+    </ll-alert>
+}
+@if (mistakes().includes('songs')) {
+    <ll-alert color="error" icon="error">{{ 'editor.wrong.songs' | transloco }}</ll-alert>
+}
+<ol class="songs" llReorder (reordered)="move($event)">
+    @for (song of album().songs; track song.key; let index = $index) {
+        <li class="song" llReorderItem>
+            @if (startsDisc(index)) {
+                <h3 class="song__disc ll-caption">{{ 'editor.discNumber' | transloco: { disc: song.disc } }}</h3>
+            }
+            <div class="song__row">
+                <button llReorderHandle></button>
+                <input
+                    #track
+                    class="cell cell--number"
+                    type="number"
+                    min="1"
+                    max="999"
+                    [attr.aria-label]="'editor.track' | transloco"
+                    [value]="song.track ?? ''"
+                    (change)="setNumber(song.key, 'track', track)"
+                />
+                <input
+                    #name
+                    class="cell song__title"
+                    maxlength="500"
+                    [attr.aria-label]="'editor.songTitle' | transloco"
+                    [title]="song.fileName"
+                    [value]="song.title"
+                    (change)="setSong(song.key, { title: name.value })"
+                />
+                <input
+                    #people
+                    class="cell song__artists"
+                    [attr.aria-label]="'editor.artists' | transloco"
+                    [title]="'editor.artistsHint' | transloco"
+                    [value]="song.artists.join('; ')"
+                    (change)="setArtists(song.key, people.value)"
+                />
+                <span class="song__time ll-body-sm surco-muted ll-tabular">{{ song.duration | duration }}</span>
+                <span class="song__aside">
+                    <ng-container
+                        [ngTemplateOutlet]="aside() ?? null"
+                        [ngTemplateOutletContext]="{ $implicit: song }"
+                    />
+                </span>
+                <button
+                    ll-icon-button="text"
+                    type="button"
+                    [attr.aria-expanded]="open() === song.key"
+                    [attr.aria-label]="'editor.details' | transloco: { title: song.title }"
+                    (click)="toggle(song.key)"
+                >
+                    <ll-icon>{{ open() === song.key ? 'expand_less' : 'expand_more' }}</ll-icon>
+                </button>
+            </div>
+            @if (open() === song.key) {
+                <div class="song__details">
+                    <p class="ll-body-sm surco-muted surco-break">{{ song.fileName }}</p>
+                    <div class="fields">
+                        <ll-form-field>
+                            <ll-label>{{ 'editor.disc' | transloco }}</ll-label>
+                            <input
+                                #disc
+                                llInput
+                                type="number"
+                                min="1"
+                                max="99"
+                                [value]="song.disc"
+                                (change)="setNumber(song.key, 'disc', disc)"
+                            />
+                        </ll-form-field>
+                        <ll-form-field>
+                            <ll-label>{{ 'editor.year' | transloco }}</ll-label>
+                            <input
+                                #year
+                                llInput
+                                type="number"
+                                min="1000"
+                                max="2999"
+                                [value]="song.year ?? ''"
+                                (change)="setNumber(song.key, 'year', year)"
+                            />
+                        </ll-form-field>
+                    </div>
+                    <div class="fields fields--words">
+                        @for (kind of kinds; track kind) {
+                            <app-word-picker
+                                [label]="'editor.' + kind | transloco"
+                                [known]="known()[kind]"
+                                [words]="song[kind]"
+                                (wordsChange)="setWords(song.key, kind, $event)"
+                            />
+                        }
+                    </div>
+                </div>
+            }
+        </li>
+    }
+</ol>

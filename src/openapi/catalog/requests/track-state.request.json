@@ -1,0 +1,13 @@
+{
+    "type": "object",
+    "properties": {
+        "withdrawn": {
+            "type": "boolean",
+            "description": "Listeners do not see it, although its record is published"
+        }
+    },
+    "required": [
+        "withdrawn"
+    ],
+    "additionalProperties": false
+}

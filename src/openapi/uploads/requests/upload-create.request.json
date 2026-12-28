@@ -1,0 +1,56 @@
+{
+    "type": "object",
+    "properties": {
+        "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+        },
+        "path": {
+            "type": "string",
+            "description": "Folders where it is in the device, as `Triana/El patio`",
+            "maxLength": 4096
+        },
+        "size": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+        },
+        "modifiedAt": {
+            "type": "string",
+            "description": "Last change of the file",
+            "format": "date-time"
+        },
+        "type": {
+            "type": "string",
+            "maxLength": 255
+        },
+        "metadata": {
+            "type": "object",
+            "description": "What the file says about itself",
+            "properties": {
+                "title": {
+                    "type": "string",
+                    "maxLength": 1024
+                },
+                "artist": {
+                    "type": "string",
+                    "maxLength": 1024
+                },
+                "album": {
+                    "type": "string",
+                    "maxLength": 1024
+                },
+                "duration": {
+                    "type": "number",
+                    "minimum": 0
+                }
+            }
+        }
+    },
+    "required": [
+        "name",
+        "size"
+    ],
+    "additionalProperties": false
+}

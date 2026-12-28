@@ -1,0 +1,10 @@
+{
+    "type": "string",
+    "description": "Only `published` is seen by listeners",
+    "enum": [
+        "draft",
+        "published",
+        "withdrawn",
+        "trashed"
+    ]
+}

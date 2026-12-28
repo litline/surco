@@ -1,0 +1,42 @@
+{
+    "type": "object",
+    "properties": {
+        "index": {
+            "type": "integer",
+            "description": "Its position in the list"
+        },
+        "id": {
+            "type": "string",
+            "format": "uuid"
+        },
+        "state": {
+            "type": "string",
+            "enum": [
+                "arriving",
+                "arrived"
+            ]
+        },
+        "album": {
+            "type": "object",
+            "description": "The record it is in",
+            "properties": {
+                "id": {
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "title": {
+                    "type": "string"
+                }
+            },
+            "required": [
+                "id",
+                "title"
+            ]
+        }
+    },
+    "required": [
+        "index",
+        "id",
+        "state"
+    ]
+}

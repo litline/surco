@@ -1,0 +1,55 @@
+.head {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    align-items: end;
+    gap: var(--ll-space-xl);
+
+    > div {
+        display: grid;
+        justify-items: start;
+        gap: 6px;
+    }
+
+    a {
+        margin-top: 10px;
+    }
+
+    @media (max-width: 767px) {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--ll-space-md);
+
+        app-album-cover {
+            width: min(100%, 280px);
+        }
+    }
+}
+
+.songs {
+    margin: var(--ll-space-lg) 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.song {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--ll-space-md);
+    min-height: 48px;
+    padding-block: 6px;
+    border-top: 1px solid var(--ll-seam);
+}
+
+.song__number {
+    text-align: end;
+}
+
+.song__name {
+    display: grid;
+    overflow-wrap: anywhere;
+}
+
+.text {
+    max-width: 70ch;
+    white-space: pre-line;
+}

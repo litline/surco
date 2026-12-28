@@ -1,0 +1,35 @@
+@use '@litline/design' as ll;
+
+.language-switch {
+    display: flex;
+    gap: 2px;
+
+    a {
+        @include ll.focus-ring(0);
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        min-height: 30px;
+        padding-inline: 7px;
+        color: var(--ll-ink-soft);
+        @include ll.type(label-sm);
+        text-decoration: none;
+        text-transform: uppercase;
+        transition: color var(--ll-motion-fast);
+
+        &::after {
+            @include ll.line(var(--ll-app));
+            inset-inline: 7px;
+            bottom: 2px;
+        }
+
+        &:hover {
+            color: var(--ll-ink);
+        }
+
+        &[aria-current] {
+            --ll-line: 1;
+            color: var(--ll-ink);
+        }
+    }
+}

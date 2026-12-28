@@ -1,0 +1,48 @@
+{
+    "type": "object",
+    "description": "It is in Vitral, and in no record",
+    "properties": {
+        "id": {
+            "type": "string",
+            "format": "uuid"
+        },
+        "name": {
+            "type": "string"
+        },
+        "path": {
+            "type": "string"
+        },
+        "size": {
+            "type": "integer",
+            "format": "int64"
+        },
+        "type": {
+            "type": "string"
+        },
+        "title": {
+            "type": "string"
+        },
+        "artist": {
+            "type": "string"
+        },
+        "album": {
+            "type": "string"
+        },
+        "duration": {
+            "type": "number"
+        },
+        "createdAt": {
+            "type": "string",
+            "description": "When it was uploaded",
+            "format": "date-time"
+        }
+    },
+    "required": [
+        "id",
+        "name",
+        "path",
+        "size",
+        "type",
+        "createdAt"
+    ]
+}

@@ -1,0 +1,27 @@
+{
+    "type": "object",
+    "properties": {
+        "small": {
+            "type": "string",
+            "description": "WebP of 96 px, in base64",
+            "maxLength": 700000,
+            "pattern": "^[A-Za-z0-9+/]+={0,2}$"
+        },
+        "large": {
+            "type": "string",
+            "description": "WebP of 512 px, in base64",
+            "maxLength": 700000,
+            "pattern": "^[A-Za-z0-9+/]+={0,2}$"
+        },
+        "fileId": {
+            "type": "string",
+            "description": "The file it was made from. It can be still uploading",
+            "format": "uuid"
+        }
+    },
+    "required": [
+        "small",
+        "large"
+    ],
+    "additionalProperties": false
+}

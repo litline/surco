@@ -1,0 +1,31 @@
+export { type Area, AREAS } from './consts/areas.const';
+export { SurcoApiClient } from './classes/surco-api-client.class';
+export { SurcoApiError } from './classes/surco-api-error.class';
+
+export type { ISurcoApiClientOptions } from './interfaces/surco-api-client-options.interface';
+
+export type { AlbumCreate } from './types/album-create.type';
+export type { AlbumDetail } from './types/album-detail.type';
+export type { AlbumOrder } from './types/album-order.type';
+export type { AlbumState } from './types/album-state.type';
+export type { AlbumType } from './types/album-type.type';
+export type { AlbumUpdate } from './types/album-update.type';
+export type { Album } from './types/album.type';
+export type { Artist } from './types/artist.type';
+export type { CatalogAlbumDetail } from './types/catalog-album-detail.type';
+export type { CatalogAlbum } from './types/catalog-album.type';
+export type { CatalogTrack } from './types/catalog-track.type';
+export type { Catalog } from './types/catalog.type';
+export type { ConnectionSettings } from './types/connection-settings.type';
+export type { CoverWrite } from './types/cover-write.type';
+export type { HealthCheck } from './types/health-check.type';
+export type { KnownFile } from './types/known-file.type';
+export type { LooseFile } from './types/loose-file.type';
+export type { Me } from './types/me.type';
+export type { Permission } from './types/permission.type';
+export type { TrackWrite } from './types/track-write.type';
+export type { Track } from './types/track.type';
+export type { UploadCreate } from './types/upload-create.type';
+export type { Upload } from './types/upload.type';
+export type { UploadsKnown } from './types/uploads-known.type';
+export type { Vocabulary } from './types/vocabulary.type';

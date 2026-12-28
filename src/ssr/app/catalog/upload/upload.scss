@@ -1,0 +1,124 @@
+:host {
+    display: block;
+    min-height: 100%;
+}
+
+main {
+    min-height: 100%;
+}
+
+.notices {
+    display: grid;
+    gap: 12px;
+    margin-top: var(--ll-space-lg);
+
+    &:empty {
+        display: none;
+    }
+}
+
+.progress {
+    display: grid;
+    gap: 8px;
+}
+
+.drafts__head {
+    align-items: center;
+    margin: var(--ll-space-lg) 0 var(--ll-space-md);
+}
+
+.drafts,
+.saved {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.draft {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding-block: 12px;
+    border-top: 1px solid var(--ll-seam);
+}
+
+.draft__row {
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--ll-space-md);
+}
+
+.draft__name {
+    display: grid;
+    overflow-wrap: anywhere;
+}
+
+.draft__buttons {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.draft__form {
+    display: grid;
+    grid-template-columns: 200px minmax(0, 1fr);
+    align-items: start;
+    gap: var(--ll-space-xl);
+    padding-block: var(--ll-space-md) var(--ll-space-xl);
+}
+
+.draft__cover {
+    display: grid;
+    justify-items: start;
+    gap: 12px;
+
+    app-album-cover {
+        width: 100%;
+    }
+}
+
+.draft__fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--ll-space-md);
+}
+
+.draft__discard {
+    justify-self: start;
+}
+
+.saved {
+    margin-top: 10px;
+
+    li {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 4px 14px;
+        padding-block: 10px;
+        border-top: 1px solid var(--ll-seam);
+    }
+}
+
+@media (max-width: 1023px) {
+    .draft__form {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--ll-space-md);
+    }
+
+    .draft__cover app-album-cover {
+        width: 160px;
+    }
+}
+
+@media (max-width: 767px) {
+    .draft__row {
+        grid-template-columns: 56px minmax(0, 1fr);
+    }
+
+    .draft__buttons {
+        grid-column: 1 / -1;
+        justify-content: flex-end;
+    }
+}

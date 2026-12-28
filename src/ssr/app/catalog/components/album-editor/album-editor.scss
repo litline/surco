@@ -1,0 +1,170 @@
+@use '@litline/design' as ll;
+
+:host {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--ll-space-md);
+}
+
+.fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: var(--ll-space-md);
+}
+
+.fields--words {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* It opens in an overlay: here it would only take a cell */
+ll-autocomplete {
+    display: none;
+}
+
+.wrong {
+    color: var(--ll-ink);
+    font-weight: 500;
+
+    &:empty {
+        display: none;
+    }
+}
+
+.more > summary {
+    width: fit-content;
+    margin-bottom: 12px;
+    cursor: pointer;
+
+    &:focus-visible {
+        @include ll.focused;
+    }
+}
+
+.warnings {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.songs {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.song {
+    border-top: 1px solid var(--ll-seam);
+    background: var(--ll-body);
+}
+
+.song__disc {
+    margin: 0;
+    padding: var(--ll-space-md) 0 6px;
+}
+
+.song__row {
+    display: grid;
+    grid-template-columns: 24px 56px minmax(0, 5fr) minmax(0, 4fr) 52px auto auto;
+    align-items: center;
+    gap: 8px;
+    min-height: 48px;
+}
+
+.song__time {
+    text-align: end;
+}
+
+.song__aside {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+    min-width: 148px;
+}
+
+.song__details {
+    display: grid;
+    gap: var(--ll-space-md);
+    padding: 4px 0 var(--ll-space-lg) 32px;
+
+    > p {
+        margin: 0;
+    }
+}
+
+/* It looks like text until somebody goes to write in it */
+.cell {
+    box-sizing: border-box;
+    width: 100%;
+    height: 36px;
+    padding: 0 8px;
+    border: 1px solid transparent;
+    border-radius: var(--ll-radius);
+    background: none;
+    color: inherit;
+    text-overflow: ellipsis;
+    @include ll.type(body-md);
+
+    &:hover {
+        border-color: var(--ll-rule);
+    }
+
+    &:focus-visible {
+        border-color: var(--ll-app);
+        outline: 0;
+    }
+}
+
+.cell--number {
+    appearance: textfield;
+    text-align: end;
+    @include ll.tabular;
+
+    &::-webkit-inner-spin-button {
+        display: none;
+    }
+}
+
+@media (max-width: 767px) {
+    .fields,
+    .fields--words {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .song__row {
+        grid-template-columns: 24px 44px minmax(0, 1fr) auto;
+        grid-template-areas: 'handle track title more' '. . artists aside';
+        gap: 0 6px;
+        padding-block: 6px;
+
+        > button:last-child {
+            grid-area: more;
+        }
+    }
+
+    .cell--number {
+        grid-area: track;
+    }
+
+    .song__title {
+        grid-area: title;
+    }
+
+    .song__artists {
+        grid-area: artists;
+    }
+
+    .song__time {
+        display: none;
+    }
+
+    .song__aside {
+        grid-area: aside;
+        min-width: 0;
+    }
+
+    .song__details {
+        padding-inline-start: 0;
+    }
+}

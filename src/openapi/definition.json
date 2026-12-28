@@ -1,0 +1,116 @@
+{
+    "openapi": "3.1.0",
+    "info": {
+        "title": "Surco",
+        "summary": "Music by invitation: your own records, kept in Vitral",
+        "version": "0.0.0-development"
+    },
+    "servers": [
+        {
+            "url": "http://localhost:4500",
+            "description": "Local server"
+        }
+    ],
+    "tags": [
+        {
+            "name": "Crosscutting",
+            "description": "Operations that belong to no module"
+        },
+        {
+            "name": "Session",
+            "description": "Who is using it"
+        },
+        {
+            "name": "Music",
+            "description": "What listeners see. Nothing that is not published"
+        },
+        {
+            "name": "Catalogue",
+            "description": "Needs `catalog:manage`"
+        },
+        {
+            "name": "Uploads",
+            "description": "Files that are arriving. Needs `catalog:manage`"
+        },
+        {
+            "name": "Connections",
+            "description": "Direct connection with the transfer service of Vitral. The bytes of the music never go through this API"
+        }
+    ],
+    "paths": {
+        "/health-check": {
+            "$ref": "./crosscutting/health-check/paths/health-check.path.json"
+        },
+        "/api/me": {
+            "$ref": "./auth/paths/me.path.json"
+        },
+        "/api/albums": {
+            "$ref": "./music/paths/albums.path.json"
+        },
+        "/api/albums/{id}": {
+            "$ref": "./music/paths/album.path.json"
+        },
+        "/api/covers/{id}/{size}": {
+            "$ref": "./music/paths/cover.path.json"
+        },
+        "/api/catalog": {
+            "$ref": "./catalog/paths/catalog.path.json"
+        },
+        "/api/catalog/check": {
+            "$ref": "./catalog/paths/check.path.json"
+        },
+        "/api/catalog/vocabulary": {
+            "$ref": "./catalog/paths/vocabulary.path.json"
+        },
+        "/api/catalog/albums": {
+            "$ref": "./catalog/paths/albums.path.json"
+        },
+        "/api/catalog/albums/{id}": {
+            "$ref": "./catalog/paths/album.path.json"
+        },
+        "/api/catalog/albums/{id}/state": {
+            "$ref": "./catalog/paths/album-state.path.json"
+        },
+        "/api/catalog/albums/{id}/cover": {
+            "$ref": "./catalog/paths/cover.path.json"
+        },
+        "/api/catalog/tracks/{id}": {
+            "$ref": "./catalog/paths/track.path.json"
+        },
+        "/api/catalog/files/{id}": {
+            "$ref": "./catalog/paths/file.path.json"
+        },
+        "/api/catalog/files/{id}/restore": {
+            "$ref": "./catalog/paths/file-restore.path.json"
+        },
+        "/api/uploads": {
+            "$ref": "./uploads/paths/uploads.path.json"
+        },
+        "/api/uploads/known": {
+            "$ref": "./uploads/paths/uploads-known.path.json"
+        },
+        "/api/uploads/{id}": {
+            "$ref": "./uploads/paths/upload.path.json"
+        },
+        "/api/uploads/{id}/complete": {
+            "$ref": "./uploads/paths/upload-complete.path.json"
+        },
+        "/api/connections": {
+            "$ref": "./connections/paths/connections.path.json"
+        }
+    },
+    "components": {
+        "securitySchemes": {
+            "session": {
+                "type": "apiKey",
+                "in": "cookie",
+                "name": "surco_session"
+            }
+        }
+    },
+    "security": [
+        {
+            "session": []
+        }
+    ]
+}
