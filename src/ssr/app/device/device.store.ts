@@ -154,6 +154,11 @@ export class DeviceStore {
         });
     }
 
+    /** It has read what there is. Screens do not need it: they change by themselves */
+    public async known(): Promise<void> {
+        await this.turn;
+    }
+
     /** The session has ended. It opens when the same person enters again, if it does not take too long */
     public close(): Promise<void> {
         return this.inTurn(async ({ records }) => {

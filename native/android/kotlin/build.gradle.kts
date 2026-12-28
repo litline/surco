@@ -12,6 +12,12 @@ android {
     defaultConfig {
         minSdk = 34
         consumerProguardFiles("consumer-rules.pro")
+        // The same one of `native/app/src/lib.rs`: in the car, the page may open before Rust is there
+        resValue("string", "surco_url", System.getenv("SURCO_URL") ?: "https://surco.litline.dev")
+    }
+
+    buildFeatures {
+        resValues = true
     }
 
     compileOptions {
@@ -29,5 +35,7 @@ kotlin {
 dependencies {
     implementation("androidx.core:core-ktx:1.16.0")
     implementation("androidx.appcompat:appcompat:1.7.1")
+    implementation("androidx.media:media:1.8.0")
+    implementation("androidx.webkit:webkit:1.14.0")
     implementation(project(":tauri-android"))
 }

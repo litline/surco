@@ -5,4 +5,10 @@
     <string name="surco_play">Reproducir</string>
     <string name="surco_pause">Pausar</string>
     <string name="surco_next">Siguiente</string>
+    <!-- In the car -->
+    <string name="surco_home">Inicio</string>
+    <string name="surco_favorites">Favoritos</string>
+    <string name="surco_lists">Listas</string>
+    <string name="surco_downloaded">Descargado</string>
+    <string name="surco_silent">Surco no responde. Ábrelo en el móvil y vuelve a intentarlo.</string>
 </resources>

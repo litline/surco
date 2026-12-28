@@ -62,6 +62,10 @@ npm run build:app -- android                        # only one of them: linux, w
 - **Android** is a plugin of Tauri in Kotlin, `native/android`: lock screen, notice of what plays, and downloads without
   the screen. The project in `native/app/gen` is generated each time: do not change it by hand. The APK needs a key:
   `sh scripts/android-key.sh` creates it, only once. **Without that key, who has the app can not update it.**
+- **Android Auto** asks `PlayerService`, and `Pages` passes it to the page: the one of the window or, with the app closed,
+  another one without a window. `src/ssr/app/car/` answers. Both sides talk in JSON through `surcoCar`, and an app that is
+  already installed has to go on understanding the new web. To try it without a car there is the
+  [Desktop Head Unit](https://developer.android.com/training/cars/testing/dhu) of Google.
 
 ## Release
 

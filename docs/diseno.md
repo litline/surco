@@ -411,6 +411,26 @@ Para Linux, Windows y Android, en `native/`, copiadas de Vitral. Son una ventana
 - **Los instaladores están en GitHub.** Surco pregunta cuáles hay y los enlaza en la portada y en el menú de la cuenta, si `INSTALLERS_REPOSITORY` dice dónde. Nunca los sirve él.
 - **No se actualizan solos.** Con la web dentro, casi nunca hace falta.
 
+### En el coche, con Android Auto
+
+La aplicación de Android sale entre las de música del coche. Android Auto dibuja la pantalla; Surco solo le dice qué hay y qué suena.
+
+| Pestaña | Qué lleva |
+|---|---|
+| Inicio | Las vistas, lo último escuchado y lo recién publicado |
+| Favoritos | Las canciones marcadas |
+| Listas | Las propias |
+| Descargado | Lo que suena sin red |
+
+- **Todo lo contesta la página**, que es quien sabe la música y la toca (`src/ssr/app/car/`). Así hay un solo reproductor, y cambiar lo que se ve en el coche no obliga a instalar nada.
+- **No hace falta abrir Surco antes.** Si está cerrado, la aplicación abre la misma página sin ventana. Al abrir Surco en el móvil, la ventana sigue por donde iba.
+- **Por voz:** se busca lo dicho y suena lo primero que se encuentra. Sin decir qué, sigue lo último.
+- **Si no puede, dice por qué**: que hay que entrar en el móvil, que no hay red o que no hay nada que escuchar. En el coche no se puede entrar.
+- **Solo lo ven el sistema y las aplicaciones que vienen con el móvil**, como Android Auto. A cualquier otra se le niega, también las portadas.
+- **Cerrar Surco desde «recientes» para la música**, como hasta ahora. Se puede volver a pulsar en el coche.
+
+**Una vez por móvil:** Android Auto esconde lo que no viene de Google Play. En sus ajustes, pulsar diez veces en «Versión» para abrir los de desarrollador, y ahí marcar «Orígenes desconocidos». Después, elegir Surco en «Personalizar aplicaciones».
+
 ## 7. En el dispositivo, cifrado
 
 | | Qué es | Cuánto |
@@ -698,6 +718,26 @@ La de Linux, en Ubuntu 24.04 con una pantalla virtual, y el AppImage en uno sin 
 - **El AppImage habría salido mudo.** Ahora lleva los descodificadores dentro, y por eso pesa 144 MB; el deb, 10 MB, porque usa los del sistema.
 - **La cabecera desaparecía** al cambiar de pantalla con movimiento. En ella se cambia sin él.
 - **Saltar muy lejos espera** a que baje lo de en medio: 3 s en local con un FLAC de 38 MB. En MP3 apenas se nota.
+
+### Resultados de Android Auto
+
+En un Android 17 emulado, con una aplicación del sistema que hace de coche y un Surco simulado.
+
+| Prueba | Resultado |
+|---|---|
+| Con Surco cerrado y el móvil dormido, se pulsa una canción | Suena en 1 a 3 s, con su portada |
+| Pasa sola a la siguiente, pausa, siguiente, anterior y saltar | Sí |
+| Sin servidor y con Surco cerrado | Se ve lo descargado, y suena |
+| Voz: un disco, nada que exista, y seguir con lo último | Sí, y avisa si no hay nada |
+| Se abre Surco mientras suena en el coche | La ventana sigue por el mismo segundo |
+| Se cierra desde «recientes» y se vuelve a pulsar en el coche | Vuelve a sonar |
+| Sin haber entrado | Lo dice, y al entrar en el móvil el coche se entera |
+| Otra aplicación cualquiera intenta mirar | Se le niega |
+| WebRTC sin ventana | Conecta |
+
+Hubo que resolver que **Android 17 silencia lo que arranca sin ventana**: el aviso de que suena tiene que salir en cuanto se pulsa, antes de que la página abra. Si llega tarde, todo parece ir bien y no se oye nada.
+
+**Sin probar:** un coche y el Android Auto de verdad.
 
 ### Resultados de compartir entre dispositivos
 

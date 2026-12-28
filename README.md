@@ -38,7 +38,7 @@ dressed with [Litline](https://github.com/litline/design).
 - **Favourites and lists of your own.** With the songs you choose, or with a filter, and then they fill by themselves.
   Nobody else sees them.
 - **An app for Linux, Windows and Android.** The same web in a window of its own. In a phone it goes on playing and
-  downloading with the screen off.
+  downloading with the screen off, and it is in the car with Android Auto.
 - **Home fills by itself.** A view is a filter with a name and an image: what is published and meets it, appears.
 - **What is not published does not exist** for who listens: not even its title is in the API.
 - **Everything can be undone.** A record or a song can be withdrawn and shown again, and what is deleted waits 30 days in

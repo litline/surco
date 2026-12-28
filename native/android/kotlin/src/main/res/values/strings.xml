@@ -5,4 +5,10 @@
     <string name="surco_play">Play</string>
     <string name="surco_pause">Pause</string>
     <string name="surco_next">Next</string>
+    <!-- In the car -->
+    <string name="surco_home">Home</string>
+    <string name="surco_favorites">Favourites</string>
+    <string name="surco_lists">Lists</string>
+    <string name="surco_downloaded">Downloaded</string>
+    <string name="surco_silent">Surco does not answer. Open it on your phone and try again.</string>
 </resources>

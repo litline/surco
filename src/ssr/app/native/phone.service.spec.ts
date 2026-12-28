@@ -72,6 +72,31 @@ describe('Phone', () => {
         expect(calls('near')).toStrictEqual([{ addresses: ['192.168.1.5', 'fd00::5'] }]);
     });
 
+    it('should talk through the car when nobody has opened the app', async () => {
+        vi.stubGlobal('isTauri', undefined);
+        const said: unknown[] = [];
+        let hear: (event: { data: string }) => void;
+        vi.stubGlobal('surcoCar', {
+            postMessage: (text: string) => said.push(JSON.parse(text)),
+            addEventListener: (_: string, listener: typeof hear) => (hear = listener),
+        });
+        const phone = open();
+        const listener = vi.fn();
+
+        phone.onPress(listener);
+        phone.play(now, '/cover');
+        await phone.reach('a=candidate:1 1 udp 1 192.168.1.5 50000 typ host');
+        await vi.waitFor(() => expect(said).toContainEqual({ type: 'playing', now: { ...now, cover: 'AQL/' } }));
+        hear!({ data: JSON.stringify({ type: 'press', action: 'pause' }) });
+        hear!({ data: JSON.stringify({ type: 'press', action: 'seek', seconds: 5 }) });
+        hear!({ data: JSON.stringify({ type: 'browse', id: 1 }) });
+        expect(listener.mock.calls).toStrictEqual([
+            [{ action: 'pause', seconds: null }],
+            [{ action: 'seek', seconds: 5 }],
+        ]);
+        expect(invoke).not.toHaveBeenCalled();
+    });
+
     it('should do nothing anywhere else', async () => {
         vi.stubGlobal('navigator', { userAgent: 'Linux' });
         const phone = open();

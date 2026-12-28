@@ -2,12 +2,14 @@ package dev.xuty.surco.android
 
 import android.Manifest
 import android.app.Activity
+import android.app.SearchManager
 import android.content.Intent
 import android.graphics.drawable.GradientDrawable
 import android.net.ConnectivityManager
 import android.net.InetAddresses
 import android.os.Build
 import android.view.View
+import android.provider.MediaStore
 import android.webkit.CookieManager
 import android.webkit.WebView
 import androidx.appcompat.app.AppCompatActivity
@@ -24,6 +26,7 @@ import app.tauri.plugin.Channel
 import app.tauri.plugin.Invoke
 import app.tauri.plugin.JSObject
 import app.tauri.plugin.Plugin
+import org.json.JSONObject
 
 @InvokeArg
 class ListenArgs {
@@ -53,6 +56,21 @@ class Playing {
     /** Seconds */
     var position = 0.0
     var duration = 0.0
+
+    /** Somebody pressed play, and the page has not answered yet. The page never says it */
+    var waiting = false
+
+    companion object {
+        fun of(said: JSONObject) = Playing().apply {
+            title = said.optString("title")
+            artist = said.optString("artist")
+            album = said.optString("album")
+            cover = if (said.isNull("cover")) null else said.getString("cover")
+            playing = said.optBoolean("playing")
+            position = said.optDouble("position", 0.0)
+            duration = said.optDouble("duration", 0.0)
+        }
+    }
 }
 
 @InvokeArg
@@ -94,6 +112,7 @@ class AndroidPlugin(private val activity: Activity) : Plugin(activity) {
 
     override fun load(webView: WebView) {
         web = webView
+        Pages.open(webView)
         stayInside(activity.findViewById(android.R.id.content))
         paint(activity.resources.configuration.isNightModeActive)
         PlayerService.onPress = { action, seconds ->
@@ -125,6 +144,7 @@ class AndroidPlugin(private val activity: Activity) : Plugin(activity) {
     }
 
     override fun onDestroy(activity: AppCompatActivity) {
+        Pages.close(web)
         PlayerService.stop()
         DownloadJob.end(activity)
     }
@@ -143,8 +163,7 @@ class AndroidPlugin(private val activity: Activity) : Plugin(activity) {
 
     @Command
     fun playing(invoke: Invoke) = attempt(invoke) {
-        invoke.parseArgs(PlayingArgs::class.java).now?.let { PlayerService.tell(activity, it) }
-            ?: PlayerService.stop()
+        PlayerService.tell(activity, invoke.parseArgs(PlayingArgs::class.java).now)
     }
 
     /** Whoever does not want the notice also has the downloads */
@@ -218,6 +237,8 @@ class AndroidPlugin(private val activity: Activity) : Plugin(activity) {
             intent.data?.takeIf { it.scheme == SCHEME && it.isHierarchical }?.getQueryParameter("code")?.let {
                 tell(JSObject().put("event", "login").put("code", it))
             }
+        } else if (intent.action == MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH) {
+            PlayerService.look(activity, intent.getStringExtra(SearchManager.QUERY), intent.extras)
         }
     }
 

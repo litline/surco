@@ -25,12 +25,34 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="dev.xuty.surco" />
             </intent-filter>
+            <!-- "Play something in Surco", said to the phone -->
+            <intent-filter>
+                <action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
         </activity>
 
+        <!-- Android Auto: that there is music here, and the logo that it puts next to it -->
+        <meta-data
+            android:name="com.google.android.gms.car.application"
+            android:resource="@xml/automotive_app_desc" />
+        <meta-data
+            android:name="androidx.car.app.TintableAttributionIcon"
+            android:resource="@drawable/surco_notice" />
+
+        <!-- The car comes from outside: `isTrusted` says who can enter -->
         <service
             android:name=".PlayerService"
-            android:exported="false"
-            android:foregroundServiceType="mediaPlayback" />
+            android:exported="true"
+            android:foregroundServiceType="mediaPlayback">
+            <intent-filter>
+                <action android:name="android.media.browse.MediaBrowserService" />
+            </intent-filter>
+        </service>
+        <provider
+            android:name=".Covers"
+            android:authorities="${applicationId}.covers"
+            android:exported="true" />
         <service
             android:name=".DownloadJob"
             android:exported="false"

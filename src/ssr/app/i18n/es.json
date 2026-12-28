@@ -335,6 +335,15 @@
             "slow": "Esta red solo deja llegar la música muy despacio. Descárgala antes, o prueba con otra red."
         }
     },
+    "car": {
+        "problems": {
+            "login": "Abre Surco en el móvil para entrar.",
+            "forbidden": "Tu cuenta todavía no puede escuchar.",
+            "offline": "Sin conexión. Prueba con lo descargado.",
+            "nothing": "No se ha encontrado nada que escuchar.",
+            "error": "Surco ha fallado. Vuelve a intentarlo."
+        }
+    },
     "offline": {
         "text": "Sin conexión. Suena lo que hay en este dispositivo.",
         "missing": "Esto necesita conexión.",

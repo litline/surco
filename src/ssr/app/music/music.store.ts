@@ -51,13 +51,20 @@ export class MusicStore {
     private readonly device = inject(DeviceStore);
     private readonly session = inject(SessionStore);
 
+    /** The same as its screens, for whoever does not have one */
+    public readonly ask = {
+        album: (id: string) => this.orKept('album', id, () => this.api.albums.get(id)),
+        view: (id: string) => this.orKept('view', id, () => this.api.songs.view(id)),
+        list: (id: string) => this.orKept('list', id, () => askList(this.api, id)),
+    };
+
     public readonly home = loaded('HOME', () => this.api.home());
     public readonly albums = loaded('ALBUMS', () => this.api.albums.list());
-    public readonly album = loaded('ALBUM', (id: string) => this.orKept('album', id, () => this.api.albums.get(id)));
+    public readonly album = loaded('ALBUM', this.ask.album);
     public readonly artists = loaded('ARTISTS', () => this.api.artists.list());
     public readonly artist = loaded('ARTIST', (id: string) => this.api.artists.get(id));
-    public readonly view = loaded('VIEW', (id: string) => this.orKept('view', id, () => this.api.songs.view(id)));
-    public readonly list = loaded('LIST', (id: string) => this.orKept('list', id, () => askList(this.api, id)));
+    public readonly view = loaded('VIEW', this.ask.view);
+    public readonly list = loaded('LIST', this.ask.list);
     public readonly filters = loaded('FILTERS', () => this.api.songs.filters());
     public readonly songs = loaded('SONGS', (filter: SongFilter, order?: SongOrder) =>
         this.api.songs.list(filter, order),

@@ -5,6 +5,7 @@ import {
     computed,
     ElementRef,
     inject,
+    Injector,
     input,
     signal,
     untracked,
@@ -34,6 +35,7 @@ import { InstallersStore } from '@common/stores/installers.store';
 import { SessionStore } from '@common/stores/session.store';
 
 import { DownloadsStore } from '../device/downloads.store';
+import { carLine } from '../native/car-line.function';
 import { isApp } from '../native/is-app.function';
 import { PlayerBar } from '../player/components/player-bar/player-bar';
 import { PlayerStore } from '../player/player.store';
@@ -81,6 +83,7 @@ export class Layout {
     /** The logo draws itself when the page is ready */
     protected readonly drawn = signal(false);
 
+    private readonly injector = inject(Injector);
     private readonly downloads = inject(DownloadsStore);
     private readonly sharing = inject(SharingStore);
     private readonly url = currentUrl();
@@ -104,6 +107,11 @@ export class Layout {
                 } else {
                     // What is kept in the device would go on playing
                     this.player.pause();
+                }
+
+                // Also without anybody inside: the car has to say why there is nothing
+                if (carLine()) {
+                    void import('../car/car.store').then(({ CarStore }) => this.injector.get(CarStore).start());
                 }
             });
         });

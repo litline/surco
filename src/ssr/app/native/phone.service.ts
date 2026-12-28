@@ -3,6 +3,9 @@ import { effect, inject, Injectable, untracked } from '@angular/core';
 
 import { LlTheme } from '@litline/design/core';
 
+import { toBase64 } from '@common/functions/to-base64.function';
+
+import { carLine, isAlone } from './car-line.function';
 import { isPhoneApp } from './is-app.function';
 
 export interface IPlaying {
@@ -36,7 +39,9 @@ const HOSTS = /^a=candidate:\S+ \d+ udp \d+ (\S+) \d+ typ host/gim;
  */
 @Injectable({ providedIn: 'root' })
 export class Phone {
-    public readonly here = isPhoneApp();
+    /** The car can open this page without the app. There it talks through the line of the car */
+    private readonly alone = isAlone();
+    public readonly here = isPhoneApp() || this.alone;
 
     private readonly document = inject(DOCUMENT);
     /** One after the other: what plays now can not arrive before what played then */
@@ -74,6 +79,18 @@ export class Phone {
     }
 
     public onPress(listener: (press: IPress) => void) {
+        if (this.alone) {
+            carLine()!.addEventListener('message', ({ data }) => {
+                const { type, action, seconds = null } = JSON.parse(data) as IPress & { type: string };
+
+                if (type === 'press') {
+                    listener({ action, seconds });
+                }
+            });
+
+            return;
+        }
+
         void this.core().then(({ Channel }) => this.call('on_press', { pressed: new Channel<IPress>(listener) }));
     }
 
@@ -84,7 +101,8 @@ export class Phone {
 
     /** Android asks its user before letting the app reach what is in the same network */
     public async reach(sdp: string) {
-        if (this.here) {
+        // Without a window there is nobody to ask
+        if (this.here && !this.alone) {
             const { invoke } = await this.core();
 
             await invoke('near', { addresses: [...sdp.matchAll(HOSTS)].map(([, address]) => address) }).catch(() => {});
@@ -102,9 +120,13 @@ export class Phone {
 
         this.last = this.last
             .then(async () => {
-                const { invoke } = await this.core();
+                const all = typeof values === 'function' ? await values() : values;
 
-                await invoke(command, typeof values === 'function' ? await values() : values);
+                if (this.alone) {
+                    carLine()!.postMessage(JSON.stringify({ type: command, ...all }));
+                } else {
+                    await (await this.core()).invoke(command, all);
+                }
             })
             // Without it, everything else goes on
             .catch(() => {});
@@ -118,9 +140,8 @@ export class Phone {
 
         try {
             const response = await this.document.defaultView!.fetch(address);
-            const bytes = new Uint8Array(await response.arrayBuffer());
 
-            return response.ok ? btoa(bytes.reduce((text, byte) => text + String.fromCharCode(byte), '')) : '';
+            return response.ok ? toBase64(await response.arrayBuffer()) : '';
         } catch {
             return '';
         }

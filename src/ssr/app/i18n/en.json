@@ -335,6 +335,15 @@
             "slow": "This network only lets the music arrive very slowly. Download it first, or try another network."
         }
     },
+    "car": {
+        "problems": {
+            "login": "Open Surco on your phone to log in.",
+            "forbidden": "Your account can not listen yet.",
+            "offline": "No connection. Try what you have downloaded.",
+            "nothing": "There is nothing to listen to.",
+            "error": "Something went wrong. Try again."
+        }
+    },
     "offline": {
         "text": "No connection. What is on this device still plays.",
         "missing": "This needs a connection.",
