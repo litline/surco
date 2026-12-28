@@ -6,8 +6,13 @@ import { beforeEach, vi } from 'vitest';
 
 registerLocaleData(localeEs);
 
-// Calls are counted from the start in each test
-beforeEach(() => void vi.clearAllMocks());
+// Calls are counted from the start in each test. The files that run in the same process share the storage, and what one
+// leaves (the queue of the player) must not reach the next
+beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+    sessionStorage.clear();
+});
 
 // jsdom gaps used by @litline/design (theme and overlays)
 if (!window.matchMedia) {

@@ -13,6 +13,7 @@ Los manifiestos están en `xuty-lab/xuty-dev`, en `apps/surco`. Van con lo que n
 | `infrastructure/forgejo` | El repositorio, su espejo en GitHub y el secreto de su flujo |
 | `infrastructure/image-automation` | Flux sigue las versiones nuevas |
 | `identity/bia` | Acepta peticiones desde Surco, para dar permisos. **Se reinicia** |
+| `database` | Crea su usuario y su base de datos, con un Job |
 | `identity/keto`, `database`, `apps/vitral` | Dejan entrar a Surco |
 
 No abre puertos ni toca Cloudflare: `*.litline.dev` ya llega.
@@ -37,11 +38,12 @@ printf '{"auths":{"registry.xuty.dev":{"auth":"%s"}}}' "$(printf 'pull-surco:%s'
 ./sops-secret.sh -n registry-pull -N surco -t docker-registry -f config.json=/tmp/config.json
 shred -u /tmp/config.json
 
-SECRET="$(openssl rand -hex 32)"
+SECRET="$(openssl rand -hex 32)"; DATABASE="$(openssl rand -hex 32)"
 ./sops-secret.sh -n hydra-client-surco -N identity -l CLIENT_ID=surco -l CLIENT_SECRET="$SECRET"
+./sops-secret.sh -n postgres-surco -N database -l SURCO_PASSWORD="$DATABASE"
 SOPS_AGE_KEY_FILE="$PWD/age.key" ./sops-secret.sh -n surco -N surco --edit \
-  -l OAUTH_CLIENT_SECRET="$SECRET" -l DATABASE_PASSWORD="$(openssl rand -hex 32)"
-unset SECRET
+  -l OAUTH_CLIENT_SECRET="$SECRET" -l DATABASE_PASSWORD="$DATABASE"
+unset SECRET DATABASE
 ```
 
 ## 3. Subir los manifiestos
@@ -67,18 +69,15 @@ El commit tiene que empezar por `feat:` para que salga la versión 1.0.0. Al sub
 1. El flujo de Forgejo pasa las pruebas, crea la versión y publica `registry.xuty.dev/surco:1.0.0`.
 2. La etiqueta llega a GitHub por el espejo, y su flujo publica `@litline/surco` en npm y `xutyxd/surco` en Docker Hub. Usa los secretos `NPM_TOKEN`, `DOCKERHUB_USERNAME` y `DOCKERHUB_TOKEN`.
 
-## 5. Crear la base de datos
+## 5. La base de datos
 
-Una sola vez, cuando Flux ya haya creado el secreto. Hasta entonces Surco se reinicia.
+La crea el Job `postgres-surco` (`database/surco.yaml`) en cuanto Flux lo aplica. Hasta entonces Surco se reinicia. Las tablas las crea Surco al arrancar.
 
 ```bash
-PASSWORD="$(kubectl -n surco get secret surco -o jsonpath='{.data.DATABASE_PASSWORD}' | base64 -d)"
-printf "CREATE ROLE surco LOGIN PASSWORD '%s';\nCREATE DATABASE surco OWNER surco;\n" "$PASSWORD" |
-  kubectl -n database exec -i postgres-0 -- psql -U postgres -v ON_ERROR_STOP=1
-unset PASSWORD
+kubectl -n database logs job/postgres-surco
 ```
 
-Las tablas las crea Surco al arrancar.
+Se puede repetir sin perder nada. Para cambiar la contraseña, cámbiala en los dos secretos (`secrets/database/postgres-surco.yaml` y `secrets/surco/surco.yaml`), súbelos y borra el Job: Flux lo vuelve a crear.
 
 ## 6. Darte permiso
 
