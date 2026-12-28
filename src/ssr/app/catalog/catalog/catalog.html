@@ -8,6 +8,7 @@
             <button ll-button type="button" [loading]="checking()" (click)="check()">
                 <ll-icon>sync</ll-icon> {{ 'catalog.check' | transloco }}
             </button>
+            <a ll-button routerLink="/catalog/views"><ll-icon>home</ll-icon> {{ 'views.title' | transloco }}</a>
             <a ll-button="filled" routerLink="/catalog/upload">
                 <ll-icon>upload</ll-icon> {{ 'uploads.title' | transloco }}
             </a>

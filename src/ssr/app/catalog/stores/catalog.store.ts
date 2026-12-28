@@ -26,6 +26,8 @@ export class CatalogStore {
     public readonly loose = computed(() => this.all()?.loose ?? []);
     public readonly trash = computed(() => this.all()?.trash ?? []);
     public readonly used = computed(() => this.all()?.used ?? 0);
+    /** What Vitral says that is left, if it says it */
+    public readonly space = computed(() => this.all()?.space);
     public readonly unfinished = computed(() => this.all()?.unfinished ?? 0);
     /** The one that is open */
     public readonly album = this.one.asReadonly();

@@ -1,0 +1,19 @@
+{
+    "type": "object",
+    "properties": {
+        "songs": {
+            "type": "array",
+            "items": {
+                "$ref": "./song.model.json"
+            }
+        },
+        "more": {
+            "type": "boolean",
+            "description": "There are others that are not here"
+        }
+    },
+    "required": [
+        "songs",
+        "more"
+    ]
+}

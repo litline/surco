@@ -1,0 +1,113 @@
+<main class="surco-main">
+    <h1 class="title ll-headline-lg">{{ 'admin.title' | transloco }}</h1>
+    @if (!session.administrates()) {
+        <p class="ll-body-md surco-muted">{{ 'admin.nothing' | transloco }}</p>
+    } @else {
+        @switch (state()) {
+            @case ('loading') {
+                <ll-progress-bar mode="indeterminate" [attr.aria-label]="'ll.loading' | transloco" />
+            }
+            @case ('error') {
+                <ll-alert color="error" icon="error">
+                    {{ 'broken.text' | transloco }}
+                    <button llAlertAction ll-button="text" type="button" (click)="load()">
+                        {{ 'broken.retry' | transloco }}
+                    </button>
+                </ll-alert>
+            }
+            @case ('ready') {
+                <ll-tab-group>
+                    <ll-tab [label]="'admin.people.tab' | transloco">
+                        <div class="part">
+                            @if (store.failure(); as failure) {
+                                <ll-alert color="warning" icon="info">{{ failure | transloco }}</ll-alert>
+                            } @else if (session.can('members')) {
+                                <app-person-picker class="add" (picked)="add($event)" />
+                            }
+                            <ul class="rows">
+                                @for (member of store.members(); track member.id) {
+                                    <li>
+                                        <button class="row" type="button" (click)="open(member)">
+                                            <span class="row__name">
+                                                <span class="ll-body-md">{{ member.name }}</span>
+                                                <span class="ll-body-sm surco-muted">
+                                                    {{ titles(member) || ('admin.people.none' | transloco) }}
+                                                </span>
+                                            </span>
+                                            <span class="row__aside ll-body-sm surco-muted">
+                                                {{
+                                                    member.person
+                                                        ? (member.person.lastSeenAt | date: 'mediumDate')
+                                                        : ('admin.people.never' | transloco)
+                                                }}
+                                            </span>
+                                            <ll-icon class="surco-muted">chevron_right</ll-icon>
+                                        </button>
+                                    </li>
+                                }
+                            </ul>
+                        </div>
+                    </ll-tab>
+                    <ll-tab [label]="'admin.profiles.tab' | transloco">
+                        <div class="part">
+                            <div class="surco-header">
+                                <p class="ll-body-md surco-muted">{{ 'admin.profiles.text' | transloco }}</p>
+                                @if (session.can('configure') && !store.failure()) {
+                                    <button ll-button type="button" (click)="openProfile()">
+                                        <ll-icon>add</ll-icon> {{ 'admin.profiles.new' | transloco }}
+                                    </button>
+                                }
+                            </div>
+                            <ul class="rows">
+                                @for (profile of profiles(); track profile.name) {
+                                    <li class="row">
+                                        <span class="row__name">
+                                            <span class="ll-body-md">{{ profile.title }}</span>
+                                            <span class="ll-body-sm surco-muted">
+                                                {{ 'admin.can.use' | transloco }}
+                                                @for (one of profile.gives; track one) {
+                                                    · {{ 'admin.can.' + one | transloco }}
+                                                }
+                                            </span>
+                                        </span>
+                                        <span class="row__aside ll-body-sm surco-muted ll-tabular">
+                                            {{
+                                                (profile.members.length === 1 ? 'admin.profiles.person' : 'admin.profiles.people')
+                                                    | transloco: { count: profile.members.length }
+                                            }}
+                                        </span>
+                                        @if (session.can('configure') && !store.failure()) {
+                                            <button
+                                                ll-icon-button="text"
+                                                type="button"
+                                                [attr.aria-label]="'admin.profiles.edit' | transloco: { name: profile.title }"
+                                                (click)="openProfile(profile)"
+                                            >
+                                                <ll-icon>edit</ll-icon>
+                                            </button>
+                                        }
+                                    </li>
+                                }
+                            </ul>
+                        </div>
+                    </ll-tab>
+                    @if (store.catalog(); as catalog) {
+                        <ll-tab [label]="'admin.space.tab' | transloco">
+                            <div class="part ll-body-md">
+                                <p>{{ 'nav.space' | transloco: { used: catalog.used | bytes } }}.</p>
+                                @if (catalog.space; as space) {
+                                    <ll-progress-bar
+                                        [value]="space.limit ? 100 - (space.free / space.limit) * 100 : 0"
+                                        [attr.aria-label]="'admin.space.tab' | transloco"
+                                    />
+                                    <p>{{ 'nav.free' | transloco: { free: space.free | bytes } }}.</p>
+                                }
+                                <p class="surco-muted">{{ 'admin.space.text' | transloco }}</p>
+                            </div>
+                        </ll-tab>
+                    }
+                </ll-tab-group>
+            }
+        }
+    }
+</main>

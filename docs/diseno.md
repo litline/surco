@@ -1,6 +1,6 @@
 # Surco: diseño de la v1
 
-Estado, 2026-12-28: construidas las fases 1 y [2](#resultados-de-la-fase-2), **sin desplegar**. Se sube, se ordena y se publica; todavía no suena nada. De la [fase 0](#resultados-de-la-fase-0) falta acabar la prueba del móvil.
+Estado, 2026-12-28: construidas las fases 1, [2](#resultados-de-la-fase-2) y [3](#resultados-de-la-fase-3), **sin desplegar**. Se sube, se publica y se escucha. De la [fase 0](#resultados-de-la-fase-0) falta acabar la prueba del móvil.
 
 ## 1. Qué es
 
@@ -227,14 +227,14 @@ Una carpeta es un nombre y una regla. No tiene carátula, ni fecha, ni foto, y n
 | Tabla | Qué guarda |
 |---|---|
 | `users`, `sessions` | Quién ha entrado y sus sesiones, como en Vitral |
-| `artists` | Nombre y carpeta de Vitral. La foto, en la fase 3 |
+| `artists` | Nombre, carpeta de Vitral y foto |
 | `albums` | Carpeta de Vitral, tipo (álbum, EP, sencillo, recopilatorio), fecha de salida, carátula, créditos, licencia, estado y lo que le falta por escribir en Vitral |
 | `files` | Todo lo que Surco tiene en Vitral, desde antes de su primer byte, y las etiquetas que le ha puesto |
 | `tracks` | La ficha de cada canción, en su disco |
 | `covers` | Carátulas ya reducidas |
 | `activity` | Quién subió, publicó, cambió o invitó. Se apunta, y falta su pantalla |
-| `views` (fase 3) | Las de Inicio: carpeta de Vitral, imagen, texto, sitio y orden |
-| `plays` (fase 3) | Escuchas por canción, oyente y día |
+| `views` | Las de Inicio: carpeta de Vitral, imagen, texto, sitio y orden |
+| `plays` | Escuchas por canción, oyente y día |
 | `favorites`, `playlists`, `playlist_tracks` (fase 5) | De cada oyente. Nunca tocan el catálogo |
 | `smart_lists` (fase 5) | Los filtros que guarda cada oyente |
 
@@ -277,7 +277,7 @@ Las subidas son las de Vitral: por partes, varias a la vez, y siguen tras un cor
 - **El identificador se conoce desde el principio** y no cambia al terminar. Surco lo apunta antes de que suba el primer byte.
 - **Cada noche, a las 4, se comparan las dos listas**, y también con un botón. Las canciones que no están en ningún disco salen en "Sueltos". Las que Vitral ya no tiene se marcan y dejan de ofrecerse.
 - **Elegir otra vez la misma carpeta** solo sube lo que falta: cada fichero se reconoce por su sitio, nombre, tamaño y fecha.
-- **Se ve cuánto ocupa la música, no cuánto queda.** Vitral solo le dice su cuota a una persona, no a una aplicación. Empieza en los 20 GB de cualquiera, y se cambia en su administración. Si se llena, Surco lo dice al subir.
+- **Se ve cuánto ocupa la música y cuánto queda.** Vitral se lo dice a cualquier aplicación en `GET /api/quota`. Con una versión de Vitral que aún no lo tenga, solo se ve lo que ocupa. Empieza en los 20 GB de cualquiera, y se cambia en su administración.
 
 ### Carátulas
 
@@ -329,12 +329,14 @@ El tamaño de la parte va dentro del permiso firmado, y el servicio de transfere
 
 ### El reproductor
 
-- **Un `<audio>` normal**, que pide `/audio/<canción>`. Lo contesta un *service worker* con trozos (`Range`): del dispositivo si está, y si no, los pide a la página, que es quien tiene la conexión.
+- **Un `<audio>` normal**, que pide `/audio/<canción>`. Lo contesta un *service worker* con trozos (`Range`), que pide a la página, que es quien tiene la conexión. En la fase 4, antes mirará en el dispositivo.
 - **Saltar a mitad** trae las partes de ahí y olvida lo que se estaba adelantando. Solo se adelanta cuando se lee seguido.
 - **Las dos siguientes canciones se adelantan** enteras, cuando la actual ya lo está.
-- **Dos `<audio>`**, para que la siguiente arranque 0,6 s antes de que acabe la actual. Con uno solo, [Android corta la red](#el-móvil-se-para-al-cambiar-de-canción).
+- **Dos `<audio>`**, con la siguiente ya preparada. En Android arranca 0,6 s antes de que acabe la actual: si no, [corta la red](#el-móvil-se-para-al-cambiar-de-canción). En los demás no se pisan.
 - **Pantalla de bloqueo y auriculares**, con la API Media Session.
-- **Cola, aleatorio y repetir.** La cola vive en el dispositivo.
+- **Cola, aleatorio y repetir.** La cola vive en el dispositivo, y se borra al cerrar sesión.
+- **Solo suena una pestaña.** Al darle al *play* en otra, la primera se para.
+- **Una escucha cuenta** a los 30 segundos, o a la mitad si la canción es más corta.
 - **Plan B**, si el *service worker* no aguanta: la canción entera en memoria, empezando más tarde.
 
 **Suena tal cual se subió:** MP3, AAC, FLAC, Ogg, Opus y WAV. Lo que el navegador no sepa abrir se dice al subir, no al darle al *play*.
@@ -419,7 +421,7 @@ Nada de código. Dos clientes en Hydra, y Surco en `ALLOWED_ORIGINS` para repart
 - Con `prefers-reduced-motion`, aparece ya dibujado.
 - Los oyentes ven pasar el dibujo de Vitral, sin su nombre.
 
-**Las piezas de música también son de Litline:** la fase 2 usa las carátulas, los iconos y el orden arrastrando, y la 3 usará las estanterías, las filas de canciones, la cola y el reproductor. La maqueta completa está en Litline, en `projects/litline/docs/surco.html`.
+**Las piezas de música también son de Litline:** las carátulas, los iconos, el orden arrastrando, las estanterías, las filas de canciones, la cola y el reproductor. La maqueta completa está en Litline, en `projects/litline/docs/surco.html`.
 
 ## 9. Pantallas
 
@@ -431,12 +433,12 @@ A la izquierda, un menú; en el móvil, abajo. El reproductor está siempre a la
 | Artistas | Su foto y sus discos, por fecha de salida |
 | Álbum | Carátula, artista, fecha y canciones en orden |
 | Buscar | Canciones, discos y artistas, sin acentos ni mayúsculas |
-| Explorar | Filtrar por artistas, género, época y lo que haya etiquetado, y guardarlo como lista inteligente |
+| Explorar | Filtrar por artistas, género, época y lo que haya etiquetado. Un curador lo guarda como vista de Inicio; como lista inteligente de cada uno, en la fase 5 |
 | Tuyo | Favoritos, listas y lo descargado |
 | Sonando | Carátula, progreso y cola, sobre el cristal oscuro de Litline |
 | Ajustes | Idioma, tema y espacio en el dispositivo |
 | **Catálogo** | Subir, borradores, publicado, retirado, sueltos, vistas de Inicio y papelera. Solo con su permiso |
-| **Administrar** | Personas, perfiles, espacio y actividad. Solo para quien puede |
+| **Administrar** | Personas, perfiles y espacio. La actividad se apunta, y falta su pantalla. Solo para quien puede |
 
 - `/artistas/<artista>` y `/artistas/<artista>/<álbum>` son direcciones que se pueden guardar.
 - **La línea encendida es lo que suena:** el progreso de la canción. Lo descargado y lo pausado se dicen con un símbolo, no con otro color.
@@ -462,7 +464,7 @@ La **primera versión** son las fases 0 a 3: con eso ya se puede invitar a algui
 | 0 | Pruebas de riesgo, con código de usar y tirar. [Hecha, menos el móvil](#resultados-de-la-fase-0) | Una canción suena por WebRTC en partes pequeñas y se salta a mitad, en Chrome y Firefox. En un Android con la pantalla bloqueada suenan 10 seguidas. Una cifrada suena sin red. Vitral reconoce por su firma un token de la cuenta de servicio |
 | 1 | [Cambios en Vitral](#vitral). [Hecha](#resultados-de-la-fase-1) | Un permiso pedido para una persona no sirve en la conexión de otra. La cuenta de servicio no alcanza ficheros ajenos, no administra y no vacía la papelera. Con 20.000 canciones y 2.500 carpetas, listarlas tarda menos de un segundo |
 | 2 | Entrar, subir, catálogo, carátulas, etiquetas y publicar. [Hecha, sin desplegar](#resultados-de-la-fase-2) | Una carpeta con varios discos sube con un corte a mitad y queda publicada, en orden y con sus etiquetas y carpetas en Vitral. Nada sin publicar sale en la API de un oyente |
-| 3 | Artistas, discos, vistas de Inicio, buscar, explorar, reproductor, cola y pantalla de bloqueo. Personas y perfiles. Despliegue | Una persona invitada, desde otra red y con su móvil, escucha un disco entero sin tocar nada. Las colaboraciones de dos artistas salen completas, y ninguna sin publicar |
+| 3 | Artistas, discos, vistas de Inicio, buscar, explorar, reproductor, cola y pantalla de bloqueo. Personas y perfiles. Despliegue. [Construida, sin desplegar](#resultados-de-la-fase-3) | Una persona invitada, desde otra red y con su móvil, escucha un disco entero sin tocar nada. Las colaboraciones de dos artistas salen completas, y ninguna sin publicar |
 | 4 | Caché, descargas cifradas y abrir sin red | En modo avión suena lo descargado. Al quitar el acceso y conectar, no queda nada |
 | 5 | Favoritos, listas y listas inteligentes | Una lista propia no cambia nada del catálogo ni la ve nadie más |
 
@@ -531,7 +533,26 @@ En local, con Bia, Ory, PostgreSQL, Vitral con sus transferencias y Block IO rea
 
 Pruebas automáticas: 259 del servidor y 83 de la web, que pasan por el 95 % de las líneas.
 
-**Sin probar:** fuera de casa, Firefox, y un catálogo grande.
+### Resultados de la fase 3
+
+En local, con los mismos servicios reales y los mismos discos. Chrome 129 y Firefox 155.
+
+| Prueba | Resultado |
+|---|---|
+| Un disco entero, sin tocar nada | Tres canciones seguidas, sin cortes y con unos 5 ms entre una y otra. Sale en lo último escuchado |
+| Saltar, pasar a la siguiente, pausar, recargar y seguir donde iba | Sí, en los dos navegadores |
+| Se cae el servicio de transferencias y se salta a lo que aún no ha llegado | Vuelve sola unos segundos después de que vuelva el servicio, en el mismo sitio |
+| Sin *service worker* | Suena, con la canción entera en memoria |
+| Dos artistas juntos: sus cuatro canciones. Se retira una | Salen cuatro, y luego tres. Con el disco retirado, no queda ni el nombre de la artista |
+| Un oyente pide el catálogo, las vistas del curador o los accesos | 403 |
+| Dar y quitar un perfil, y crear uno nuevo, contra Bia | Sí |
+| La imagen, con el disco en solo lectura | Arranca |
+
+Pruebas automáticas: 275 del servidor y 136 de la web, por encima del 95 % de las líneas.
+
+**Tarda en empezar la primera vez:** 2,7 s en ese ordenador, 2,5 de ellos esperando a que Chrome termine de buscar sus direcciones. Tiene muchas redes de Docker y Kubernetes, y desde ellas no contesta nadie. `@litline/vitral` espera a la lista completa; podría seguir en cuanto tenga la dirección pública. Falta medirlo en un móvil.
+
+**Sin probar:** fuera de casa, el móvil con todo junto, y un catálogo grande.
 
 El logo y su animación van en paralelo, en Litline. Ninguna fase los espera.
 

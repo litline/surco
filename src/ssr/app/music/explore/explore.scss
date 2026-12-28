@@ -1,0 +1,60 @@
+.filters {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    margin-top: var(--ll-space-lg);
+}
+
+.kind {
+    display: grid;
+    grid-template-columns: 150px minmax(0, 1fr);
+    align-items: center;
+    gap: 8px var(--ll-space-md);
+}
+
+.artists {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.artists__field {
+    flex: 0 1 240px;
+}
+
+.bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-top: var(--ll-space-xl);
+}
+
+.order {
+    flex: 0 1 220px;
+}
+
+.count {
+    margin-block: 14px 6px !important;
+}
+
+@media (max-width: 767px) {
+    .kind {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    /* In one line each: the songs are what matters */
+    ll-tag-set {
+        flex-wrap: nowrap;
+        margin-inline: calc(-1 * var(--ll-space-md));
+        padding: 2px var(--ll-space-md);
+        overflow-x: auto;
+        scrollbar-width: none;
+
+        > * {
+            flex: none;
+        }
+    }
+}

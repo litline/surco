@@ -1,0 +1,39 @@
+<main class="surco-main search">
+    <h1 class="surco-hidden">{{ 'search.title' | transloco }}</h1>
+    <ll-form-field class="field">
+        <ll-label>{{ 'search.label' | transloco }}</ll-label>
+        <ll-icon llPrefix>search</ll-icon>
+        <input #field llInput type="search" autocomplete="off" maxlength="100" [value]="q() ?? ''" (input)="write(field.value)" />
+    </ll-form-field>
+    @if (problem()) {
+        <app-nothing [problem]="problem()" />
+    } @else if (found(); as found) {
+        <div class="search" aria-live="polite">
+            @if (q() && nothing()) {
+                <p class="surco-empty ll-body-md surco-muted">{{ 'search.none' | transloco: { text: q() } }}</p>
+            }
+            @if (found.artists.length) {
+                <ll-shelf [label]="'artists.title' | transloco">
+                    @for (artist of found.artists; track artist.id) {
+                        <a
+                            ll-cover-tile
+                            shape="round"
+                            [name]="artist.name"
+                            [src]="coverUrl(artist.photoId)"
+                            [routerLink]="['/artists', artist.id]"
+                        ></a>
+                    }
+                </ll-shelf>
+            }
+            @if (found.albums.length) {
+                <app-album-shelf [label]="'albums.title' | transloco" [albums]="found.albums" />
+            }
+            @if (found.songs.length) {
+                <section>
+                    <h2 class="ll-title-md">{{ 'search.songs' | transloco }}</h2>
+                    <app-song-list [songs]="found.songs" />
+                </section>
+            }
+        </div>
+    }
+</main>

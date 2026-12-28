@@ -16,7 +16,7 @@ const CONNECT = {
     additionalProperties: false,
 };
 
-/** Puts the browser in contact with the transfer service of Vitral. While nobody listens, only for who uploads */
+/** Puts the browser in contact with the transfer service of Vitral. What it can ask there is what it has permission for */
 @injectable()
 export class ConnectionsController implements IHTTPController {
     public readonly path = '/connections';
@@ -24,10 +24,10 @@ export class ConnectionsController implements IHTTPController {
     public readonly routes: IHTTPRoute[];
 
     constructor(
-        @inject(AuthTokens.IGuard) guard: Pick<IGuard, 'can'>,
+        @inject(AuthTokens.IGuard) guard: Pick<IGuard, 'use'>,
         @inject(VitralTokens.IVitralService) private readonly vitral: Pick<IVitralService, 'connect' | 'stunUrls'>,
     ) {
-        this.middlewares = { before: [guard.can('catalog:manage')] };
+        this.middlewares = { before: [guard.use] };
         this.routes = [
             { method: EHTTPMethod.GET, action: this.settings.bind(this) },
             {

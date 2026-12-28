@@ -1,0 +1,58 @@
+<main class="surco-main artist">
+    @if (artist(); as artist) {
+        <header class="surco-head">
+            <ll-cover shape="round" [src]="coverUrl(artist.photoId)" [name]="artist.name" />
+            <div>
+                <h1 class="ll-headline-lg">{{ artist.name }}</h1>
+                <p class="ll-body-sm surco-muted ll-tabular">
+                    {{
+                        [
+                            artist.albums ? ((artist.albums === 1 ? 'artists.album' : 'artists.albums') | transloco: { count: artist.albums }) : '',
+                            (artist.tracks === 1 ? 'albums.song' : 'albums.songs') | transloco: { count: artist.tracks },
+                        ] | join
+                    }}
+                </p>
+            </div>
+            <div>
+                <button ll-button="filled" type="button" [disabled]="working()" (click)="play(artist.id)">
+                    <ll-icon fill>play_arrow</ll-icon> {{ 'player.play' | transloco }}
+                </button>
+                <a ll-button routerLink="/explore" [queryParams]="{ artists: artist.id }">
+                    {{ 'artists.songs' | transloco }}
+                </a>
+                @if (session.curates()) {
+                    <button ll-button="text" type="button" [disabled]="working()" (click)="changePhoto(artist.id)">
+                        <ll-icon>add_a_photo</ll-icon>
+                        {{ (artist.photoId ? 'artists.changePhoto' : 'artists.addPhoto') | transloco }}
+                    </button>
+                }
+            </div>
+        </header>
+        @if (artist.records.length) {
+            <app-album-shelf byYear [label]="'albums.title' | transloco" [albums]="artist.records" />
+        }
+        @if (artist.appearsOn.length) {
+            <app-album-shelf [label]="'artists.appearsOn' | transloco" [albums]="artist.appearsOn" />
+        }
+        @if (companions().length) {
+            <section>
+                <h2 class="ll-title-md">{{ 'artists.with' | transloco }}</h2>
+                <ul class="with">
+                    @for (other of companions(); track other.id) {
+                        <li>
+                            <a
+                                ll-button
+                                size="sm"
+                                routerLink="/explore"
+                                [queryParams]="{ artists: [artist.id, other.id] }"
+                                ><ll-glyph name="crossing" /> {{ other.name }}</a
+                            >
+                        </li>
+                    }
+                </ul>
+            </section>
+        }
+    } @else {
+        <app-nothing [problem]="problem()" />
+    }
+</main>

@@ -41,7 +41,8 @@
     },
     "nav": {
         "title": "Surco",
-        "space": "Your music takes {{used}}"
+        "space": "Your music takes {{used}}",
+        "free": "{{free}} left"
     },
     "types": {
         "album": "Album",
@@ -56,8 +57,7 @@
         "none": "There are no records yet",
         "noneText": "The first one will appear here when it is published.",
         "noneCurator": "Upload a folder of music and publish the first one.",
-        "missing": "This record is not here.",
-        "back": "See the records"
+        "missing": "This record is not here."
     },
     "cover": {
         "add": "Add cover",
@@ -235,6 +235,172 @@
             "draft": "Not published",
             "hide": "Withdraw this song",
             "show": "Show it again"
+        }
+    },
+    "music": {
+        "missing": "This is not here anymore.",
+        "back": "Go to Home"
+    },
+    "home": {
+        "title": "Home",
+        "views": "For you",
+        "recent": "Your latest listens",
+        "latest": "Just published",
+        "all": "See every record"
+    },
+    "artists": {
+        "title": "Artists",
+        "none": "There are no artists yet.",
+        "album": "{{count}} record",
+        "albums": "{{count}} records",
+        "songs": "All their songs",
+        "appearsOn": "Appears on",
+        "with": "Songs together with",
+        "addPhoto": "Add photo",
+        "changePhoto": "Change photo"
+    },
+    "search": {
+        "title": "Search",
+        "label": "Artists, records or songs",
+        "none": "There is nothing with “{{text}}”.",
+        "songs": "Songs"
+    },
+    "explore": {
+        "title": "Explore",
+        "text": "Choose what you feel like, and listen to all of it.",
+        "clear": "Clear all",
+        "addArtist": "Choose an artist",
+        "andArtist": "Together with another artist",
+        "order": "Order",
+        "others": "{{count}} more",
+        "decade": "{{year}}s",
+        "none": "No song meets all of that. Take something away.",
+        "more": "These are the first {{count}}. Choose something else to reach the rest.",
+        "save": "Save to Home",
+        "change": "Save these songs",
+        "kinds": {
+            "artists": "Artists",
+            "types": "Kind of record",
+            "decades": "Decade",
+            "genres": "Genres",
+            "moods": "Moods",
+            "tags": "Other tags",
+            "without": "Leave out"
+        },
+        "orders": {
+            "published": "Last added",
+            "released": "Most recent",
+            "title": "By title",
+            "plays": "Most played"
+        }
+    },
+    "song": {
+        "menu": "Options of {{title}}",
+        "next": "Play next",
+        "last": "Add to the queue",
+        "album": "Go to the record"
+    },
+    "player": {
+        "title": "Player",
+        "play": "Play",
+        "pause": "Pause",
+        "playShuffled": "Play in any order",
+        "previous": "Previous",
+        "next": "Next",
+        "shuffle": "Shuffle",
+        "seek": "Moment of the song",
+        "open": "See what is playing and the queue",
+        "album": "Go to the record",
+        "queue": "Queue",
+        "remove": "Remove {{title}} from the queue",
+        "nothing": "Nothing is playing.",
+        "repeats": {
+            "off": "Repeat",
+            "all": "Everything repeats",
+            "one": "This song repeats"
+        },
+        "gone": "“{{title}}” can not be played anymore.",
+        "unknown": "This browser can not open “{{title}}”.",
+        "closed": "The session is over. Enter again.",
+        "problems": {
+            "offline": "There is no connection. It goes on by itself as soon as it is back.",
+            "unavailable": "The music does not answer. It goes on by itself as soon as it does.",
+            "blocked": "This network does not let the music through. Try another one."
+        }
+    },
+    "views": {
+        "title": "Home views",
+        "about": "They fill by themselves with whatever meets what you chose. Empty ones are not shown.",
+        "new": "New view",
+        "edit": "Change name and order",
+        "songs": "Choose other songs",
+        "addImage": "Add image",
+        "changeImage": "Change image",
+        "name": "Name",
+        "text": "Text",
+        "menu": "Options of {{name}}",
+        "move": "Move {{name}}",
+        "none": "Choose songs in Explore and save them to Home.",
+        "exists": "There is already a view with that name.",
+        "delete": {
+            "title": "Delete “{{name}}”?",
+            "text": "It is not shown in Home anymore. The songs stay as they are.",
+            "confirm": "Delete"
+        }
+    },
+    "admin": {
+        "title": "Administration",
+        "nothing": "You have nothing to administrate.",
+        "people": {
+            "tab": "People",
+            "never": "Has not entered yet",
+            "none": "No profile: can not enter",
+            "add": "Give access to someone",
+            "search": "Email or name"
+        },
+        "person": {
+            "seen": "Last seen on {{date}}.",
+            "never": "Has not entered Surco yet.",
+            "uncovered": "It gives permissions that you do not have.",
+            "can": "With this, they can",
+            "out": "They can not enter Surco."
+        },
+        "profiles": {
+            "tab": "Profiles",
+            "text": "Each person can do what all their profiles give together.",
+            "new": "New profile",
+            "edit": "Change the profile {{name}}",
+            "name": "Name",
+            "person": "{{count}} person",
+            "people": "{{count}} people",
+            "affects": "It changes what those who have it can do, in less than a minute. They are now: {{count}}.",
+            "gives": "It lets listen, and also",
+            "names": {
+                "listener": "Listener",
+                "curator": "Curator",
+                "admin": "Administration"
+            },
+            "delete": {
+                "title": "Delete the profile {{name}}?",
+                "text": "Whoever only has this one will not enter Surco anymore. They are now: {{count}}.",
+                "confirm": "Delete"
+            }
+        },
+        "space": {
+            "tab": "Space",
+            "text": "The limit is changed in Vitral, in the card of the account of Surco."
+        },
+        "errors": {
+            "bia": "Bia does not answer. Profiles can be seen, but not changed.",
+            "session": "Your session in Bia is over. Log out and enter again to change the profiles.",
+            "covered": "It was not changed: there are permissions that you do not have, and they can be neither given nor taken away.",
+            "last": "You can not take the administration away from yourself. Someone else who administrates has to do it."
+        },
+        "can": {
+            "use": "Listen",
+            "catalog:manage": "Upload and publish music",
+            "members": "Decide who enters",
+            "configure": "Administrate everything"
         }
     },
     "ll": {

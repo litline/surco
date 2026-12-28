@@ -4,15 +4,15 @@
             <span llToolbarSpacer></span>
             <app-language-switch />
             <app-theme-toggle />
-            <app-account-menu />
+            <app-account-menu (leaving)="player.forget()" />
         </app-header>
         <div class="layout__body">
-            <!-- Whoever only listens has one screen -->
-            @if (session.curates()) {
-                <app-nav />
-            }
+            <app-nav />
             <div #content class="layout__content"><router-outlet /></div>
         </div>
+        @if (player.song()) {
+            <app-player-bar />
+        }
     </div>
 } @else {
     <div class="gate">

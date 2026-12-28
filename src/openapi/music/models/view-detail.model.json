@@ -1,0 +1,10 @@
+{
+    "allOf": [
+        {
+            "$ref": "./view.model.json"
+        },
+        {
+            "$ref": "./songs.model.json"
+        }
+    ]
+}

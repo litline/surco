@@ -3,21 +3,36 @@ import createClient, { type Client } from 'openapi-fetch';
 import { paths } from '../../openapi/specification';
 
 import { ISurcoApiClientOptions } from '../interfaces/surco-api-client-options.interface';
+import { Access } from '../types/access.type';
 import { Album } from '../types/album.type';
 import { AlbumCreate } from '../types/album-create.type';
 import { AlbumDetail } from '../types/album-detail.type';
 import { AlbumOrder } from '../types/album-order.type';
 import { AlbumUpdate } from '../types/album-update.type';
+import { ArtistDetail } from '../types/artist-detail.type';
+import { ArtistSummary } from '../types/artist-summary.type';
 import { Catalog } from '../types/catalog.type';
 import { CatalogAlbumDetail } from '../types/catalog-album-detail.type';
+import { CatalogView } from '../types/catalog-view.type';
 import { ConnectionSettings } from '../types/connection-settings.type';
 import { CoverWrite } from '../types/cover-write.type';
+import { Filters } from '../types/filters.type';
 import { HealthCheck } from '../types/health-check.type';
+import { Home } from '../types/home.type';
 import { KnownFile } from '../types/known-file.type';
 import { Me } from '../types/me.type';
+import { PhotoWrite } from '../types/photo-write.type';
+import { SearchResults } from '../types/search-results.type';
+import { SongFilter } from '../types/song-filter.type';
+import { SongOrder } from '../types/song-order.type';
+import { Songs } from '../types/songs.type';
+import { TrackDownload } from '../types/track-download.type';
 import { Upload } from '../types/upload.type';
 import { UploadCreate } from '../types/upload-create.type';
 import { UploadsKnown } from '../types/uploads-known.type';
+import { ViewCreate } from '../types/view-create.type';
+import { ViewDetail } from '../types/view-detail.type';
+import { ViewUpdate } from '../types/view-update.type';
 import { Vocabulary } from '../types/vocabulary.type';
 
 import { SurcoApiError } from './surco-api-error.class';
@@ -55,6 +70,42 @@ export class SurcoApiClient {
             this.answer(this.client.GET('/api/albums/{id}', { params: { path: { id } } })),
     };
 
+    /** The first screen */
+    public home(): Promise<Home> {
+        return this.answer(this.client.GET('/api/home'));
+    }
+
+    public readonly artists = {
+        list: (): Promise<ArtistSummary[]> => this.answer(this.client.GET('/api/artists')),
+        get: (id: string): Promise<ArtistDetail> =>
+            this.answer(this.client.GET('/api/artists/{id}', { params: { path: { id } } })),
+    };
+
+    public readonly songs = {
+        /** The ones that meet a filter, 500 at most */
+        list: (filter: SongFilter, order?: SongOrder): Promise<Songs> =>
+            this.answer(this.client.GET('/api/songs', { params: { query: { ...filter, order } } })),
+        filters: (): Promise<Filters> => this.answer(this.client.GET('/api/filters')),
+        view: (id: string): Promise<ViewDetail> =>
+            this.answer(this.client.GET('/api/views/{id}', { params: { path: { id } } })),
+        /** Permission to ask the transfer service for its parts, for some minutes */
+        download: (id: string): Promise<TrackDownload> =>
+            this.answer(this.client.GET('/api/tracks/{id}/download', { params: { path: { id } } })),
+        /** It has been listened to */
+        play: (id: string): Promise<void> =>
+            this.answer(this.client.POST('/api/tracks/{id}/plays', { params: { path: { id } } })),
+    };
+
+    /** Artists, records and songs with all these words */
+    public search(q: string): Promise<SearchResults> {
+        return this.answer(this.client.GET('/api/search', { params: { query: { q } } }));
+    }
+
+    /** Needs the permission `members`. It is changed in Bia */
+    public access(): Promise<Access> {
+        return this.answer(this.client.GET('/api/access'));
+    }
+
     /** Needs the permission `catalog:manage` */
     public readonly catalog = {
         get: (): Promise<Catalog> => this.answer(this.client.GET('/api/catalog')),
@@ -82,6 +133,26 @@ export class SurcoApiClient {
             this.answer(this.client.DELETE('/api/catalog/files/{id}', { params: { path: { id } } })),
         restoreFile: (id: string): Promise<void> =>
             this.answer(this.client.POST('/api/catalog/files/{id}/restore', { params: { path: { id } } })),
+        setPhoto: (artistId: string, body: PhotoWrite): Promise<{ photoId: string }> =>
+            this.answer(
+                this.client.PUT('/api/catalog/artists/{id}/photo', { params: { path: { id: artistId } }, body }),
+            ),
+    };
+
+    /** The ones of the first screen. Needs the permission `catalog:manage` */
+    public readonly views = {
+        list: (): Promise<CatalogView[]> => this.answer(this.client.GET('/api/catalog/views')),
+        create: (body: ViewCreate): Promise<CatalogView> =>
+            this.answer(this.client.POST('/api/catalog/views', { body })),
+        update: (id: string, body: ViewUpdate): Promise<CatalogView> =>
+            this.answer(this.client.PATCH('/api/catalog/views/{id}', { params: { path: { id } }, body })),
+        setCover: (id: string, body: PhotoWrite): Promise<CatalogView> =>
+            this.answer(this.client.PUT('/api/catalog/views/{id}/cover', { params: { path: { id } }, body })),
+        /** All of them, as they will be */
+        order: (ids: string[]): Promise<void> =>
+            this.answer(this.client.PUT('/api/catalog/views/order', { body: { ids } })),
+        delete: (id: string): Promise<void> =>
+            this.answer(this.client.DELETE('/api/catalog/views/{id}', { params: { path: { id } } })),
     };
 
     /** Needs the permission `catalog:manage` */

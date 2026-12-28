@@ -1,5 +1,6 @@
+import { UUID } from '../../crosscutting/common/schemas/id-params.schema';
+
 /** What each operation takes. The same as in `src/openapi/catalog/requests` */
-const UUID = { type: 'string', pattern: '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$' };
 const NAME = { type: 'string', minLength: 1, maxLength: 200 };
 const RELEASED = { type: 'string', pattern: '^\\d{4}(-\\d{2}(-\\d{2})?)?$' };
 const LICENSE = { type: 'string', maxLength: 500 };
@@ -61,4 +62,35 @@ const IMAGE = { type: 'string', maxLength: 700_000, pattern: '^[A-Za-z0-9+/]+={0
 
 export const COVER = closed({ small: IMAGE, large: IMAGE, fileId: UUID }, ['small', 'large']);
 
+export const PHOTO = closed({ small: IMAGE, large: IMAGE }, ['small', 'large']);
+
 export const TRACK_STATE = closed({ withdrawn: { type: 'boolean' } }, ['withdrawn']);
+
+const FILTER = closed(
+    {
+        artists: { type: 'array', maxItems: 10, items: UUID },
+        types: { type: 'array', maxItems: 4, items: ALBUM.type },
+        genres: WORDS,
+        decades: {
+            type: 'array',
+            maxItems: 20,
+            items: { type: 'integer', minimum: 1000, maximum: 2990, multipleOf: 10 },
+        },
+        moods: WORDS,
+        tags: WORDS,
+        without: WORDS,
+    },
+    [],
+);
+const VIEW = {
+    name: { type: 'string', minLength: 1, maxLength: 100 },
+    text: { type: 'string', maxLength: 500 },
+    filter: FILTER,
+    order: { type: 'string', enum: ['published', 'released', 'title', 'plays'] },
+};
+
+export const VIEW_CREATE = closed(VIEW, ['name', 'filter']);
+
+export const VIEW_UPDATE = { ...closed(VIEW, []), minProperties: 1 };
+
+export const VIEWS_ORDER = closed({ ids: { type: 'array', maxItems: 200, items: UUID } }, ['ids']);

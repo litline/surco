@@ -3,9 +3,23 @@ import { Routes } from '@angular/router';
 import { sessionResolver } from '@common/resolvers/session.resolver';
 import { translationResolver } from '@common/resolvers/translation-resolver';
 
-import { catalogAlbumResolver, catalogResolver, vocabularyResolver } from './catalog/catalog.resolvers';
+import {
+    catalogAlbumResolver,
+    catalogResolver,
+    viewsResolver,
+    vocabularyResolver,
+} from './catalog/catalog.resolvers';
 import { Layout } from './layout/layout';
-import { albumResolver, albumsResolver } from './music/music.resolvers';
+import {
+    albumResolver,
+    albumsResolver,
+    artistResolver,
+    artistsResolver,
+    exploreResolver,
+    homeResolver,
+    searchResolver,
+    viewResolver,
+} from './music/music.resolvers';
 
 export const routes: Routes = [
     {
@@ -20,6 +34,11 @@ export const routes: Routes = [
                     {
                         path: '',
                         pathMatch: 'full',
+                        resolve: { home: homeResolver },
+                        loadComponent: () => import('./music/home/home').then((c) => c.Home),
+                    },
+                    {
+                        path: 'albums',
                         resolve: { albums: albumsResolver },
                         loadComponent: () => import('./music/albums/albums').then((c) => c.Albums),
                     },
@@ -27,6 +46,43 @@ export const routes: Routes = [
                         path: 'albums/:id',
                         resolve: { album: albumResolver },
                         loadComponent: () => import('./music/album/album').then((c) => c.AlbumPage),
+                    },
+                    {
+                        path: 'artists',
+                        resolve: { artists: artistsResolver },
+                        loadComponent: () => import('./music/artists/artists').then((c) => c.Artists),
+                    },
+                    {
+                        path: 'artists/:id',
+                        resolve: { artist: artistResolver },
+                        loadComponent: () => import('./music/artist/artist').then((c) => c.ArtistPage),
+                    },
+                    {
+                        path: 'views/:id',
+                        resolve: { view: viewResolver },
+                        loadComponent: () => import('./music/view/view').then((c) => c.ViewPage),
+                    },
+                    {
+                        path: 'search',
+                        // What is looked for is in the address
+                        runGuardsAndResolvers: 'paramsOrQueryParamsChange',
+                        resolve: { found: searchResolver },
+                        loadComponent: () => import('./music/search/search').then((c) => c.Search),
+                    },
+                    {
+                        path: 'explore',
+                        // What is looked for is in the address
+                        runGuardsAndResolvers: 'paramsOrQueryParamsChange',
+                        resolve: { songs: exploreResolver },
+                        loadComponent: () => import('./music/explore/explore').then((c) => c.Explore),
+                    },
+                    {
+                        path: 'now',
+                        loadComponent: () => import('./player/now/now').then((c) => c.Now),
+                    },
+                    {
+                        path: 'admin',
+                        loadComponent: () => import('./admin/admin').then((c) => c.Admin),
                     },
                     {
                         path: 'catalog',
@@ -37,6 +93,11 @@ export const routes: Routes = [
                         path: 'catalog/upload',
                         resolve: { catalog: catalogResolver, vocabulary: vocabularyResolver },
                         loadComponent: () => import('./catalog/upload/upload').then((c) => c.UploadPage),
+                    },
+                    {
+                        path: 'catalog/views',
+                        resolve: { views: viewsResolver },
+                        loadComponent: () => import('./catalog/views/views').then((c) => c.ViewsPage),
                     },
                     {
                         path: 'catalog/albums/:id',

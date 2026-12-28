@@ -1,0 +1,26 @@
+{
+    "type": "object",
+    "properties": {
+        "application": {
+            "type": "string",
+            "description": "How Bia and Keto call it"
+        },
+        "profiles": {
+            "type": "array",
+            "items": {
+                "$ref": "./profile.model.json"
+            }
+        },
+        "people": {
+            "type": "array",
+            "items": {
+                "$ref": "./person.model.json"
+            }
+        }
+    },
+    "required": [
+        "application",
+        "profiles",
+        "people"
+    ]
+}

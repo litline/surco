@@ -32,6 +32,9 @@ export class SessionStore {
     /** Uploads, writes and publishes the music */
     public readonly curates = computed(() => this.can('catalog:manage'));
 
+    /** Decides who enters, or what the profiles give */
+    public readonly administrates = computed(() => this.can('members') || this.can('configure'));
+
     public can(permission: Permission) {
         return !!this.me()?.permissions.includes(permission);
     }

@@ -1,0 +1,32 @@
+{
+    "type": "object",
+    "description": "An artist with something to listen to",
+    "properties": {
+        "id": {
+            "type": "string",
+            "format": "uuid"
+        },
+        "name": {
+            "type": "string"
+        },
+        "photoId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "In `/api/covers`"
+        },
+        "albums": {
+            "type": "integer",
+            "description": "Published records of its own"
+        },
+        "tracks": {
+            "type": "integer",
+            "description": "Songs where it plays, also in the records of others"
+        }
+    },
+    "required": [
+        "id",
+        "name",
+        "albums",
+        "tracks"
+    ]
+}

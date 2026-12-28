@@ -6,12 +6,16 @@ import { CommonTokens, IEnvironmentService } from '../../crosscutting/common';
 import { conflict, HTTPError, notFound, unavailable } from '../../crosscutting/common/errors/http-error';
 
 import { ITokenService } from '../interfaces/token.service.interface';
-import { IFileChange, IFolderWrite, IRule, IVitralService, NewFile } from '../interfaces/vitral.service.interface';
+import { IDownload, IFileChange, IFolderWrite, IRule, IVitralService, NewFile } from '../interfaces/vitral.service.interface';
 import { VitralTokens } from '../vitral.tokens';
 
 /** The most that Vitral takes, or gives, each time */
 const BATCH = 1000;
 const PAGE = 200;
+/** Pages of a search. Nobody listens to more at once */
+const SEARCHED = 5;
+/** Of a song: with a slow network it starts to play in a moment, and moves to any place of it */
+const SMALL_PART = 64 * 1024;
 /** How long a call can take, in ms. Without it, the screens would wait for ever */
 const PATIENCE = 30_000;
 
@@ -53,7 +57,7 @@ export class VitralService implements IVitralService {
     private last: Promise<unknown> = Promise.resolve();
 
     constructor(
-        @inject(CommonTokens.IEnvironmentService) environment: Pick<IEnvironmentService, 'vitralUrl'>,
+        @inject(CommonTokens.IEnvironmentService) private readonly environment: Pick<IEnvironmentService, 'vitralUrl'>,
         @inject(VitralTokens.ITokenService) private readonly tokenService: ITokenService,
     ) {
         this.client = new VitralApiClient(environment.vitralUrl, { token: () => tokenService.get() });
@@ -170,6 +174,35 @@ export class VitralService implements IVitralService {
         return (await this.pages({ folder })).map(({ id }) => id);
     }
 
+    public async search({ all, none = [] }: IRule) {
+        const known = await this.knownTags();
+        const items = (names: string[]) =>
+            names.flatMap((name) => {
+                const tag = known.get(keyOf(name))?.id;
+
+                return tag === undefined ? [] : [{ tag }];
+            });
+        const groups = all.map((names) => ({ any: items(names) }));
+
+        // Nothing has a tag that does not exist
+        if (groups.some(({ any }) => !any.length)) {
+            return [];
+        }
+
+        const rule = { all: groups, none: items(none) };
+        const files: VitralFile[] = [];
+        let after: string | undefined;
+
+        for (let page = 0; page < SEARCHED && (after || !page); page++) {
+            const { data, next } = await this.ask((client) => client.files.search({ rule, after, limit: PAGE }));
+
+            files.push(...data);
+            after = next;
+        }
+
+        return files.map(({ id }) => id);
+    }
+
     public async change(ids: string[], { name, add: addTags, remove: removeTags }: IFileChange) {
         for (let start = 0; start < ids.length; start += BATCH) {
             const some = ids.slice(start, start + BATCH);
@@ -226,12 +259,40 @@ export class VitralService implements IVitralService {
         return this.gone(({ uploads }) => uploads.cancel(id));
     }
 
+    public async download(person: string, id: string): Promise<IDownload> {
+        const { file, partSize, token, expiresAt } = await this.ask((client) =>
+            client.onBehalfOf(person).files.download(id, SMALL_PART),
+        );
+
+        return { size: file.size, type: file.type, partSize, token, expiresAt, tagIds: file.tagIds };
+    }
+
     public connect(person: string, sdp: string) {
         return this.ask((client) => client.onBehalfOf(person).connections.connect(sdp));
     }
 
     public async stunUrls() {
         return (await this.ask(({ connections }) => connections.settings())).stunUrls;
+    }
+
+    /** Without the client: the Vitral that is there may be older than this question */
+    public async quota() {
+        try {
+            const response = await fetch(`${this.environment.vitralUrl}/api/quota`, {
+                headers: { authorization: `Bearer ${await this.tokenService.get()}` },
+                signal: AbortSignal.timeout(5000),
+            });
+
+            if (response.ok) {
+                const { limit, free } = (await response.json()) as { limit: number; free: number };
+
+                return { limit, free };
+            }
+        } catch {
+            // It is only to know it: everything else works without it
+        }
+
+        return undefined;
     }
 
     private async toRule({ all, none = [] }: IRule): Promise<FolderRule> {

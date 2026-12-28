@@ -1,0 +1,104 @@
+<main class="surco-main">
+    <header class="surco-header">
+        <div>
+            <h1 class="ll-headline-lg">{{ 'explore.title' | transloco }}</h1>
+            <p class="ll-body-md surco-muted">{{ 'explore.text' | transloco }}</p>
+        </div>
+        @if (chosen()) {
+            <button ll-button="text" type="button" (click)="clear()">{{ 'explore.clear' | transloco }}</button>
+        }
+    </header>
+    <div class="filters">
+        <div class="kind">
+            <h2 class="ll-label-md">{{ 'explore.kinds.artists' | transloco }}</h2>
+            <div class="artists">
+                @for (artist of artists(); track artist.id) {
+                    <ll-tag removable (removed)="removeArtist(artist.id)">{{ artist.name }}</ll-tag>
+                }
+                <ll-form-field class="artists__field">
+                    <input
+                        #input
+                        llInput
+                        autocomplete="off"
+                        [attr.aria-label]="'explore.addArtist' | transloco"
+                        [placeholder]="(artists().length ? 'explore.andArtist' : 'explore.addArtist') | transloco"
+                        [llAutocomplete]="options"
+                        (input)="query.set(input.value)"
+                    />
+                </ll-form-field>
+                <ll-autocomplete
+                    #options
+                    autoActiveFirstOption
+                    (optionSelected)="addArtist($any($event.option.value())); input.value = ''"
+                >
+                    @for (artist of suggested(); track artist.id) {
+                        <ll-option [value]="artist.id">{{ artist.name }}</ll-option>
+                    }
+                </ll-autocomplete>
+            </div>
+        </div>
+        @for (one of kinds(); track one.kind) {
+            <div class="kind">
+                <h2 class="ll-label-md" [id]="one.kind">{{ 'explore.kinds.' + one.kind | transloco }}</h2>
+                <ll-tag-set role="group" [attr.aria-labelledby]="one.kind">
+                    @for (item of one.words; track item.word) {
+                        <button ll-tag type="button" hue="blue" [selected]="item.on" (click)="toggle(one.kind, item.word)">
+                            @switch (one.kind) {
+                                @case ('types') {
+                                    {{ 'types.' + item.word | transloco }}
+                                }
+                                @case ('decades') {
+                                    {{ 'explore.decade' | transloco: { year: item.word } }}
+                                }
+                                @default {
+                                    {{ item.word }}
+                                }
+                            }
+                        </button>
+                    }
+                    @if (one.hidden) {
+                        <button ll-button="text" size="sm" type="button" (click)="showAll(one.kind)">
+                            {{ 'explore.others' | transloco: { count: one.hidden } }}
+                        </button>
+                    }
+                </ll-tag-set>
+            </div>
+        }
+    </div>
+    @if (found(); as found) {
+        <div class="bar">
+            <app-play-buttons [songs]="found.songs">
+                @if (session.curates() && (chosen() || view())) {
+                    <button ll-button type="button" [loading]="working()" (click)="save()">
+                        <ll-glyph name="smart-list" /> {{ (view() ? 'explore.change' : 'explore.save') | transloco }}
+                    </button>
+                }
+            </app-play-buttons>
+            <ll-form-field class="order">
+                <ll-select
+                    [value]="order()"
+                    [aria-label]="'explore.order' | transloco"
+                    (selectionChange)="sort($any($event).value)"
+                >
+                    @for (one of orders; track one) {
+                        <ll-option [value]="one">{{ 'explore.orders.' + one | transloco }}</ll-option>
+                    }
+                </ll-select>
+            </ll-form-field>
+        </div>
+        <p class="count ll-body-sm surco-muted ll-tabular" aria-live="polite">
+            @if (found.more) {
+                {{ 'explore.more' | transloco: { count: found.songs.length } }}
+            } @else {
+                {{ (found.songs.length === 1 ? 'albums.song' : 'albums.songs') | transloco: { count: found.songs.length } }}
+            }
+        </p>
+        @if (found.songs.length) {
+            <app-song-list [songs]="found.songs" />
+        } @else {
+            <p class="surco-empty ll-body-md surco-muted">{{ 'explore.none' | transloco }}</p>
+        }
+    } @else {
+        <app-nothing [problem]="problem()" />
+    }
+</main>

@@ -5,7 +5,6 @@ import {
     Pace,
     PartQueue,
     QueueState,
-    RtcConnection,
     TransferFailure,
     TransferStatus,
     UploadTransfer,
@@ -20,6 +19,7 @@ import { ISongFacts, NO_FACTS } from '../../../../music/song-facts.interface';
 import { IProposedAlbum, pickCover, toAlbums } from '../../../../music/to-albums.function';
 
 import { CommonTokens } from '@common/common.tokens';
+import { ConnectionService } from '@common/services/connection.service';
 import { inLanes } from '@common/functions/in-lanes.function';
 
 import { findMistakes, toCreate } from '../functions/album-form.function';
@@ -85,16 +85,16 @@ export interface IFileView {
 export class UploadsStore {
     private readonly api = inject(CommonTokens.API);
     private readonly catalog = inject(CatalogStore);
+    private readonly connection = inject(ConnectionService);
     private readonly window = inject(DOCUMENT).defaultView;
 
     private readonly files = new Map<string, IStoredFile>();
     private readonly waiting: IStoredFile[] = [];
     private readonly queue = new PartQueue({
-        open: () => this.open(),
+        open: () => this.connection.open(),
         onState: (state) => this.state.set(state),
         pace: new Pace(CONNECTIONS),
     });
-    private stunUrls?: Promise<string[]>;
     private painting?: ReturnType<typeof setTimeout>;
     private count = 0;
 
@@ -563,21 +563,6 @@ export class UploadsStore {
                     this.files.delete(one.key);
                 }
             }
-        }
-    }
-
-    private async open() {
-        try {
-            this.stunUrls ??= this.api.connections.settings().then(({ stunUrls }) => stunUrls);
-
-            return await RtcConnection.open(await this.stunUrls, async (sdp) => {
-                const { sdp: answer } = await this.api.connections.connect(sdp);
-
-                return answer;
-            });
-        } catch (error) {
-            this.stunUrls = undefined;
-            throw error;
         }
     }
 }

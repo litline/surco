@@ -1,0 +1,151 @@
+import { ConnectionLostError, IConnection, PartError } from '@litline/vitral/transfer';
+
+import { TrackDownload } from '@package';
+
+import { SongLoader } from './song-loader.class';
+
+const PART = 10;
+
+describe('SongLoader', () => {
+    const later = () => new Date(Date.now() + 3_600_000).toISOString();
+    const pass = vi.fn<(song: string) => Promise<TrackDownload>>();
+    const get = vi.fn<IConnection['get']>();
+    const open = vi.fn();
+    const onState = vi.fn();
+    /** The parts asked for, in order: `one 0` */
+    const asked: string[] = [];
+    let loader: SongLoader;
+
+    const until = (check: () => void) => vi.waitFor(check, { interval: 1 });
+    const bytesOf = (song: string, length = 35) => Uint8Array.from({ length }, (_, index) => song.charCodeAt(0) + index);
+
+    beforeEach(() => {
+        asked.length = 0;
+        pass.mockImplementation(async (song) => ({
+            ...{ size: 35, type: 'audio/flac', partSize: PART },
+            ...{ token: song, expiresAt: later() },
+        }));
+        get.mockImplementation(async ({ token, part }, length) => {
+            asked.push(`${token} ${part}`);
+            await Promise.resolve();
+
+            return bytesOf(token).slice(part * PART, part * PART + length);
+        });
+        open.mockImplementation(async () => ({ get, close: () => {}, roundTrip: async () => undefined }));
+        loader = new SongLoader({ pass, open, onState, again: 1 });
+    });
+    afterEach(() => loader.want([]));
+
+    it('should bring the one that plays, and then the ones that come later, whole', async () => {
+        loader.want(['a', 'b', 'c', 'a']);
+
+        await until(() => expect(asked).toHaveLength(12));
+        expect(asked.slice(0, 4)).toStrictEqual(['a 0', 'a 1', 'a 2', 'a 3']);
+        expect(asked.at(-1)).toBe('c 3');
+        expect(pass).toHaveBeenCalledTimes(3);
+        expect(loader.reach('a', 0)).toBe(1);
+
+        const whole = await loader.whole('b');
+        expect(whole).toMatchObject({ size: 35, type: 'audio/flac' });
+    });
+
+    it('should give the bytes from any place, and say where it ends', async () => {
+        loader.want(['a']);
+        const { bytes, ...rest } = await loader.read('a', 13);
+
+        expect([...bytes!]).toStrictEqual([...bytesOf('a')].slice(13, 20));
+        expect(rest).toStrictEqual({ size: 35, type: 'audio/flac' });
+        expect((await loader.read('a', 34)).bytes).toHaveLength(1);
+        await expect(loader.read('a', 35)).resolves.toStrictEqual({ size: 35, type: 'audio/flac' });
+        expect(loader.reach('unknown', 0.3)).toBe(0.3);
+    });
+
+    it('should bring first what somebody waits for', async () => {
+        const free: (() => void)[] = [];
+        get.mockImplementation(async ({ token, part }, length) => {
+            asked.push(`${token} ${part}`);
+            await new Promise<void>((resolve) => free.push(resolve));
+
+            return bytesOf(token, 200).slice(part * PART, part * PART + length);
+        });
+        pass.mockImplementation(async (song) => ({
+            ...{ size: 200, type: '', partSize: PART },
+            ...{ token: song, expiresAt: later() },
+        }));
+        loader.want(['a']);
+        await until(() => expect(asked).toHaveLength(4));
+
+        const jumped = loader.read('a', 150);
+        await until(() => expect(asked).toHaveLength(4));
+        free.shift()!();
+        await until(() => expect(asked.at(-1)).toBe('a 15'));
+        // And goes on from there
+        free.shift()!();
+        await until(() => expect(asked.at(-1)).toBe('a 16'));
+        free.splice(0).forEach((resolve) => resolve());
+        await expect(jumped).resolves.toHaveProperty('bytes');
+        expect(loader.reach('a', 0.75)).toBeGreaterThanOrEqual(0.8);
+
+        const lost = expect(loader.read('a', 100)).rejects.toThrow('not wanted');
+        loader.want([]);
+        await lost;
+        free.splice(0).forEach((resolve) => resolve());
+    });
+
+    it('should ask for another permission when the one it has is old', async () => {
+        get.mockRejectedValueOnce(new PartError('FORBIDDEN'));
+        loader.want(['a']);
+
+        await until(() => expect(asked).toHaveLength(4));
+        expect(pass).toHaveBeenCalledTimes(2);
+
+        pass.mockResolvedValue({ size: 35, type: '', partSize: PART, token: 'b', expiresAt: new Date().toISOString() });
+        loader.want(['b']);
+        await until(() => expect(asked).toHaveLength(8));
+        expect(pass.mock.calls.length).toBeGreaterThan(3);
+    });
+
+    it('should not stop for a song that is not there', async () => {
+        pass.mockImplementation(async (song) => {
+            if (song === 'a') {
+                throw Object.assign(new Error('gone'), { status: 404 });
+            }
+
+            return { size: 35, type: '', partSize: PART, token: song, expiresAt: later() };
+        });
+        get.mockImplementation(async ({ token, part }, length) => {
+            if (token === 'b') {
+                throw new PartError('NOT_FOUND');
+            }
+
+            asked.push(`${token} ${part}`);
+            return bytesOf(token).slice(part * PART, part * PART + length);
+        });
+        loader.want(['a', 'b', 'c']);
+
+        await expect(loader.read('a', 0)).rejects.toMatchObject({ status: 404 });
+        await until(() => expect(asked).toHaveLength(4));
+        await until(() => expect(loader.failureOf('b')).toMatchObject({ code: 'NOT_FOUND' }));
+        expect(loader.failureOf('a')).toMatchObject({ status: 404 });
+        expect(loader.failureOf('c')).toBeUndefined();
+    });
+
+    it('should go on after losing the connection, or without network', async () => {
+        pass.mockRejectedValueOnce(new TypeError('fetch failed'));
+        get.mockRejectedValueOnce(new ConnectionLostError());
+        loader.want(['a']);
+
+        await until(() => expect(asked).toHaveLength(4));
+        loader.wake();
+        expect(loader.failureOf('a')).toBeUndefined();
+        expect(open.mock.calls.length).toBeGreaterThan(1);
+    });
+
+    it('should say that the session is over', async () => {
+        open.mockRejectedValue(Object.assign(new Error('Who are you?'), { status: 401 }));
+        loader.want(['a']);
+
+        await expect(loader.read('a', 0)).rejects.toMatchObject({ status: 401 });
+        expect(loader.failureOf('a')).toMatchObject({ status: 401 });
+    });
+});

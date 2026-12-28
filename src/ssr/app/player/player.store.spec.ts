@@ -1,0 +1,328 @@
+import { TestBed } from '@angular/core/testing';
+
+import { ADA_ME, getApi, getSong } from '@mocks/api.mock';
+import { provideAppTesting } from '@mocks/app-testing.mock';
+import { FakeAudio } from '@mocks/audio.mock';
+
+import { FeedbackService } from '@common/services/feedback.service';
+import { SessionStore } from '@common/stores/session.store';
+
+import { AudioSource } from './audio-source.service';
+import { AUDIO, PlayerStore } from './player.store';
+import { SongLoader } from './song-loader.class';
+
+const [ONE, TWO, THREE] = ['one', 'two', 'three'].map((id) => getSong(id));
+
+describe('PlayerStore', () => {
+    const api = getApi();
+    const actions = new Map<string, (details: object) => void>();
+    const mediaSession = {
+        metadata: undefined as unknown,
+        setActionHandler: (name: string, work: (details: object) => void) => actions.set(name, work),
+        setPositionState: vi.fn(),
+    };
+    let audios: FakeAudio[];
+    let player: PlayerStore;
+    let failure: ReturnType<typeof vi.spyOn>;
+    let refuse: ReturnType<typeof vi.spyOn>;
+    const source = { serve: vi.fn(), of: vi.fn(async (id: string) => `/audio/${id}`), keep: vi.fn() };
+
+    const settle = () => new Promise((resolve) => setTimeout(resolve));
+    /** The one that is heard */
+    const heard = () => audios.find(({ paused, ended }) => !paused || ended)!;
+    const titles = () => player.queue().map(({ song }) => song.id);
+
+    const begin = async (agent = 'Linux') => {
+        vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(agent);
+        audios = [];
+        TestBed.resetTestingModule();
+        TestBed.configureTestingModule({
+            providers: [
+                provideAppTesting(api),
+                { provide: AudioSource, useValue: source },
+                {
+                    provide: AUDIO,
+                    useValue: () => {
+                        const audio = new FakeAudio();
+                        audios.push(audio);
+
+                        return audio;
+                    },
+                },
+            ],
+        });
+        await TestBed.inject(SessionStore).refresh();
+        refuse = vi.spyOn(TestBed.inject(FeedbackService), 'refuse').mockImplementation(() => {});
+        player = TestBed.inject(PlayerStore);
+        player.start();
+    };
+
+    beforeEach(async () => {
+        localStorage.clear();
+        Object.defineProperty(navigator, 'mediaSession', { value: mediaSession, configurable: true });
+        vi.stubGlobal(
+            'MediaMetadata',
+            class {
+                constructor(what: object) {
+                    Object.assign(this, what);
+                }
+            },
+        );
+        vi.spyOn(SongLoader.prototype, 'want').mockImplementation(() => {});
+        vi.spyOn(SongLoader.prototype, 'reach').mockReturnValue(0.5);
+        failure = vi.spyOn(SongLoader.prototype, 'failureOf').mockReturnValue(undefined);
+        api.me.mockResolvedValue(ADA_ME);
+        api.songs.play.mockResolvedValue(undefined);
+        await begin();
+    });
+    afterEach(() => {
+        vi.useRealTimers();
+        vi.unstubAllGlobals();
+        vi.restoreAllMocks();
+    });
+
+    it('should play a record until the end', async () => {
+        player.play([ONE, TWO]);
+        expect(player.waiting()).toBe(true);
+        await settle();
+
+        expect(heard().src).toBe('/audio/one');
+        expect(player.playing()).toBe(true);
+        expect(player.waiting()).toBe(false);
+        expect(SongLoader.prototype.want).toHaveBeenLastCalledWith(['one', 'two']);
+        heard().opens(100);
+        heard().reaches(81);
+        expect(player.time()).toBe(81);
+        expect(player.buffer()).toBe(50);
+        await settle();
+
+        // It is already prepared in the other one
+        expect(audios.map(({ src }) => src).sort()).toStrictEqual(['/audio/one', '/audio/two']);
+        heard().ends();
+        await settle();
+        expect(player.song()).toBe(TWO);
+        expect(audios.find(({ paused }) => !paused)!.src).toBe('/audio/two');
+
+        audios.find(({ paused }) => !paused)!.ends();
+        expect(player.playing()).toBe(false);
+        expect(player.time()).toBe(0);
+        player.toggle();
+        await settle();
+        expect(player.playing()).toBe(true);
+    });
+
+    it('should start the next one before the end in Android, which takes the network from who is silent', async () => {
+        await begin('Mozilla/5.0 (Linux; Android 14)');
+        player.play([ONE, TWO]);
+        await settle();
+        const [first, second] = audios;
+        first.opens(100);
+        first.reaches(99);
+        await settle();
+        expect(player.song()).toBe(ONE);
+        first.reaches(99.5, 0.25);
+        await settle();
+
+        expect(player.song()).toBe(TWO);
+        expect(first.paused).toBe(false);
+        expect(second.paused).toBe(false);
+        first.ends();
+        expect(player.song()).toBe(TWO);
+        expect(player.playing()).toBe(true);
+    });
+
+    it('should count a song once, when it has been listened to', async () => {
+        player.play([ONE]);
+        await settle();
+        heard().opens(200);
+        heard().reaches(20);
+        player.seek(150);
+        heard().reaches(158);
+        expect(api.songs.play).not.toHaveBeenCalled();
+        heard().reaches(190);
+        expect(api.songs.play).toHaveBeenCalledOnce();
+        expect(api.songs.play).toHaveBeenCalledWith('one');
+    });
+
+    it('should obey the lock screen and the headphones', async () => {
+        player.play([ONE, TWO]);
+        await settle();
+        expect(mediaSession.metadata).toMatchObject({ title: 'Song one', artist: 'Triana', album: 'El patio' });
+
+        actions.get('pause')!({});
+        await settle();
+        expect(player.playing()).toBe(false);
+        actions.get('play')!({});
+        await settle();
+        expect(player.playing()).toBe(true);
+        actions.get('seekto')!({ seekTime: 7 });
+        expect(player.time()).toBe(7);
+        actions.get('nexttrack')!({});
+        await settle();
+        expect(player.song()).toBe(TWO);
+        actions.get('previoustrack')!({});
+        await settle();
+        expect(player.song()).toBe(ONE);
+
+        // Another application takes the sound
+        heard().pause();
+        await settle();
+        expect(player.playing()).toBe(false);
+    });
+
+    it('should go back to the beginning before going to the one of before', async () => {
+        player.play([ONE, TWO], 1);
+        await settle();
+        heard().opens(100);
+        heard().reaches(10);
+        player.previous();
+        expect([player.song(), player.time()]).toStrictEqual([TWO, 0]);
+        player.previous();
+        expect(player.song()).toBe(ONE);
+        player.previous();
+        expect(player.song()).toBe(ONE);
+        await settle();
+        expect(player.playing()).toBe(true);
+    });
+
+    it('should let change what comes later', async () => {
+        player.add([ONE], 'last');
+        await settle();
+        expect(player.playing()).toBe(true);
+        player.add([TWO], 'last');
+        player.add([THREE], 'next');
+        expect(titles()).toStrictEqual(['one', 'three', 'two']);
+        player.move(0, 2);
+        expect(titles()).toStrictEqual(['three', 'two', 'one']);
+        expect(player.index()).toBe(2);
+        const [three, two, one] = player.queue().map(({ key }) => key);
+        player.remove(three);
+        player.remove(one);
+        expect(titles()).toStrictEqual(['two', 'one']);
+        expect(player.song()).toBe(ONE);
+        player.jump(two);
+        await settle();
+        expect(player.song()).toBe(TWO);
+        expect(player.playing()).toBe(true);
+        player.jump(two);
+        expect(player.playing()).toBe(false);
+    });
+
+    it('should mix what is left, and put it back', async () => {
+        const songs = Array.from({ length: 30 }, (_, index) => getSong(`${index}`));
+        const order = songs.map(({ id }) => id);
+        player.play(songs, 3);
+        player.toggleShuffle();
+        expect(titles().slice(0, 4)).toStrictEqual(order.slice(0, 4));
+        expect(titles()).not.toStrictEqual(order);
+        expect([...titles()].sort()).toStrictEqual([...order].sort());
+        player.toggleShuffle();
+        expect(titles()).toStrictEqual(order);
+        expect(player.index()).toBe(3);
+
+        player.playShuffled(songs);
+        expect(player.shuffle()).toBe(true);
+        expect(player.index()).toBe(0);
+        expect(titles()).toHaveLength(30);
+        await settle();
+    });
+
+    it('should repeat all of them, or only one', async () => {
+        player.play([ONE, TWO], 1);
+        await settle();
+        player.toggleRepeat();
+        heard().ends();
+        await settle();
+        expect(player.song()).toBe(ONE);
+
+        player.toggleRepeat();
+        expect(player.repeat()).toBe('one');
+        audios.find(({ paused }) => !paused)!.ends();
+        await settle();
+        expect(player.song()).toBe(ONE);
+        expect(player.playing()).toBe(true);
+        player.next();
+        expect(player.song()).toBe(TWO);
+        player.toggleRepeat();
+        expect(player.repeat()).toBe('off');
+        await settle();
+    });
+
+    it('should wait for the network, and go on from the same place', async () => {
+        player.play([ONE]);
+        await settle();
+        heard().opens(100);
+        heard().reaches(40);
+        vi.useFakeTimers();
+        const audio = heard();
+        audio.breaks(2);
+        await vi.advanceTimersByTimeAsync(1100);
+
+        expect(refuse).not.toHaveBeenCalled();
+        expect(player.playing()).toBe(true);
+        expect(audio.paused).toBe(false);
+        expect(audio.currentTime).toBe(40);
+    });
+
+    it('should jump over what can not be listened to', async () => {
+        player.play([ONE, TWO]);
+        await settle();
+        heard().breaks(4);
+        await settle();
+        expect(refuse).toHaveBeenLastCalledWith('player.unknown', { title: 'Song one' });
+        expect(player.song()).toBe(TWO);
+
+        failure.mockReturnValue({ status: 404 });
+        heard().breaks(4);
+        expect(refuse).toHaveBeenLastCalledWith('player.gone', { title: 'Song two' });
+        await settle();
+        expect(player.playing()).toBe(false);
+    });
+
+    it('should say that the session is over', async () => {
+        player.play([ONE]);
+        await settle();
+        failure.mockReturnValue({ status: 401 });
+        api.me.mockRejectedValue({ status: 401 });
+        heard().breaks(4);
+        await settle();
+
+        expect(refuse).toHaveBeenCalledWith('player.closed');
+        expect(player.playing()).toBe(false);
+        expect(TestBed.inject(SessionStore).state()).toBe('anonymous');
+    });
+
+    it('should not say that it plays when the browser does not let it', async () => {
+        audios.forEach((audio) => (audio.refuses = true));
+        player.play([ONE]);
+        await settle();
+        expect(player.playing()).toBe(false);
+    });
+
+    it('should remember the queue in the device, for each person', async () => {
+        player.play([ONE, TWO], 1);
+        await settle();
+        heard().opens(100);
+        heard().reaches(30);
+        player.pause();
+        await begin();
+
+        expect(player.song()).toStrictEqual(TWO);
+        expect(player.time()).toBe(30);
+        expect(player.playing()).toBe(false);
+        player.toggle();
+        await settle();
+        expect(heard()).toMatchObject({ src: '/audio/two', currentTime: 30 });
+
+        const last = heard();
+        player.forget();
+        // The browser tells the pause afterwards
+        last.dispatchEvent(new Event('pause'));
+        window.dispatchEvent(new Event('pagehide'));
+        expect(player.queue()).toStrictEqual([]);
+        expect(localStorage).toHaveLength(0);
+        localStorage.setItem('surco-queue-ada', '{');
+        await begin();
+        expect(player.queue()).toStrictEqual([]);
+    });
+});

@@ -3,19 +3,19 @@ import { RouterLink } from '@angular/router';
 
 import { TranslocoPipe } from '@jsverse/transloco';
 
-import { LlGlyph } from '@litline/design/glyph';
 import { LlIcon } from '@litline/design/icon';
 
 import { currentUrl } from '@common/functions/current-url.function';
 import { BytesPipe } from '@common/pipes/bytes.pipe';
+import { SessionStore } from '@common/stores/session.store';
 
 import { CatalogStore } from '../../../catalog/stores/catalog.store';
 import { UploadsStore } from '../../../catalog/stores/uploads.store';
 
-/** The screens of who keeps the catalogue. At the bottom of the window in phones */
+/** The screens. Only the curators have the last ones. At the bottom of the window in phones */
 @Component({
     selector: 'app-nav',
-    imports: [BytesPipe, LlGlyph, LlIcon, RouterLink, TranslocoPipe],
+    imports: [BytesPipe, LlIcon, RouterLink, TranslocoPipe],
     templateUrl: './app-nav.html',
     styleUrl: './app-nav.scss',
 })
@@ -25,12 +25,26 @@ export class AppNav {
 
     private readonly url = currentUrl();
 
-    protected readonly items = computed(() => {
+    protected readonly session = inject(SessionStore);
+
+    protected readonly items = computed(() => [
+        { path: '/', icon: 'home', label: 'home.title', meta: '' },
+        { path: '/artists', icon: 'artist', label: 'artists.title', meta: '' },
+        { path: '/search', icon: 'search', label: 'search.title', meta: '' },
+        { path: '/explore', icon: 'explore', label: 'explore.title', meta: '' },
+        ...(this.session.curates() ? this.ofCurators() : []),
+    ]);
+    protected readonly here = computed(() => {
+        const [path] = this.url().split(/[?#]/);
+
+        return path === '/catalog/upload' ? path : `/${path.split('/')[1]}`.replace(/^\/(albums|views)$/, '/');
+    });
+
+    private readonly ofCurators = computed(() => {
         const progress = this.uploads.progress();
         const drafts = this.uploads.drafts().length;
 
         return [
-            { path: '/', icon: 'album', label: 'albums.title', meta: '' },
             { path: '/catalog', icon: 'library_music', label: 'catalog.title', meta: '' },
             {
                 path: '/catalog/upload',
@@ -39,10 +53,5 @@ export class AppNav {
                 meta: progress ? `${progress.percent} %` : drafts ? `${drafts}` : '',
             },
         ];
-    });
-    protected readonly here = computed(() => {
-        const [path] = this.url().split(/[?#]/);
-
-        return path === '/catalog/upload' ? path : path.startsWith('/catalog') ? '/catalog' : '/';
     });
 }

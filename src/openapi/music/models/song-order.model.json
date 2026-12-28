@@ -1,0 +1,10 @@
+{
+    "type": "string",
+    "enum": [
+        "published",
+        "released",
+        "title",
+        "plays"
+    ],
+    "description": "The last ones to be published or to come out, by their title, or the most listened to"
+}

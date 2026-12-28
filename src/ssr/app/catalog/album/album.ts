@@ -21,6 +21,7 @@ import { AlbumEditor } from '../components/album-editor/album-editor';
 import { UploadState } from '../components/upload-state/upload-state';
 import { findMistakes, toDraft, toUpdate } from '../functions/album-form.function';
 import { pickFiles } from '../functions/pick-files.function';
+import { imageError } from '../functions/pick-image.function';
 import { shrinkCover } from '../functions/shrink-cover.function';
 import { CatalogStore } from '../stores/catalog.store';
 import { UploadsStore } from '../stores/uploads.store';
@@ -139,7 +140,7 @@ export class CatalogAlbumPage {
                         fileId: await this.uploads.uploadCover(image.file, title),
                     });
                 },
-                (error) => ((error as Error).name === 'InvalidStateError' ? 'cover.unreadable' : 'error'),
+                imageError,
             );
         }
     }

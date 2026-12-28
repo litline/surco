@@ -7,6 +7,7 @@ import {
     inject,
     input,
     signal,
+    untracked,
     viewChild,
 } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
@@ -28,6 +29,9 @@ import { screenScroll } from '@common/functions/screen-scroll.function';
 import { APP_VERSION } from '@common/providers/app-version.provider';
 import { SessionStore } from '@common/stores/session.store';
 
+import { PlayerBar } from '../player/components/player-bar/player-bar';
+import { PlayerStore } from '../player/player.store';
+
 import { AppNav } from './components/app-nav/app-nav';
 
 /** Around every screen. Whoever can not enter sees why, instead of the screen */
@@ -43,6 +47,7 @@ import { AppNav } from './components/app-nav/app-nav';
         LlButton,
         LlIcon,
         LlToolbarSpacer,
+        PlayerBar,
         RouterOutlet,
         ThemeToggle,
         TranslocoPipe,
@@ -56,6 +61,7 @@ export class Layout {
 
     private readonly content = viewChild<ElementRef<HTMLElement>>('content');
 
+    protected readonly player = inject(PlayerStore);
     protected readonly session = inject(SessionStore);
     protected readonly version = inject(APP_VERSION);
     /** The logo draws itself when the page is ready */
@@ -67,6 +73,13 @@ export class Layout {
     constructor() {
         afterNextRender(() => this.drawn.set(true));
         const place = screenScroll(() => this.content()?.nativeElement.scrollTop ?? 0);
+
+        // Only in the browser, and only for whoever is inside
+        afterRenderEffect(() => {
+            if (this.session.state() === 'ready') {
+                untracked(() => this.player.start());
+            }
+        });
 
         // Another screen starts from the top, and one of before, where it was
         afterRenderEffect(() => {

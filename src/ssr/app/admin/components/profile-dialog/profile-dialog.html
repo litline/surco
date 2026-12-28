@@ -1,0 +1,45 @@
+<form #form="ngForm" (ngSubmit)="save()">
+    <ll-dialog-header>
+        <h2 llDialogTitle class="surco-break">
+            {{ profile ? store.titleOf(profile.name) : ('admin.profiles.new' | transloco) }}
+        </h2>
+    </ll-dialog-header>
+    <ll-dialog-content>
+        @if (!profile) {
+            <ll-form-field>
+                <ll-label>{{ 'admin.profiles.name' | transloco }}</ll-label>
+                <input llInput name="title" required maxlength="40" pattern=".*\S.*" [(ngModel)]="title" />
+            </ll-form-field>
+        } @else if (profile.members.length) {
+            <p class="ll-body-sm surco-muted">
+                {{ 'admin.profiles.affects' | transloco: { count: profile.members.length } }}
+            </p>
+        }
+        <section>
+            <h3 class="ll-title-md">{{ 'admin.profiles.gives' | transloco }}</h3>
+            @for (one of given; track one) {
+                @if (one === 'configure' || !gives().has('configure')) {
+                    <div class="row">
+                        <span class="ll-body-md">{{ 'admin.can.' + one | transloco }}</span>
+                        <ll-slide-toggle
+                            [checked]="gives().has(one)"
+                            [aria-label]="'admin.can.' + one | transloco"
+                            (change)="toggle(one, $event.checked)"
+                        />
+                    </div>
+                }
+            }
+        </section>
+    </ll-dialog-content>
+    <ll-dialog-actions>
+        @if (profile) {
+            <button ll-button="text" type="button" color="error" class="delete" (click)="remove()">
+                {{ 'admin.profiles.delete.confirm' | transloco }}
+            </button>
+        }
+        <button ll-button="text" type="button" (click)="ref.close()">{{ 'cancel' | transloco }}</button>
+        <button ll-button="filled" type="submit" [loading]="working()" [disabled]="form.invalid">
+            {{ 'save' | transloco }}
+        </button>
+    </ll-dialog-actions>
+</form>

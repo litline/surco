@@ -23,9 +23,11 @@
     overflow-y: auto;
 }
 
+/* The menu of a phone is at the bottom, and what is playing goes over it */
 @media (max-width: 767px) {
-    .layout__content {
-        margin-bottom: var(--surco-bottom);
+    .layout {
+        box-sizing: border-box;
+        padding-bottom: var(--surco-bottom);
     }
 }
 

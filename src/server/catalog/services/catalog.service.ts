@@ -12,6 +12,8 @@ import {
 
 import { notFound } from '../../crosscutting/common/errors/http-error';
 import { DatabaseTokens, IDatabase } from '../../crosscutting/database';
+import { IVitralService, VitralTokens } from '../../vitral';
+
 import { withoutNulls } from '../functions/without-nulls.function';
 import { ICatalogService } from '../interfaces/services.interface';
 
@@ -80,10 +82,13 @@ const toLoose = ({ metadata, createdAt, ...row }: IFileRow): LooseFile => {
 
 @injectable()
 export class CatalogService implements ICatalogService {
-    constructor(@inject(DatabaseTokens.IDatabase) private readonly database: IDatabase) {}
+    constructor(
+        @inject(DatabaseTokens.IDatabase) private readonly database: IDatabase,
+        @inject(VitralTokens.IVitralService) private readonly vitral: Pick<IVitralService, 'quota'>,
+    ) {}
 
     public async all() {
-        const [albums, loose, trash, [totals]] = await Promise.all([
+        const [albums, loose, trash, [totals], space] = await Promise.all([
             this.database.query<IAlbumRow>(`${ALBUMS} order by updated_at desc, albums.id`),
             this.database.query<IFileRow>(
                 `${FILES} and arrived_at is not null and trashed_at is null and missing_at is null
@@ -101,9 +106,16 @@ export class CatalogService implements ICatalogService {
                     coalesce(sum(size) filter (where arrived_at is not null), 0)::float as used
                  from files where missing_at is null`,
             ),
+            this.vitral.quota(),
         ]);
 
-        return { albums: albums.map(toAlbum), loose: loose.map(toLoose), trash: trash.map(toLoose), ...totals };
+        return {
+            albums: albums.map(toAlbum),
+            loose: loose.map(toLoose),
+            trash: trash.map(toLoose),
+            ...totals,
+            ...(space && { space }),
+        };
     }
 
     public async album(id: string): Promise<CatalogAlbumDetail> {

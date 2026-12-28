@@ -1,0 +1,35 @@
+{
+    "allOf": [
+        {
+            "$ref": "./track.model.json"
+        },
+        {
+            "type": "object",
+            "properties": {
+                "album": {
+                    "type": "object",
+                    "properties": {
+                        "id": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "title": {
+                            "type": "string"
+                        },
+                        "coverId": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    "required": [
+                        "id",
+                        "title"
+                    ]
+                }
+            },
+            "required": [
+                "album"
+            ]
+        }
+    ]
+}

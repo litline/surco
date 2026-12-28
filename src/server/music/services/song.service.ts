@@ -1,0 +1,139 @@
+import { inject, injectable } from 'inversify';
+
+import { AlbumType, Artist, Song, SongFilter, SongOrder, ViewDetail } from '../../../package';
+
+import { songRule } from '../../catalog/functions/song-rule.function';
+import { withoutNulls } from '../../catalog/functions/without-nulls.function';
+import { notFound } from '../../crosscutting/common/errors/http-error';
+import { DatabaseTokens, IDatabase } from '../../crosscutting/database';
+import { IVitralService, VitralTokens } from '../../vitral';
+
+import { SEEN_TRACKS, SONG_COLUMNS, TRACK_SEEN } from '../consts/seen.const';
+import { searchKey, searchWords } from '../functions/search-words.function';
+import { IArtistService, IMusicService, ISongService } from '../interfaces/music.service.interface';
+import { MusicTokens } from '../music.tokens';
+
+/** More than a day of music. Whoever has more can filter it better */
+const MOST = 500;
+/** Of each thing, when something is looked for */
+const FOUND = 30;
+
+const IN_RECORD = 'published_at desc, albums.id, disc, track nulls last, tracks.title, file_id';
+const ORDERS: Record<SongOrder, string> = {
+    published: IN_RECORD,
+    released: `released desc nulls last, ${IN_RECORD}`,
+    title: 'tracks.search, file_id',
+    plays: `(select coalesce(sum(times), 0) from plays where plays.file_id = tracks.file_id) desc, ${IN_RECORD}`,
+};
+
+/** Vitral says which songs there are, with its folders and its tags, and here is how they are shown and in which order */
+@injectable()
+export class SongService implements ISongService {
+    constructor(
+        @inject(DatabaseTokens.IDatabase) private readonly database: IDatabase,
+        @inject(VitralTokens.IVitralService) private readonly vitral: Pick<IVitralService, 'filesIn' | 'search'>,
+        @inject(MusicTokens.IMusicService) private readonly musicService: Pick<IMusicService, 'albums'>,
+        @inject(MusicTokens.IArtistService) private readonly artistService: Pick<IArtistService, 'all'>,
+    ) {}
+
+    public async songs(filter: SongFilter, order: SongOrder = 'published') {
+        const wanted = new Set(filter.artists);
+        const artists = await this.database.query<Artist>('select id, name from artists where id = any($1::uuid[])', [
+            [...wanted],
+        ]);
+
+        // Nobody knows one of them: nothing is of all of them
+        return artists.length < wanted.size
+            ? { songs: [], more: false }
+            : this.show(await this.vitral.search(songRule(filter, artists)), order);
+    }
+
+    public async view(id: string): Promise<ViewDetail> {
+        const [row] = await this.database.query<{
+            name: string;
+            text: string;
+            coverId: string | null;
+            folder: string;
+            order: SongOrder;
+        }>('select name, text, cover_id as "coverId", folder_id as folder, sort as order from views where id = $1', [id]);
+
+        if (!row) {
+            throw notFound('View');
+        }
+
+        const { folder, order, text, ...view } = row;
+        const ids = await this.vitral.filesIn(folder);
+
+        return withoutNulls({ id, ...view, text: text || null, tracks: ids.length, ...(await this.show(ids, order)) });
+    }
+
+    public async filters() {
+        const words = async <T>(sql: string) =>
+            (
+                await this.database.query<{ word: T }>(
+                    `select distinct ${sql} as word from ${SEEN_TRACKS} where ${TRACK_SEEN} order by word`,
+                )
+            ).map(({ word }) => word);
+        const [artists, types, genres, decades, moods, tags] = await Promise.all([
+            this.artistService.all(),
+            words<AlbumType>('albums.type'),
+            words<string>('unnest(genres)'),
+            words<number | null>('year / 10 * 10'),
+            words<string>('unnest(moods)'),
+            words<string>('unnest(tags)'),
+        ]);
+
+        return {
+            artists: artists.map(({ id, name }) => ({ id, name })),
+            types,
+            genres,
+            decades: decades.filter((decade) => decade !== null),
+            moods,
+            tags,
+        };
+    }
+
+    public async search(text: string) {
+        const words = searchWords(text);
+
+        if (!words.length) {
+            return { artists: [], albums: [], songs: [] };
+        }
+
+        const [artists, albums, found, songs] = await Promise.all([
+            this.artistService.all(words),
+            this.musicService.albums(),
+            this.database.query<{ id: string }>(
+                `select albums.id from albums join artists on artists.id = artist_id
+                 where albums.search || ' ' || artists.search like all($1::text[])`,
+                [words],
+            ),
+            // With the name of the artist, or of the record, it is found better. But the title has to have something of it
+            this.database.query<Song>(
+                `select ${SONG_COLUMNS} from ${SEEN_TRACKS}
+                 where ${TRACK_SEEN} and tracks.search like any($1::text[])
+                    and concat_ws(' ', tracks.search, albums.search,
+                        (select string_agg(search, ' ') from artists where id = any(tracks.artists))) like all($1::text[])
+                 order by starts_with(tracks.search, $2) desc, tracks.search, file_id limit $3`,
+                [words, searchKey(text), FOUND],
+            ),
+        ]);
+        const ids = new Set(found.map(({ id }) => id));
+
+        return {
+            artists: artists.slice(0, FOUND),
+            albums: albums.filter(({ id }) => ids.has(id)).slice(0, FOUND),
+            songs: songs.map((song) => withoutNulls(song)),
+        };
+    }
+
+    private async show(ids: string[], order: SongOrder) {
+        const songs = await this.database.query<Song>(
+            `select ${SONG_COLUMNS} from ${SEEN_TRACKS}
+             where file_id = any($1::uuid[]) and ${TRACK_SEEN} order by ${ORDERS[order]} limit $2`,
+            [ids, MOST + 1],
+        );
+
+        return { songs: songs.slice(0, MOST).map((song) => withoutNulls(song)), more: songs.length > MOST };
+    }
+}

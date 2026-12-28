@@ -1,16 +1,17 @@
 import { inject, injectable } from 'inversify';
 
-import { AlbumDetail, AlbumType, Track } from '../../../package';
+import { AlbumDetail, AlbumType, Track, View } from '../../../package';
 
 import { withoutNulls } from '../../catalog/functions/without-nulls.function';
 import { notFound } from '../../crosscutting/common/errors/http-error';
 import { DatabaseTokens, IDatabase } from '../../crosscutting/database';
 import { IVitralService, VitralTokens } from '../../vitral';
 
+import { ALBUM_SEEN, SEEN_TRACKS, TRACK_COLUMNS, TRACK_SEEN } from '../consts/seen.const';
 import { IMusicService } from '../interfaces/music.service.interface';
 
-/** What is being hidden is already hidden here, although Vitral does not have it yet */
-const SEEN = `state = 'published' and coalesce(next_state, 'published') = 'published' and albums.folder_id is not null`;
+/** How many there are in a row of the first screen */
+const ROW = 20;
 
 interface IAlbumRow {
     id: string;
@@ -32,6 +33,21 @@ export class MusicService implements IMusicService {
         @inject(VitralTokens.IVitralService) private readonly vitral: Pick<IVitralService, 'counts' | 'filesIn'>,
     ) {}
 
+    public async home(userId: string) {
+        const [albums, views, plays] = await Promise.all([
+            this.albums(),
+            this.views(),
+            this.database.query<{ id: string }>(
+                `select album_id as id from plays join tracks using (file_id) where user_id = $1
+                 group by album_id order by max(last_at) desc limit $2`,
+                [userId, ROW],
+            ),
+        ]);
+        const byId = new Map(albums.map((album) => [album.id, album]));
+
+        return { views, recent: plays.flatMap(({ id }) => byId.get(id) ?? []), latest: albums.slice(0, ROW) };
+    }
+
     public async albums() {
         const [rows, counts] = await Promise.all([this.find('true', []), this.vitral.counts()]);
 
@@ -52,14 +68,8 @@ export class MusicService implements IMusicService {
 
         const { folder, publishedAt, ...album } = row;
         const songs = await this.database.query<Track>(
-            `select file_id as id, tracks.title, disc, track, year, genres,
-                (metadata->>'duration')::float as duration,
-                (select json_agg(json_build_object('id', artists.id, 'name', artists.name) order by position)
-                    from unnest(tracks.artists) with ordinality as playing (id, position)
-                    join artists on artists.id = playing.id) as artists
-             from tracks join files on files.id = file_id
-             where album_id = $1 and file_id = any($2::uuid[]) and tracks.published and not withdrawn
-                and trashed_at is null
+            `select ${TRACK_COLUMNS} from ${SEEN_TRACKS}
+             where album_id = $1 and file_id = any($2::uuid[]) and ${TRACK_SEEN}
              order by disc, track nulls last, tracks.title, file_id`,
             [id, await this.vitral.filesIn(folder)],
         );
@@ -79,7 +89,9 @@ export class MusicService implements IMusicService {
     public async cover(id: string, size: 'large' | 'small', hidden: boolean) {
         const [row] = await this.database.query<{ image: Uint8Array }>(
             `select ${size === 'small' ? 'small' : 'large'} as image from covers
-             where id = $1 and ($2 or exists (select from albums where cover_id = covers.id and ${SEEN}))`,
+             where id = $1 and ($2 or exists (select from albums where cover_id = covers.id and ${ALBUM_SEEN})
+                or exists (select from artists where photo_id = covers.id)
+                or exists (select from views where cover_id = covers.id))`,
             [id, hidden],
         );
 
@@ -90,12 +102,27 @@ export class MusicService implements IMusicService {
         return Buffer.from(row.image);
     }
 
+    private async views(): Promise<View[]> {
+        const [rows, counts] = await Promise.all([
+            this.database.query<{ id: string; name: string; text: string; coverId: string | null; folder: string }>(
+                'select id, name, text, cover_id as "coverId", folder_id as folder from views order by position, id',
+            ),
+            this.vitral.counts(),
+        ]);
+
+        return rows.flatMap(({ folder, text, ...view }) => {
+            const tracks = counts.get(folder);
+
+            return tracks ? [withoutNulls({ ...view, text: text || null, tracks })] : [];
+        });
+    }
+
     private find(condition: string, params: unknown[]) {
         return this.database.query<IAlbumRow>(
             `select albums.id, title, json_build_object('id', artists.id, 'name', name) as artist, type, released,
                 cover_id as "coverId", albums.folder_id as folder, published_at as "publishedAt", license, credits
              from albums join artists on artists.id = artist_id
-             where ${SEEN} and ${condition}
+             where ${ALBUM_SEEN} and ${condition}
              order by published_at desc, albums.id`,
             params,
         );

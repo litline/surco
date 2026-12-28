@@ -1,0 +1,54 @@
+@if (player.song(); as song) {
+    @if (player.problem(); as problem) {
+        <ll-alert color="warning" icon="wifi_off" role="status">{{ 'player.problems.' + problem | transloco }}</ll-alert>
+    }
+    <ll-player [attr.aria-label]="'player.title' | transloco">
+        <ll-cover [src]="coverUrl(song.album.coverId, 'small')" [name]="song.album.title" />
+        <a llPlayerTitle routerLink="/now">{{ song.title }}</a>
+        <span llPlayerLine>{{ artists() }}</span>
+        <ng-container llPlayerControls>
+            <app-mode-button llPlayerWide mode="shuffle" />
+            <button
+                ll-icon-button="text"
+                llPlayerWide
+                type="button"
+                [attr.aria-label]="'player.previous' | transloco"
+                (click)="player.previous()"
+            >
+                <ll-icon fill>skip_previous</ll-icon>
+            </button>
+            <button
+                ll-play-button
+                type="button"
+                [playing]="player.playing()"
+                [waiting]="player.waiting()"
+                (click)="player.toggle()"
+            ></button>
+            <button
+                ll-icon-button="text"
+                type="button"
+                [attr.aria-label]="'player.next' | transloco"
+                (click)="player.next()"
+            >
+                <ll-icon fill>skip_next</ll-icon>
+            </button>
+            <app-mode-button llPlayerWide mode="repeat" />
+        </ng-container>
+        <ll-seek
+            [value]="player.time()"
+            [max]="player.duration()"
+            [buffer]="player.buffer()"
+            [aria-label]="'player.seek' | transloco"
+            (seek)="player.seek($event)"
+        />
+        <ng-container llPlayerActions>
+            <a
+                ll-icon-button="text"
+                [routerLink]="open() ? '/albums/' + song.album.id : '/now'"
+                [attr.aria-label]="(open() ? 'player.album' : 'player.open') | transloco"
+            >
+                <ll-glyph [name]="open() ? 'album' : 'needle'" />
+            </a>
+        </ng-container>
+    </ll-player>
+}

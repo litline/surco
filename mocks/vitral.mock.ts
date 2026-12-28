@@ -147,6 +147,40 @@ export function getVitral() {
             },
         ],
         [
+            'POST',
+            /^\/api\/files\/search$/,
+            ({ rule, after = '0' }) => {
+                const start = Number(after);
+                const found = seen().filter((file) => file.ready && matches(rule, file));
+
+                return {
+                    body: {
+                        data: found.slice(start, start + 2).map(show),
+                        ...(found.length > start + 2 && { next: `${start + 2}` }),
+                    },
+                };
+            },
+        ],
+        [
+            'POST',
+            /^\/api\/files\/(.+)\/download$/,
+            (_body, id, query) => {
+                const file = files.get(id);
+
+                return file?.done && !file.trashedAt
+                    ? {
+                          body: {
+                              file: show(file),
+                              partSize: Number(query.get('partSize')),
+                              token: `for ${id}`,
+                              expiresAt: 'later',
+                          },
+                      }
+                    : fail(404, 'NOT_FOUND');
+            },
+        ],
+        ['GET', /^\/api\/quota$/, () => ({ body: { limit: 1000, used: 300, free: 700, maxFile: null } })],
+        [
             'PATCH',
             /^\/api\/files$/,
             ({ ids: wanted, name, addTags = [], removeTags = [] }) => {
@@ -214,7 +248,8 @@ export function getVitral() {
         ['POST', /^\/api\/connections$/, ({ sdp }) => ({ body: { sdp: `answer to ${sdp}` } })],
     ];
 
-    const answer = async (request: Request) => {
+    const answer = async (input: Request | string, init?: RequestInit) => {
+        const request = new Request(input, init);
         const { pathname, searchParams } = new URL(request.url);
         const text = await request.text();
         const body = text && JSON.parse(text);

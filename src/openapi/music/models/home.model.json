@@ -1,0 +1,30 @@
+{
+    "type": "object",
+    "properties": {
+        "views": {
+            "type": "array",
+            "items": {
+                "$ref": "./view.model.json"
+            }
+        },
+        "recent": {
+            "type": "array",
+            "items": {
+                "$ref": "./album.model.json"
+            },
+            "description": "The last ones this person has listened to"
+        },
+        "latest": {
+            "type": "array",
+            "items": {
+                "$ref": "./album.model.json"
+            },
+            "description": "The last ones to be published"
+        }
+    },
+    "required": [
+        "views",
+        "recent",
+        "latest"
+    ]
+}

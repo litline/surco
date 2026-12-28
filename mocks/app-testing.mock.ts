@@ -1,5 +1,5 @@
 import { EnvironmentProviders, importProvidersFrom, LOCALE_ID, Provider } from '@angular/core';
-import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { provideRouter, Routes, withComponentInputBinding } from '@angular/router';
 
 import { TranslocoTestingModule } from '@jsverse/transloco';
 
@@ -12,9 +12,9 @@ import es from '../src/ssr/app/i18n/es.json';
 import { getApi } from './api.mock';
 
 /** What app.config.ts provides, with a fake client of the API */
-export function provideAppTesting(api = getApi()): (EnvironmentProviders | Provider)[] {
+export function provideAppTesting(api = getApi(), routes: Routes = []): (EnvironmentProviders | Provider)[] {
     return [
-        provideRouter([], withComponentInputBinding()),
+        provideRouter(routes, withComponentInputBinding()),
         { provide: CommonTokens.API, useValue: api },
         importProvidersFrom(
             TranslocoTestingModule.forRoot({

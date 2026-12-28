@@ -1,0 +1,44 @@
+<main class="surco-main home">
+    <h1 class="surco-hidden">{{ 'home.title' | transloco }}</h1>
+    @if (home(); as home) {
+        @if (home.views.length) {
+            <ll-shelf [label]="'home.views' | transloco">
+                @for (view of home.views; track view.id) {
+                    <a
+                        ll-cover-tile
+                        [name]="view.name"
+                        [line]="view.text || ((view.tracks === 1 ? 'albums.song' : 'albums.songs') | transloco: { count: view.tracks })"
+                        [src]="coverUrl(view.coverId)"
+                        [routerLink]="['/views', view.id]"
+                    ></a>
+                }
+            </ll-shelf>
+        }
+        @if (home.recent.length) {
+            <app-album-shelf [label]="'home.recent' | transloco" [albums]="home.recent" />
+        }
+        @if (home.latest.length) {
+            <app-album-shelf
+                [label]="'home.latest' | transloco"
+                [albums]="home.latest"
+                [more]="{ link: '/albums', text: 'home.all' | transloco }"
+            />
+        }
+        @if (empty()) {
+            <div class="surco-empty">
+                <ll-glyph name="album" size="32" />
+                <h2 class="ll-title-md">{{ 'albums.none' | transloco }}</h2>
+                @if (session.curates()) {
+                    <p class="ll-body-md surco-muted">{{ 'albums.noneCurator' | transloco }}</p>
+                    <a ll-button="filled" routerLink="/catalog/upload">
+                        <ll-icon>upload</ll-icon> {{ 'uploads.title' | transloco }}
+                    </a>
+                } @else {
+                    <p class="ll-body-md surco-muted">{{ 'albums.noneText' | transloco }}</p>
+                }
+            </div>
+        }
+    } @else {
+        <app-nothing [problem]="problem()" />
+    }
+</main>

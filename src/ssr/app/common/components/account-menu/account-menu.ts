@@ -1,4 +1,5 @@
-import { Component, ElementRef, inject, viewChild } from '@angular/core';
+import { Component, ElementRef, inject, output, viewChild } from '@angular/core';
+import { RouterLink } from '@angular/router';
 
 import { TranslocoPipe } from '@jsverse/transloco';
 
@@ -12,7 +13,7 @@ import { SessionStore } from '../../stores/session.store';
 /** Who has entered, and the way out */
 @Component({
     selector: 'app-account-menu',
-    imports: [...LL_MENU, LlDivider, LlIcon, LlIconButton, TranslocoPipe],
+    imports: [...LL_MENU, LlDivider, LlIcon, LlIconButton, RouterLink, TranslocoPipe],
     template: `
         @if (session.me(); as me) {
             <button
@@ -31,6 +32,11 @@ import { SessionStore } from '../../stores/session.store';
                     @if (me.authUrl) {
                         <a ll-menu-item [href]="me.authUrl"><ll-icon>person</ll-icon> {{ 'account.profile' | transloco }}</a>
                     }
+                    @if (session.administrates()) {
+                        <a ll-menu-item routerLink="/admin">
+                            <ll-icon>group</ll-icon> {{ 'admin.title' | transloco }}
+                        </a>
+                    }
                     <ll-divider />
                     <button ll-menu-item type="button" (triggered)="leave()">
                         <ll-icon>logout</ll-icon> {{ 'account.logout' | transloco }}
@@ -41,11 +47,15 @@ import { SessionStore } from '../../stores/session.store';
     `,
 })
 export class AccountMenu {
+    /** What this device keeps of who leaves has to go too */
+    public readonly leaving = output<void>();
+
     protected readonly session = inject(SessionStore);
 
     private readonly form = viewChild<ElementRef<HTMLFormElement>>('logout');
 
     protected leave() {
+        this.leaving.emit();
         this.form()?.nativeElement.submit();
     }
 }

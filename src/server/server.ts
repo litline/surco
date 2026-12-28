@@ -29,7 +29,7 @@ import { captureConsole } from './crosscutting/common/functions/capture-console.
 import { databaseModule } from './crosscutting/database';
 import { healthCheckModule, HealthCheckTokens, IHealthCheckController } from './crosscutting/health-check';
 import { musicModule, MusicTokens } from './music';
-import { peopleModule } from './people';
+import { peopleModule, PeopleTokens } from './people';
 import { startBackground } from './start-background.function';
 import { uploadsModule, UploadsTokens } from './uploads';
 import { vitralModule } from './vitral';
@@ -78,9 +78,12 @@ const api: IHTTPController = {
         AuthTokens.IMeController,
         MusicTokens.IAlbumsController,
         MusicTokens.ICoversController,
+        MusicTokens.IMusicController,
+        CatalogTokens.IViewsController,
         CatalogTokens.ICatalogController,
         UploadsTokens.IUploadsController,
         UploadsTokens.IConnectionsController,
+        PeopleTokens.IAccessController,
     ].map((token) => appContainer.get<IHTTPController>(token)),
 };
 
@@ -99,6 +102,9 @@ server.app.use(
         maxAge: '1y',
         index: false,
         redirect: false,
+        // The only ones that change without changing their name
+        setHeaders: (response, path) =>
+            /(sw\.js|\.webmanifest)$/.test(path) && response.setHeader('Cache-Control', 'no-cache'),
     }),
 );
 

@@ -1,0 +1,56 @@
+<main class="surco-main">
+    <a class="back ll-body-sm" routerLink="/catalog">{{ 'catalog.title' | transloco }}</a>
+    <header class="surco-header">
+        <div>
+            <h1 class="ll-headline-lg">{{ 'views.title' | transloco }}</h1>
+            <p class="ll-body-md surco-muted">{{ 'views.about' | transloco }}</p>
+        </div>
+        <a ll-button="filled" routerLink="/explore"><ll-icon>add</ll-icon> {{ 'views.new' | transloco }}</a>
+    </header>
+    @if (views(); as views) {
+        <ol class="rows" llReorder (reordered)="move($event)">
+            @for (view of views; track view.id) {
+                <li class="row" llReorderItem>
+                    <button llReorderHandle [attr.aria-label]="'views.move' | transloco: { name: view.name }"></button>
+                    <app-album-cover size="small" [coverId]="view.coverId" [name]="view.name" />
+                    <span class="row__name">
+                        <a class="ll-body-md" [routerLink]="['/views', view.id]">{{ view.name }}</a>
+                        <span class="ll-body-sm surco-muted">{{ lineOf(view) }}</span>
+                    </span>
+                    <button
+                        ll-icon-button="text"
+                        type="button"
+                        [attr.aria-label]="'views.menu' | transloco: { name: view.name }"
+                        [llMenuTriggerFor]="menu"
+                    >
+                        <ll-icon>more_vert</ll-icon>
+                    </button>
+                    <ng-template #menu>
+                        <ll-menu>
+                            <button ll-menu-item type="button" (triggered)="edit(view)">
+                                <ll-icon>edit</ll-icon> {{ 'views.edit' | transloco }}
+                            </button>
+                            <a ll-menu-item routerLink="/explore" [queryParams]="toAddress(view)">
+                                <ll-glyph name="smart-list" /> {{ 'views.songs' | transloco }}
+                            </a>
+                            <button ll-menu-item type="button" (triggered)="changeCover(view)">
+                                <ll-glyph name="cover" /> {{ (view.coverId ? 'views.changeImage' : 'views.addImage') | transloco }}
+                            </button>
+                            <button ll-menu-item type="button" (triggered)="delete(view)">
+                                <ll-icon>delete</ll-icon> {{ 'views.delete.confirm' | transloco }}
+                            </button>
+                        </ll-menu>
+                    </ng-template>
+                </li>
+            }
+        </ol>
+        @if (!views.length) {
+            <div class="surco-empty">
+                <ll-glyph name="smart-list" size="32" />
+                <p class="ll-body-md surco-muted">{{ 'views.none' | transloco }}</p>
+            </div>
+        }
+    } @else {
+        <ll-alert class="failed" color="error" icon="error">{{ 'broken.text' | transloco }}</ll-alert>
+    }
+</main>

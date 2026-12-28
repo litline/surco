@@ -4,15 +4,19 @@ import { CatalogService } from '../src/server/catalog/services/catalog.service';
 import { CheckService } from '../src/server/catalog/services/check.service';
 import { FileService } from '../src/server/catalog/services/file.service';
 import { SyncService } from '../src/server/catalog/services/sync.service';
+import { ViewService } from '../src/server/catalog/services/view.service';
 import { IDatabase } from '../src/server/crosscutting/database/interfaces';
+import { ArtistService } from '../src/server/music/services/artist.service';
+import { ListenService } from '../src/server/music/services/listen.service';
 import { MusicService } from '../src/server/music/services/music.service';
+import { SongService } from '../src/server/music/services/song.service';
 import { UploadService } from '../src/server/uploads/services/upload.service';
 
 import { ADA } from './database.mock';
 import { getLoggerService } from './logger-service.mock';
 import { getVitral } from './vitral.mock';
 
-const TABLES = 'activity, albums, artists, covers, files, tracks';
+const TABLES = 'activity, albums, artists, covers, files, plays, tracks, views';
 
 /** Everything that Surco does with the music, over a database of the test and a Vitral in memory */
 export async function getSurco(database: IDatabase) {
@@ -23,6 +27,8 @@ export async function getSurco(database: IDatabase) {
     const sync = new SyncService(database, vitral.service, logger);
     const albums = new AlbumService(database, sync);
     const uploads = new UploadService(database, vitral.service, sync);
+    const music = new MusicService(database, vitral.service);
+    const artists = new ArtistService(database, music);
 
     /** A file, by its name. It arrives unless it is said */
     const upload = async (name: string, arrives = true) => {
@@ -67,16 +73,20 @@ export async function getSurco(database: IDatabase) {
 
     return {
         albums,
-        catalog: new CatalogService(database),
+        artists,
+        catalog: new CatalogService(database, vitral.service),
         check: new CheckService(database, vitral.service, sync, logger),
         files: new FileService(database, vitral.service, sync),
         logger,
-        music: new MusicService(database, vitral.service),
+        listen: new ListenService(database, vitral.service),
+        music,
         record,
         song,
+        songs: new SongService(database, vitral.service, music, artists),
         sync,
         upload,
         uploads,
+        views: new ViewService(database, vitral.service),
         vitral,
     };
 }

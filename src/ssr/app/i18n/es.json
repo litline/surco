@@ -41,7 +41,8 @@
     },
     "nav": {
         "title": "Surco",
-        "space": "Tu música ocupa {{used}}"
+        "space": "Tu música ocupa {{used}}",
+        "free": "Quedan {{free}}"
     },
     "types": {
         "album": "Álbum",
@@ -56,8 +57,7 @@
         "none": "Todavía no hay discos",
         "noneText": "Cuando se publique el primero, aparecerá aquí.",
         "noneCurator": "Sube una carpeta con música y publica el primero.",
-        "missing": "Este disco no está.",
-        "back": "Ver los discos"
+        "missing": "Este disco no está."
     },
     "cover": {
         "add": "Poner carátula",
@@ -235,6 +235,172 @@
             "draft": "Sin publicar",
             "hide": "Retirar esta canción",
             "show": "Volver a mostrarla"
+        }
+    },
+    "music": {
+        "missing": "Esto ya no está aquí.",
+        "back": "Ir a Inicio"
+    },
+    "home": {
+        "title": "Inicio",
+        "views": "Para ti",
+        "recent": "Lo último que has escuchado",
+        "latest": "Recién publicado",
+        "all": "Ver todos los discos"
+    },
+    "artists": {
+        "title": "Artistas",
+        "none": "Todavía no hay artistas.",
+        "album": "{{count}} disco",
+        "albums": "{{count}} discos",
+        "songs": "Todas sus canciones",
+        "appearsOn": "Aparece en",
+        "with": "Canciones junto a",
+        "addPhoto": "Poner foto",
+        "changePhoto": "Cambiar foto"
+    },
+    "search": {
+        "title": "Buscar",
+        "label": "Artistas, discos o canciones",
+        "none": "No hay nada con «{{text}}».",
+        "songs": "Canciones"
+    },
+    "explore": {
+        "title": "Explorar",
+        "text": "Elige lo que te apetece y escúchalo del tirón.",
+        "clear": "Quitar todo",
+        "addArtist": "Elegir artista",
+        "andArtist": "Junto a otro artista",
+        "order": "Orden",
+        "others": "Otros {{count}}",
+        "decade": "Años {{year}}",
+        "none": "Ninguna canción cumple todo eso. Quita algo.",
+        "more": "Se ven las {{count}} primeras. Elige algo más para llegar a las demás.",
+        "save": "Guardar en Inicio",
+        "change": "Guardar estas canciones",
+        "kinds": {
+            "artists": "Artistas",
+            "types": "Tipo de disco",
+            "decades": "Década",
+            "genres": "Géneros",
+            "moods": "Estados de ánimo",
+            "tags": "Otras etiquetas",
+            "without": "Que no sea"
+        },
+        "orders": {
+            "published": "Lo último añadido",
+            "released": "Lo más reciente",
+            "title": "Por título",
+            "plays": "Lo más escuchado"
+        }
+    },
+    "song": {
+        "menu": "Opciones de {{title}}",
+        "next": "Escuchar después de esta",
+        "last": "Añadir a la cola",
+        "album": "Ir al disco"
+    },
+    "player": {
+        "title": "Reproductor",
+        "play": "Escuchar",
+        "pause": "Pausar",
+        "playShuffled": "Escuchar en cualquier orden",
+        "previous": "Anterior",
+        "next": "Siguiente",
+        "shuffle": "Orden aleatorio",
+        "seek": "Momento de la canción",
+        "open": "Ver lo que suena y la cola",
+        "album": "Ir al disco",
+        "queue": "Cola",
+        "remove": "Quitar {{title}} de la cola",
+        "nothing": "No suena nada.",
+        "repeats": {
+            "off": "Repetir",
+            "all": "Se repite todo",
+            "one": "Se repite esta canción"
+        },
+        "gone": "«{{title}}» ya no se puede escuchar.",
+        "unknown": "Este navegador no sabe abrir «{{title}}».",
+        "closed": "La sesión ha terminado. Vuelve a entrar.",
+        "problems": {
+            "offline": "No hay conexión. Sigue solo en cuanto vuelva.",
+            "unavailable": "La música no responde. Sigue solo en cuanto vuelva.",
+            "blocked": "Esta red no deja llegar a la música. Prueba con otra."
+        }
+    },
+    "views": {
+        "title": "Vistas de Inicio",
+        "about": "Se llenan solas con lo que cumple lo que has elegido. Las vacías no se ven.",
+        "new": "Nueva vista",
+        "edit": "Cambiar nombre y orden",
+        "songs": "Elegir otras canciones",
+        "addImage": "Poner imagen",
+        "changeImage": "Cambiar imagen",
+        "name": "Nombre",
+        "text": "Texto",
+        "menu": "Opciones de {{name}}",
+        "move": "Mover {{name}}",
+        "none": "Elige canciones en Explorar y guárdalas en Inicio.",
+        "exists": "Ya hay una vista con ese nombre.",
+        "delete": {
+            "title": "¿Borrar «{{name}}»?",
+            "text": "Deja de verse en Inicio. Las canciones no se tocan.",
+            "confirm": "Borrar"
+        }
+    },
+    "admin": {
+        "title": "Administración",
+        "nothing": "No tienes nada que administrar.",
+        "people": {
+            "tab": "Personas",
+            "never": "Aún no ha entrado",
+            "none": "Sin perfil: no puede entrar",
+            "add": "Dar acceso a alguien",
+            "search": "Correo o nombre"
+        },
+        "person": {
+            "seen": "Entró por última vez el {{date}}.",
+            "never": "Aún no ha entrado en Surco.",
+            "uncovered": "Da permisos que tú no tienes.",
+            "can": "Con esto puede",
+            "out": "No puede entrar en Surco."
+        },
+        "profiles": {
+            "tab": "Perfiles",
+            "text": "Cada persona puede lo que le den todos sus perfiles juntos.",
+            "new": "Nuevo perfil",
+            "edit": "Cambiar el perfil {{name}}",
+            "name": "Nombre",
+            "person": "{{count}} persona",
+            "people": "{{count}} personas",
+            "affects": "Cambia lo que puede hacer quien lo tiene, en menos de un minuto. Lo tienen ahora: {{count}}.",
+            "gives": "Deja escuchar, y además",
+            "names": {
+                "listener": "Oyente",
+                "curator": "Curador",
+                "admin": "Administración"
+            },
+            "delete": {
+                "title": "¿Borrar el perfil {{name}}?",
+                "text": "Quien solo tenga este dejará de entrar en Surco. Lo tienen ahora: {{count}}.",
+                "confirm": "Borrar"
+            }
+        },
+        "space": {
+            "tab": "Espacio",
+            "text": "El límite se cambia en Vitral, en la ficha de la cuenta de Surco."
+        },
+        "errors": {
+            "bia": "Bia no responde. Los perfiles se pueden ver, pero no cambiar.",
+            "session": "Tu sesión de Bia ha terminado. Cierra sesión y vuelve a entrar para cambiar los perfiles.",
+            "covered": "No se ha cambiado: hay permisos que tú no tienes, y no se pueden dar ni quitar.",
+            "last": "No puedes quitarte a ti la administración. Tiene que hacerlo otra persona que administre."
+        },
+        "can": {
+            "use": "Escuchar",
+            "catalog:manage": "Subir y publicar música",
+            "members": "Decidir quién entra",
+            "configure": "Administrarlo todo"
         }
     },
     "ll": {

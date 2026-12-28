@@ -1,0 +1,18 @@
+{
+    "type": "object",
+    "properties": {
+        "ids": {
+            "type": "array",
+            "items": {
+                "type": "string",
+                "format": "uuid"
+            },
+            "description": "All of them, in the order they will have",
+            "maxItems": 200
+        }
+    },
+    "required": [
+        "ids"
+    ],
+    "additionalProperties": false
+}

@@ -1,0 +1,92 @@
+/* The dark glass takes the whole screen while it plays */
+.now {
+    color-scheme: dark;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 420px);
+    align-items: start;
+    gap: 56px;
+    box-sizing: border-box;
+    min-height: 100%;
+    padding: 40px 44px;
+    background: var(--ll-glass);
+    color: var(--ll-glass-ink);
+
+    h1,
+    h2,
+    p {
+        margin: 0;
+    }
+}
+
+.soft {
+    color: var(--ll-glass-soft);
+
+    a {
+        color: inherit;
+        text-decoration: none;
+
+        &:hover {
+            text-decoration: underline;
+            text-underline-offset: 4px;
+        }
+    }
+}
+
+.record {
+    position: sticky;
+    top: 40px;
+    display: grid;
+    justify-items: center;
+    gap: 28px;
+    text-align: center;
+    overflow-wrap: anywhere;
+
+    ll-groove {
+        max-width: min(460px, 56vh);
+    }
+}
+
+.controls {
+    display: none;
+}
+
+.queue h2 {
+    margin-bottom: 12px;
+}
+
+.silence {
+    display: grid;
+    grid-column: 1 / -1;
+    align-self: center;
+    justify-items: center;
+    gap: 14px;
+}
+
+@media (max-width: 859px) {
+    .now {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 36px;
+        padding: 28px 20px;
+    }
+
+    .record {
+        position: static;
+        gap: 20px;
+
+        ll-groove {
+            max-width: min(320px, 44vh);
+        }
+    }
+
+    .controls {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+
+        ll-seek {
+            flex: 1 0 100%;
+        }
+    }
+}

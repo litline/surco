@@ -1,0 +1,95 @@
+<main class="now">
+    @if (player.song(); as song) {
+        <div class="record">
+            <ll-groove
+                [value]="player.time()"
+                [max]="player.duration()"
+                [buffer]="player.buffer()"
+                [playing]="player.playing() && !player.waiting()"
+            >
+                <ll-cover shape="round" [src]="coverUrl(song.album.coverId)" [name]="song.album.title" />
+            </ll-groove>
+            <div>
+                <h1 class="ll-headline-lg">{{ song.title }}</h1>
+                <p class="ll-body-md soft">
+                    @for (artist of song.artists; track artist.id) {
+                        <a [routerLink]="['/artists', artist.id]">{{ artist.name }}</a
+                        >{{ $last ? '' : ',' }}
+                    }
+                    · <a [routerLink]="['/albums', song.album.id]">{{ song.album.title }}</a>
+                </p>
+            </div>
+            <!-- The bar of a phone has no room for these -->
+            <div class="controls">
+                <ll-seek
+                    [value]="player.time()"
+                    [max]="player.duration()"
+                    [buffer]="player.buffer()"
+                    [aria-label]="'player.seek' | transloco"
+                    (seek)="player.seek($event)"
+                />
+                <app-mode-button mode="shuffle" />
+                <button
+                    ll-icon-button="text"
+                    type="button"
+                    [attr.aria-label]="'player.previous' | transloco"
+                    (click)="player.previous()"
+                >
+                    <ll-icon fill>skip_previous</ll-icon>
+                </button>
+                <button
+                    ll-play-button
+                    type="button"
+                    [playing]="player.playing()"
+                    [waiting]="player.waiting()"
+                    (click)="player.toggle()"
+                ></button>
+                <button
+                    ll-icon-button="text"
+                    type="button"
+                    [attr.aria-label]="'player.next' | transloco"
+                    (click)="player.next()"
+                >
+                    <ll-icon fill>skip_next</ll-icon>
+                </button>
+                <app-mode-button mode="repeat" />
+            </div>
+        </div>
+        <section class="queue">
+            <h2 class="ll-title-md">{{ 'player.queue' | transloco }}</h2>
+            <ol ll-track-list llReorder (reordered)="player.move($event.from, $event.to)">
+                @for (next of player.queue(); track next.key) {
+                    <li
+                        ll-track
+                        llReorderItem
+                        [name]="next.song.title"
+                        [duration]="next.song.duration ?? null"
+                        [state]="stateOf(next)"
+                        (toggled)="player.jump(next.key)"
+                    >
+                        <button llReorderHandle llTrackStart></button>
+                        <span llTrackLine>{{ artistsOf(next) }}</span>
+                        @if (!stateOf(next)) {
+                            <button
+                                llTrackAction
+                                ll-icon-button="text"
+                                size="sm"
+                                type="button"
+                                [attr.aria-label]="'player.remove' | transloco: { title: next.song.title }"
+                                (click)="player.remove(next.key)"
+                            >
+                                <ll-icon>close</ll-icon>
+                            </button>
+                        }
+                    </li>
+                }
+            </ol>
+        </section>
+    } @else {
+        <div class="silence">
+            <ll-glyph name="needle" size="32" />
+            <p class="ll-body-md soft">{{ 'player.nothing' | transloco }}</p>
+            <a ll-button routerLink="/">{{ 'music.back' | transloco }}</a>
+        </div>
+    }
+</main>

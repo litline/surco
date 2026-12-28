@@ -1,0 +1,50 @@
+{
+    "type": "object",
+    "description": "What there is to choose from, in what is published",
+    "properties": {
+        "artists": {
+            "type": "array",
+            "items": {
+                "$ref": "./artist.model.json"
+            }
+        },
+        "types": {
+            "type": "array",
+            "items": {
+                "$ref": "./album-type.model.json"
+            }
+        },
+        "genres": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        },
+        "decades": {
+            "type": "array",
+            "items": {
+                "type": "integer"
+            }
+        },
+        "moods": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        },
+        "tags": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        }
+    },
+    "required": [
+        "artists",
+        "types",
+        "genres",
+        "decades",
+        "moods",
+        "tags"
+    ]
+}

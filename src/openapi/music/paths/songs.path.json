@@ -1,0 +1,130 @@
+{
+    "get": {
+        "tags": [
+            "Music"
+        ],
+        "operationId": "getSongs",
+        "summary": "Published songs that meet a filter, 500 at most",
+        "parameters": [
+            {
+                "name": "artists",
+                "in": "query",
+                "schema": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "format": "uuid"
+                    }
+                },
+                "description": "All of them play in the song, or the record is theirs"
+            },
+            {
+                "name": "types",
+                "in": "query",
+                "schema": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "../models/album-type.model.json"
+                    }
+                }
+            },
+            {
+                "name": "genres",
+                "in": "query",
+                "schema": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 50
+                    }
+                }
+            },
+            {
+                "name": "decades",
+                "in": "query",
+                "schema": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer",
+                        "minimum": 1000,
+                        "maximum": 2990,
+                        "multipleOf": 10
+                    }
+                },
+                "description": "`1990`: recorded from 1990 to 1999"
+            },
+            {
+                "name": "moods",
+                "in": "query",
+                "schema": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 50
+                    }
+                }
+            },
+            {
+                "name": "tags",
+                "in": "query",
+                "schema": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 50
+                    }
+                }
+            },
+            {
+                "name": "without",
+                "in": "query",
+                "schema": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 50
+                    }
+                },
+                "description": "Tags that it can not have"
+            },
+            {
+                "name": "order",
+                "in": "query",
+                "schema": {
+                    "$ref": "../models/song-order.model.json"
+                }
+            }
+        ],
+        "responses": {
+            "200": {
+                "description": "Done",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "../models/songs.model.json"
+                        }
+                    }
+                }
+            },
+            "400": {
+                "$ref": "../../common/responses/bad-request.response.json"
+            },
+            "401": {
+                "$ref": "../../common/responses/unauthorized.response.json"
+            },
+            "403": {
+                "$ref": "../../common/responses/forbidden.response.json"
+            },
+            "503": {
+                "$ref": "../../common/responses/unavailable.response.json"
+            },
+            "500": {
+                "$ref": "../../common/responses/internal-server-error.response.json"
+            }
+        }
+    }
+}

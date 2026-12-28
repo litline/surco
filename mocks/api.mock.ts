@@ -1,6 +1,6 @@
 import { Mock } from 'vitest';
 
-import { CatalogAlbumDetail, Me, SurcoApiClient } from '@package';
+import { CatalogAlbumDetail, Me, Song, SurcoApiClient } from '@package';
 
 type Mocked<T> = { [key in keyof T]: T[key] extends (...args: infer A) => infer R ? Mock<(...args: A) => R> : Mocked<T[key]> };
 
@@ -11,6 +11,12 @@ export function getApi() {
     return {
         healthCheck: no(),
         me: no(),
+        home: no(),
+        search: no(),
+        access: no(),
+        artists: { list: no(), get: no() },
+        songs: { list: no(), filters: no(), view: no(), download: no(), play: no() },
+        views: { list: no(), create: no(), update: no(), setCover: no(), order: no(), delete: no() },
         albums: { list: no(), get: no() },
         catalog: {
             get: no(),
@@ -24,6 +30,7 @@ export function getApi() {
             withdrawTrack: no(),
             deleteFile: no(),
             restoreFile: no(),
+            setPhoto: no(),
         },
         uploads: { known: vi.fn().mockResolvedValue([]), create: no(), complete: no(), cancel: no() },
         connections: { settings: no(), connect: no() },
@@ -62,3 +69,15 @@ export const PATIO: CatalogAlbumDetail = {
         },
     ],
 };
+
+/** One that can be listened to */
+export const getSong = (id: string, changes: Partial<Song> = {}): Song => ({
+    id,
+    title: `Song ${id}`,
+    artists: [{ id: 'triana', name: 'Triana' }],
+    album: { id: 'patio', title: 'El patio', coverId: 'cover' },
+    disc: 1,
+    duration: 100,
+    genres: ['Rock'],
+    ...changes,
+});

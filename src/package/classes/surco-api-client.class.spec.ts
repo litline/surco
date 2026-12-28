@@ -68,6 +68,30 @@ describe('SurcoApiClient', () => {
             [() => uploads.known([]), 'POST /api/uploads/known', { files: [] }],
             [() => uploads.complete('one'), 'POST /api/uploads/one/complete'],
             [() => uploads.cancel('one'), 'DELETE /api/uploads/one'],
+            [() => client.home(), 'GET /api/home'],
+            [() => client.search('el patio'), 'GET /api/search'],
+            [() => client.access(), 'GET /api/access'],
+            [() => client.artists.list(), 'GET /api/artists'],
+            [() => client.artists.get('triana'), 'GET /api/artists/triana'],
+            [() => client.songs.filters(), 'GET /api/filters'],
+            [() => client.songs.view('pop'), 'GET /api/views/pop'],
+            [() => client.songs.download('one'), 'GET /api/tracks/one/download'],
+            [() => client.songs.play('one'), 'POST /api/tracks/one/plays'],
+            [
+                () => catalog.setPhoto('triana', { small: 'c21hbGw=', large: 'bGFyZ2U=' }),
+                'PUT /api/catalog/artists/triana/photo',
+                { small: 'c21hbGw=', large: 'bGFyZ2U=' },
+            ],
+            [() => client.views.list(), 'GET /api/catalog/views'],
+            [() => client.views.create({ name: 'Pop', filter: {} }), 'POST /api/catalog/views', { name: 'Pop', filter: {} }],
+            [() => client.views.update('pop', { name: 'Rock' }), 'PATCH /api/catalog/views/pop', { name: 'Rock' }],
+            [
+                () => client.views.setCover('pop', { small: 'c21hbGw=', large: 'bGFyZ2U=' }),
+                'PUT /api/catalog/views/pop/cover',
+                { small: 'c21hbGw=', large: 'bGFyZ2U=' },
+            ],
+            [() => client.views.order(['pop']), 'PUT /api/catalog/views/order', { ids: ['pop'] }],
+            [() => client.views.delete('pop'), 'DELETE /api/catalog/views/pop'],
             [() => connections.settings(), 'GET /api/connections'],
             [() => connections.connect('offer'), 'POST /api/connections', { sdp: 'offer' }],
         ];
@@ -80,6 +104,13 @@ describe('SurcoApiClient', () => {
             expect(`${request.method} ${new URL(request.url).pathname}`).toBe(expected);
             expect(JSON.parse((await request.text()) || 'null') ?? undefined).toStrictEqual(body);
         }
+    });
+
+    it('should send a filter as the API reads it', async () => {
+        answer(200, {});
+        await new SurcoApiClient(BASE_URL).songs.list({ genres: ['Pop', 'Rock & Roll'], decades: [1960] }, 'plays');
+
+        expect(new URL(lastRequest().url).search).toBe('?genres=Pop&genres=Rock%20%26%20Roll&decades=1960&order=plays');
     });
 
     it('should reject with the status, the code and the reason', async () => {

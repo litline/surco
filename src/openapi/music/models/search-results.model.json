@@ -1,0 +1,28 @@
+{
+    "type": "object",
+    "properties": {
+        "artists": {
+            "type": "array",
+            "items": {
+                "$ref": "./artist-summary.model.json"
+            }
+        },
+        "albums": {
+            "type": "array",
+            "items": {
+                "$ref": "./album.model.json"
+            }
+        },
+        "songs": {
+            "type": "array",
+            "items": {
+                "$ref": "./song.model.json"
+            }
+        }
+    },
+    "required": [
+        "artists",
+        "albums",
+        "songs"
+    ]
+}

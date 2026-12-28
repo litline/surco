@@ -1,0 +1,52 @@
+import { Component, inject, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
+
+import { TranslocoPipe } from '@jsverse/transloco';
+
+import { LlIconButton } from '@litline/design/button';
+import { LlCover } from '@litline/design/cover';
+import { LlGlyph } from '@litline/design/glyph';
+import { LlIcon } from '@litline/design/icon';
+import { LL_MENU } from '@litline/design/menu';
+import { LL_TRACKS } from '@litline/design/tracks';
+
+import { Song } from '@package';
+
+import { coverUrl } from '@common/functions/cover-url.function';
+
+import { PlayerStore } from '../../../player/player.store';
+
+/** Songs that play one after the other, from the one that is pressed */
+@Component({
+    selector: 'app-song-list',
+    imports: [...LL_MENU, ...LL_TRACKS, LlCover, LlGlyph, LlIcon, LlIconButton, RouterLink, TranslocoPipe],
+    templateUrl: './song-list.html',
+})
+export class SongList {
+    public readonly songs = input.required<Song[]>();
+    /** Inside of a record there is no need to say which one, and only the ones with guests say who plays */
+    public readonly albumArtist = input<string>();
+    /** What plays, when it is more than what this list shows: the other discs */
+    public readonly all = input<Song[]>();
+
+    protected readonly player = inject(PlayerStore);
+    protected readonly coverUrl = coverUrl;
+
+    protected artistsOf({ artists }: Song) {
+        return artists.length === 1 && artists[0].id === this.albumArtist() ? [] : artists;
+    }
+
+    protected stateOf({ id }: Song) {
+        return this.player.song()?.id !== id ? null : this.player.playing() ? 'playing' : 'paused';
+    }
+
+    protected toggle(song: Song) {
+        if (this.player.song()?.id === song.id) {
+            this.player.toggle();
+        } else {
+            const songs = this.all() ?? this.songs();
+
+            this.player.play(songs, songs.indexOf(song));
+        }
+    }
+}

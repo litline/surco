@@ -4,7 +4,11 @@ import {
     AlbumUpdate,
     Catalog,
     CatalogAlbumDetail,
+    CatalogView,
     CoverWrite,
+    PhotoWrite,
+    ViewCreate,
+    ViewUpdate,
     Vocabulary,
 } from '../../../package';
 
@@ -24,6 +28,21 @@ export interface IAlbumService {
     setCover(userId: string, id: string, cover: CoverWrite): Promise<void>;
     /** One song, although its record is published */
     withdrawTrack(userId: string, id: string, withdrawn: boolean): Promise<void>;
+}
+
+/** The views of the first screen, and the photos of the artists */
+export interface IViewService {
+    /** Also the ones with no songs, in order */
+    all(): Promise<CatalogView[]>;
+    one(id: string): Promise<CatalogView>;
+    /** Returns its id */
+    create(userId: string, view: ViewCreate): Promise<string>;
+    update(userId: string, id: string, changes: ViewUpdate): Promise<void>;
+    setCover(userId: string, id: string, image: PhotoWrite): Promise<void>;
+    setPhoto(userId: string, artistId: string, image: PhotoWrite): Promise<{ photoId: string }>;
+    sort(ids: string[]): Promise<void>;
+    /** Its songs stay */
+    delete(userId: string, id: string): Promise<void>;
 }
 
 /** A song, or a file that is in no record */

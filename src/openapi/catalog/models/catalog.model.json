@@ -29,6 +29,25 @@
             "type": "integer",
             "format": "int64",
             "description": "Bytes that the music takes in Vitral, with the trash"
+        },
+        "space": {
+            "type": "object",
+            "description": "Of Surco in Vitral. Missing when Vitral does not say it",
+            "properties": {
+                "limit": {
+                    "type": "integer",
+                    "format": "int64"
+                },
+                "free": {
+                    "type": "integer",
+                    "format": "int64",
+                    "description": "What still fits. The disk can end before the limit"
+                }
+            },
+            "required": [
+                "limit",
+                "free"
+            ]
         }
     },
     "required": [

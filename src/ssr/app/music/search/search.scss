@@ -1,0 +1,13 @@
+.search {
+    display: flex;
+    flex-direction: column;
+    gap: 36px;
+}
+
+.field {
+    max-width: 560px;
+}
+
+h2 {
+    margin-bottom: 12px !important;
+}

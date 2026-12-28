@@ -1,0 +1,22 @@
+{
+    "allOf": [
+        {
+            "$ref": "../../music/models/view.model.json"
+        },
+        {
+            "type": "object",
+            "properties": {
+                "filter": {
+                    "$ref": "../../music/models/song-filter.model.json"
+                },
+                "order": {
+                    "$ref": "../../music/models/song-order.model.json"
+                }
+            },
+            "required": [
+                "filter",
+                "order"
+            ]
+        }
+    ]
+}

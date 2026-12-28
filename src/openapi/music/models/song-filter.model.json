@@ -1,0 +1,71 @@
+{
+    "type": "object",
+    "description": "Which songs. Of each kind, with one is enough, except the artists. Every kind has to be met",
+    "properties": {
+        "artists": {
+            "type": "array",
+            "items": {
+                "type": "string",
+                "format": "uuid"
+            },
+            "description": "All of them play in the song, or the record is theirs",
+            "maxItems": 10
+        },
+        "types": {
+            "type": "array",
+            "items": {
+                "$ref": "./album-type.model.json"
+            },
+            "maxItems": 4
+        },
+        "genres": {
+            "type": "array",
+            "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 50
+            },
+            "maxItems": 20
+        },
+        "decades": {
+            "type": "array",
+            "items": {
+                "type": "integer",
+                "minimum": 1000,
+                "maximum": 2990,
+                "multipleOf": 10
+            },
+            "description": "`1990`: recorded from 1990 to 1999",
+            "maxItems": 20
+        },
+        "moods": {
+            "type": "array",
+            "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 50
+            },
+            "maxItems": 20
+        },
+        "tags": {
+            "type": "array",
+            "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 50
+            },
+            "maxItems": 20
+        },
+        "without": {
+            "type": "array",
+            "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 50
+            },
+            "description": "Tags that it can not have",
+            "maxItems": 20
+        }
+    },
+    "additionalProperties": false
+}

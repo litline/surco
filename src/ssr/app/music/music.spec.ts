@@ -1,72 +1,389 @@
 import { Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { ActivatedRouteSnapshot, Router, RouterStateSnapshot } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 
-import { ADA_ME, getApi, PATIO } from '@mocks/api.mock';
+import { ADA_ME, getApi, getSong, PATIO } from '@mocks/api.mock';
 import { provideAppTesting } from '@mocks/app-testing.mock';
+import { getPlayer } from '@mocks/audio.mock';
 import { getScreen } from '@mocks/screen.mock';
+
+import { Album, ArtistDetail, Filters, Me } from '@package';
 
 import { SessionStore } from '@common/stores/session.store';
 
+import { PlayerStore } from '../player/player.store';
+
 import { AlbumPage } from './album/album';
 import { Albums } from './albums/albums';
+import { ArtistPage } from './artist/artist';
+import { Artists } from './artists/artists';
+import { Explore } from './explore/explore';
+import { Home } from './home/home';
+import { albumsResolver, exploreResolver, searchResolver } from './music.resolvers';
 import { MusicStore } from './music.store';
+import { Search } from './search/search';
+import { ViewPage } from './view/view';
+
+const LISTENER: Me = { ...ADA_ME, permissions: ['use'] };
+const down = Object.assign(new Error('down'), { status: 503 });
+const gone = Object.assign(new Error('no'), { status: 404 });
 
 describe('music', () => {
     const api = getApi();
-    const record = { ...PATIO, publishedAt: '2026-12-01T10:00:00.000Z' };
+    const record: Album = { ...PATIO, publishedAt: '2026-12-01T10:00:00.000Z', coverId: 'cover' };
+    let player: ReturnType<typeof getPlayer>;
+    let music: MusicStore;
+
     const render = async (component: Type<unknown>) => {
         const screen = getScreen(TestBed.createComponent(component));
         await screen.settle();
 
         return screen;
     };
-
-    beforeEach(() => TestBed.configureTestingModule({ providers: provideAppTesting(api) }));
-
-    it('should show the records', async () => {
-        api.albums.list.mockResolvedValue([{ ...record, coverId: 'cover' }]);
-        await TestBed.inject(MusicStore).loadAlbums();
-        const screen = await render(Albums);
-
-        expect(screen.all<HTMLAnchorElement>('a[ll-cover-tile]')[0].href).toContain('/albums/patio');
-        expect(screen.all<HTMLImageElement>('img')[0].src).toContain('/api/covers/cover/large');
-        expect(screen.text()).toContain('Triana');
-    });
-
-    it('should say why there is none', async () => {
-        api.albums.list.mockResolvedValue([]);
-        await TestBed.inject(MusicStore).loadAlbums();
-        expect((await render(Albums)).text()).toContain('aparecerá aquí');
-
-        api.me.mockResolvedValue(ADA_ME);
+    const enter = async (me = ADA_ME) => {
+        api.me.mockResolvedValue(me);
         await TestBed.inject(SessionStore).refresh();
-        expect((await render(Albums)).text()).toContain('publica el primero');
+    };
 
-        api.albums.list.mockRejectedValue(new Error('down'));
-        await TestBed.inject(MusicStore).loadAlbums();
-        expect((await render(Albums)).all('ll-alert')).toHaveLength(1);
-    });
-
-    it('should show a record, with its discs and who plays each song', async () => {
-        const [one, two] = PATIO.songs;
-        api.albums.get.mockResolvedValue({
-            ...{ ...record, credits: 'Gonzalo', license: 'CC' },
-            songs: [one, { ...two, disc: 2, artists: [...two.artists, { id: 'smash', name: 'Smash' }] }],
+    beforeEach(() => {
+        player = getPlayer();
+        TestBed.configureTestingModule({
+            providers: [
+                provideAppTesting(api, [
+                    {
+                        path: 'explore',
+                        component: Explore,
+                        resolve: { songs: exploreResolver },
+                        runGuardsAndResolvers: 'always',
+                    },
+                    {
+                        path: 'search',
+                        component: Search,
+                        resolve: { found: searchResolver },
+                        runGuardsAndResolvers: 'always',
+                    },
+                    { path: '**', children: [] },
+                ]),
+                { provide: PlayerStore, useValue: player },
+            ],
         });
-        await TestBed.inject(MusicStore).loadAlbum('patio');
-        const screen = await render(AlbumPage);
+        music = TestBed.inject(MusicStore);
+    });
+    afterEach(() => document.body.replaceChildren());
 
-        expect(screen.text()).toContain('1975 · 2 canciones · 13:51');
-        expect(screen.text()).toContain('Disco 2');
-        expect(screen.text()).toContain('Triana, Smash');
-        expect(screen.text()).toContain('Gonzalo');
-        expect(screen.text()).not.toContain('Editar');
+    describe('home', () => {
+        it('should show what was chosen, what was heard and what is new', async () => {
+            api.home.mockResolvedValue({
+                views: [{ id: 'pop', name: 'Pop', tracks: 1 }],
+                recent: [record],
+                latest: [record, { ...record, id: 'two', title: 'Hijos del agobio' }],
+            });
+            await music.home.load();
+            const screen = await render(Home);
+
+            expect(screen.all('ll-shelf h2').map((one) => one.textContent)).toStrictEqual([
+                'Para ti',
+                'Lo último que has escuchado',
+                'Recién publicado',
+            ]);
+            expect(screen.text()).toContain('1 canción');
+            const [view, album] = screen.all<HTMLAnchorElement>('a[ll-cover-tile]');
+            expect(view.pathname).toBe('/views/pop');
+            expect(album.pathname).toBe('/albums/patio');
+            expect(screen.all<HTMLImageElement>('img')[0].src).toContain('/api/covers/cover/large');
+        });
+
+        it('should say why there is nothing', async () => {
+            api.home.mockResolvedValue({ views: [], recent: [], latest: [] });
+            await music.home.load();
+            const screen = await render(Home);
+            expect(screen.text()).toContain('aparecerá aquí');
+            await enter();
+            await screen.settle();
+            expect(screen.text()).toContain('publica el primero');
+
+            api.home.mockRejectedValue(down);
+            await music.home.load();
+            await screen.settle();
+            expect(screen.text()).toContain('Algo ha fallado');
+        });
     });
 
-    it('should say that a record is not there', async () => {
-        api.albums.get.mockRejectedValue(Object.assign(new Error('no'), { status: 404 }));
-        await TestBed.inject(MusicStore).loadAlbum('patio');
+    it('should show every record', async () => {
+        api.albums.list.mockResolvedValue([record]);
+        await enter(LISTENER);
+        await TestBed.runInInjectionContext(() =>
+            albumsResolver({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot),
+        );
+        const screen = await render(Albums);
+        expect(screen.text()).toContain('Triana');
 
-        expect((await render(AlbumPage)).text()).toContain('Este disco no está');
+        api.albums.list.mockResolvedValue([]);
+        await music.albums.load();
+        await screen.settle();
+        expect(screen.text()).toContain('Todavía no hay discos');
+    });
+
+    it('should ask for nothing until somebody enters', async () => {
+        await TestBed.runInInjectionContext(() =>
+            albumsResolver({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot),
+        );
+        expect(api.albums.list).not.toHaveBeenCalled();
+    });
+
+    describe('a record', () => {
+        const load = async () => {
+            const [one, two] = PATIO.songs;
+            api.albums.get.mockResolvedValue({
+                ...{ ...record, credits: 'Gonzalo', license: 'CC' },
+                songs: [one, { ...two, disc: 2, artists: [...two.artists, { id: 'smash', name: 'Smash' }] }],
+            });
+            await music.album.load('patio');
+
+            return render(AlbumPage);
+        };
+
+        it('should show its discs, and who plays each song', async () => {
+            const screen = await load();
+
+            expect(screen.text()).toContain('1975 · 2 canciones · 13:51');
+            expect(screen.text()).toContain('Disco 2');
+            expect(screen.all('li[ll-track]').map((one) => one.querySelector('[llTrackLine]')!.textContent!.trim())).toStrictEqual([
+                '',
+                'Triana, Smash',
+            ]);
+            expect(screen.text()).toContain('Gonzalo');
+            expect(screen.text()).not.toContain('Editar');
+        });
+
+        it('should play all of it, also from one of its songs', async () => {
+            const screen = await load();
+            const [play] = screen.all('app-play-buttons button');
+            play.click();
+            await screen.settle();
+            const [songs] = player.play.mock.calls[0];
+            expect(songs).toMatchObject([
+                { id: 'one', album: { id: 'patio', title: 'El patio', coverId: 'cover' } },
+                { id: 'two' },
+            ]);
+            expect(play.textContent).toContain('Pausar');
+            play.click();
+            expect(player.playing()).toBe(false);
+
+            screen.all('li[ll-track]')[1].querySelector<HTMLButtonElement>('button')!.click();
+            await screen.settle();
+            expect(player.play).toHaveBeenLastCalledWith(songs, 1);
+            screen.all('li[ll-track]')[1].querySelector<HTMLButtonElement>('button')!.click();
+            expect(player.toggle).toHaveBeenCalledTimes(2);
+            await screen.press('Escuchar en cualquier orden');
+            expect(player.playShuffled).toHaveBeenCalledWith(songs);
+        });
+
+        it('should put a song in the queue', async () => {
+            const screen = await load();
+            await screen.press('Opciones de Luminosa mañana');
+            screen.all('ll-menu button')[1].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+            await screen.settle();
+            expect(player.add).toHaveBeenCalledWith([expect.objectContaining({ id: 'two' })], 'last');
+        });
+
+        it('should say that it is not there', async () => {
+            api.albums.get.mockRejectedValue(gone);
+            await music.album.load('patio');
+            expect((await render(AlbumPage)).text()).toContain('Esto ya no está aquí');
+        });
+    });
+
+    describe('artists', () => {
+        const triana: ArtistDetail = {
+            ...{ id: 'triana', name: 'Triana', albums: 1, tracks: 3 },
+            records: [record],
+            appearsOn: [{ ...record, id: 'other', title: 'Varios' }],
+            with: [{ id: 'smash', name: 'Smash' }],
+        };
+
+        it('should show everybody', async () => {
+            api.artists.list.mockResolvedValue([triana]);
+            await music.artists.load();
+            const screen = await render(Artists);
+            expect(screen.text()).toContain('3 canciones');
+            expect(screen.all<HTMLAnchorElement>('a[ll-cover-tile]')[0].pathname).toBe('/artists/triana');
+            api.artists.list.mockResolvedValue([]);
+            await music.artists.load();
+            await screen.settle();
+            expect(screen.text()).toContain('Todavía no hay artistas');
+        });
+
+        it('should show one, with whom it plays, and play everything', async () => {
+            api.artists.get.mockResolvedValue(triana);
+            await music.artist.load('triana');
+            const screen = await render(ArtistPage);
+
+            expect(screen.text()).toContain('1 disco · 3 canciones');
+            expect(screen.text()).toContain('Aparece en');
+            const crossing = screen.all<HTMLAnchorElement>('a').find((one) => one.textContent!.includes('Smash'))!;
+            expect(crossing.search).toBe('?artists=triana&artists=smash');
+            expect(screen.text()).not.toContain('Poner foto');
+
+            const songs = [getSong('one')];
+            api.songs.list.mockResolvedValue({ songs, more: false });
+            await screen.press('Escuchar');
+            expect(api.songs.list).toHaveBeenCalledWith({ artists: ['triana'] }, 'released');
+            expect(player.play).toHaveBeenCalledWith(songs);
+        });
+
+        it('should let the curators change the photo', async () => {
+            await enter();
+            api.artists.get.mockResolvedValue(triana);
+            api.catalog.setPhoto.mockResolvedValue({} as never);
+            await music.artist.load('triana');
+            const screen = await render(ArtistPage);
+            vi.stubGlobal('createImageBitmap', async () => ({ width: 1, height: 1, close: () => {} }));
+            vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ drawImage: () => {} } as never);
+            vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((done) => done(new Blob(['x'])));
+            vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementationOnce(function (this: HTMLInputElement) {
+                Object.defineProperty(this, 'files', { value: [new File(['x'], 'a.png')] });
+                this.dispatchEvent(new Event('change'));
+            });
+            await screen.press('Poner foto');
+            await vi.waitFor(() =>
+                expect(api.catalog.setPhoto).toHaveBeenCalledWith('triana', { small: 'eA==', large: 'eA==' }),
+            );
+            vi.unstubAllGlobals();
+        });
+    });
+
+    it('should show a view, and say when there is more', async () => {
+        api.songs.view.mockResolvedValue({
+            ...{ id: 'pop', name: 'Pop', text: 'De siempre', tracks: 900 },
+            songs: [getSong('one')],
+            more: true,
+        });
+        await music.view.load('pop');
+        const screen = await render(ViewPage);
+        expect(screen.text()).toContain('De siempre');
+        expect(screen.text()).toContain('900 canciones');
+        expect(screen.text()).toContain('Se ven las 1 primeras');
+        expect(screen.text()).not.toContain('Editar');
+        await enter();
+        await screen.settle();
+        expect(screen.text()).toContain('Editar');
+    });
+
+    it('should look for what is written, and keep it in the address', async () => {
+        await enter(LISTENER);
+        api.search.mockResolvedValue({
+            artists: [{ id: 'triana', name: 'Triana', albums: 1, tracks: 2 }],
+            albums: [record],
+            songs: [getSong('one')],
+        });
+        const harness = await RouterTestingHarness.create('/search');
+        const screen = getScreen(harness.fixture);
+        await screen.settle();
+        expect(api.search).not.toHaveBeenCalled();
+
+        await screen.write('Artistas, discos o canciones', ' triana ');
+        await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/search?q=triana'));
+        await screen.settle();
+        expect(api.search).toHaveBeenCalledWith('triana');
+        expect(screen.all('h2').map((one) => one.textContent!.trim())).toStrictEqual(['Artistas', 'Discos', 'Canciones']);
+
+        api.search.mockResolvedValue({ artists: [], albums: [], songs: [] });
+        await screen.write('Artistas, discos o canciones', 'xyz');
+        await vi.waitFor(() => expect(screen.text()).toContain('No hay nada con «xyz»'));
+    });
+
+    describe('explore', () => {
+        const filters: Filters = {
+            artists: ['Triana', 'Smash'].map((name) => ({ id: name.toLowerCase(), name })),
+            types: ['album', 'ep'],
+            genres: Array.from({ length: 20 }, (_, index) => `Género ${index}`),
+            decades: [1960, 1970],
+            moods: [],
+            tags: ['directo'],
+        };
+        const open = async (url: string, me = LISTENER) => {
+            await enter(me);
+            api.songs.filters.mockResolvedValue(filters);
+            api.songs.list.mockResolvedValue({ songs: [getSong('one')], more: false });
+            const harness = await RouterTestingHarness.create(url);
+            const screen = getScreen(harness.fixture);
+            await screen.settle();
+
+            return screen;
+        };
+        const url = () => decodeURIComponent(TestBed.inject(Router).url);
+
+        it('should find by what is chosen, which is in the address', async () => {
+            const screen = await open('/explore?artists=triana');
+            expect(api.songs.list).toHaveBeenLastCalledWith({ artists: ['triana'] }, undefined);
+            expect(screen.all('ll-tag').map((one) => one.textContent!.trim())).toStrictEqual(['Trianaclose']);
+            // Without moods there is nothing to choose
+            expect(screen.text()).not.toContain('Estados de ánimo');
+
+            await screen.press('Años 1960');
+            await screen.press('Años 1970');
+            expect(url()).toBe('/explore?artists=triana&decades=1960&decades=1970');
+            expect(api.songs.list).toHaveBeenLastCalledWith({ artists: ['triana'], decades: [1960, 1970] }, undefined);
+            await screen.press('Años 1960');
+            expect(url()).toBe('/explore?artists=triana&decades=1970');
+            expect(screen.button('Años 1970').getAttribute('aria-pressed')).toBe('true');
+            // They are asked for once
+            expect(api.songs.filters).toHaveBeenCalledOnce();
+
+            expect(screen.text()).not.toContain('Género 19');
+            await screen.press('Otros 4');
+            expect(screen.text()).toContain('Género 19');
+
+            const input = screen.all<HTMLInputElement>('input[llInput]')[0];
+            input.focus();
+            input.value = 'sma';
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            await screen.settle();
+            screen.all('ll-option')[0].click();
+            await screen.settle();
+            expect(url()).toContain('artists=triana&artists=smash');
+            expect(screen.text()).not.toContain('Guardar en Inicio');
+            await screen.press('Quitar todo');
+            expect(url()).toBe('/explore');
+        });
+
+        it('should let a curator keep it in the first screen', async () => {
+            const screen = await open('/explore?genres=Género 1&order=title', ADA_ME);
+            api.views.create.mockRejectedValueOnce(Object.assign(new Error(), { status: 409, code: 'VIEW_EXISTS' }));
+            await screen.press('Guardar en Inicio');
+            await screen.write('Nombre', 'Pop');
+            await screen.press('Guardar');
+            expect(screen.text()).toContain('Ya hay una vista con ese nombre');
+            expect(api.views.create).toHaveBeenCalledWith({
+                ...{ name: 'Pop', text: '', order: 'title' },
+                filter: { genres: ['Género 1'] },
+            });
+            api.views.create.mockResolvedValue({} as never);
+            api.views.list.mockResolvedValue([]);
+            await screen.press('Guardar');
+            await vi.waitFor(() => expect(url()).toBe('/catalog/views'));
+        });
+
+        it('should let a curator choose again the songs of a view', async () => {
+            const screen = await open('/explore?genres=Género 1&view=pop', ADA_ME);
+            api.views.update.mockResolvedValue({} as never);
+            await screen.press('Género 2');
+            await screen.press('Guardar estas canciones');
+            expect(api.views.update).toHaveBeenCalledWith('pop', {
+                filter: { genres: ['Género 1', 'Género 2'] },
+                order: 'published',
+            });
+            expect(url()).toBe('/catalog/views');
+        });
+
+        it('should say that nothing meets it', async () => {
+            const screen = await open('/explore');
+            api.songs.list.mockResolvedValue({ songs: [], more: false });
+            await TestBed.inject(Router).navigateByUrl('/explore?types=ep');
+            await screen.settle();
+            expect(screen.text()).toContain('Ninguna canción cumple todo eso');
+        });
     });
 });

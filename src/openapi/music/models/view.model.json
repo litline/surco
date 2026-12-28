@@ -1,0 +1,29 @@
+{
+    "type": "object",
+    "description": "Songs that a curator chose with a filter. It fills by itself",
+    "properties": {
+        "id": {
+            "type": "string",
+            "format": "uuid"
+        },
+        "name": {
+            "type": "string"
+        },
+        "text": {
+            "type": "string"
+        },
+        "coverId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "In `/api/covers`. Without one, it is drawn with its name"
+        },
+        "tracks": {
+            "type": "integer"
+        }
+    },
+    "required": [
+        "id",
+        "name",
+        "tracks"
+    ]
+}

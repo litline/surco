@@ -5,4 +5,6 @@ export const CatalogTokens = {
     ICheckService: Symbol.for('ICheckService'),
     IFileService: Symbol.for('IFileService'),
     ISyncService: Symbol.for('ISyncService'),
+    IViewsController: Symbol.for('IViewsController'),
+    IViewService: Symbol.for('IViewService'),
 } as const;

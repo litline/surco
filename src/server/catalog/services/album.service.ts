@@ -5,12 +5,13 @@ import { AlbumCreate, AlbumOrder, AlbumState, AlbumUpdate, CoverWrite, TrackWrit
 
 import { keyOf } from '../../../music/key-of.function';
 
-import { conflict, HTTPError, notFound } from '../../crosscutting/common/errors/http-error';
+import { conflict, notFound } from '../../crosscutting/common/errors/http-error';
 import { toName } from '../../crosscutting/common/functions/to-name.function';
 import { DatabaseTokens, IDatabase } from '../../crosscutting/database';
 
 import { CatalogTokens } from '../catalog.tokens';
 import { freeLabel } from '../functions/free-label.function';
+import { toWebP } from '../functions/to-webp.function';
 import { writeActivity } from '../functions/write-activity.function';
 import { IAlbumService, ISyncService } from '../interfaces/services.interface';
 
@@ -27,16 +28,6 @@ interface IAlbumRow {
 }
 
 const WORDS = ['genres', 'moods', 'tags'] as const;
-
-function toWebP(text: string): Buffer {
-    const bytes = Buffer.from(text, 'base64');
-
-    if (bytes.toString('latin1', 0, 4) !== 'RIFF' || bytes.toString('latin1', 8, 12) !== 'WEBP') {
-        throw new HTTPError(400, 'BAD_REQUEST', 'The cover is not a WebP');
-    }
-
-    return bytes;
-}
 
 @injectable()
 export class AlbumService implements IAlbumService {

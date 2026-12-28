@@ -1,0 +1,59 @@
+<ll-dialog-header>
+    <h2 llDialogTitle class="surco-break">{{ data.member.name }}</h2>
+</ll-dialog-header>
+<ll-dialog-content>
+    <p class="ll-body-md surco-muted surco-break">
+        @if (person) {
+            @if (person.email && person.email !== person.name) {
+                {{ person.email }}<br />
+            }
+            {{ 'admin.person.seen' | transloco: { date: person.lastSeenAt | date: 'mediumDate' } }}
+        } @else {
+            {{ 'admin.person.never' | transloco }}
+        }
+    </p>
+    <section>
+        <h3 class="ll-title-md">{{ 'admin.profiles.tab' | transloco }}</h3>
+        <ul class="profiles">
+            @for (profile of profiles(); track profile.name) {
+                <li>
+                    <ll-checkbox
+                        [checked]="chosen().has(profile.name)"
+                        [disabled]="!session.can('members') || !!store.failure() || !profile.covered"
+                        (change)="toggle(profile.name, $event.checked)"
+                        >{{ profile.title }}</ll-checkbox
+                    >
+                    @if (session.can('members') && !profile.covered) {
+                        <p class="ll-body-sm surco-muted">{{ 'admin.person.uncovered' | transloco }}</p>
+                    }
+                </li>
+            }
+        </ul>
+        @if (store.failure(); as failure) {
+            <ll-alert color="warning" icon="info">{{ failure | transloco }}</ll-alert>
+        }
+    </section>
+    <section aria-live="polite">
+        <h3 class="ll-title-md">{{ 'admin.person.can' | transloco }}</h3>
+        @if (can(); as can) {
+            <ul class="can ll-body-md">
+                <li>{{ 'admin.can.use' | transloco }}</li>
+                @for (one of can; track one) {
+                    <li>{{ 'admin.can.' + one | transloco }}</li>
+                }
+            </ul>
+        } @else {
+            <p class="ll-body-md">{{ 'admin.person.out' | transloco }}</p>
+        }
+    </section>
+</ll-dialog-content>
+<ll-dialog-actions>
+    @if (session.can('members')) {
+        <button ll-button="text" type="button" (click)="ref.close()">{{ 'cancel' | transloco }}</button>
+        <button ll-button="filled" type="button" [loading]="working()" [disabled]="!changed()" (click)="save()">
+            {{ 'save' | transloco }}
+        </button>
+    } @else {
+        <button ll-button type="button" (click)="ref.close()">{{ 'll.close' | transloco }}</button>
+    }
+</ll-dialog-actions>

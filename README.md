@@ -22,9 +22,8 @@ dressed with [Litline](https://github.com/litline/design).
 
 > A *surco* is the groove of a record: the needle follows it, and it sounds.
 
-**It is not finished.** Today the catalogue works: uploading, reviewing, covers, publishing and the trash. Who has an
-invitation sees what is published, but **nothing plays yet**: the player is the next phase of the
-[design](docs/diseno.md#11-fases).
+**It is not finished.** The catalogue, the player and the people who enter work. Listening without network, favourites
+and playlists are the next phases of the [design](docs/diseno.md#11-fases).
 
 ## Features
 
@@ -33,9 +32,13 @@ invitation sees what is published, but **nothing plays yet**: the player is the 
 - **It uploads while you review.** Straight to the server through WebRTC, and it goes on where it was when the network,
   the server or the page fail.
 - **Nothing twice.** Choosing the same folder again only uploads what is missing.
+- **It does not stop between songs.** They arrive in small parts, the next ones are ready before they are needed, and a
+  cut of the network only delays what had not arrived. With lock screen, queue, shuffle and repeat.
+- **Home fills by itself.** A view is a filter with a name and an image: what is published and meets it, appears.
 - **What is not published does not exist** for who listens: not even its title is in the API.
 - **Everything can be undone.** A record or a song can be withdrawn and shown again, and what is deleted waits 30 days in
   the trash.
+- **Who enters, from here.** People and profiles, without leaving Surco.
 - **Your accounts.** Login and permissions are the ones of [Ory](https://www.ory.com), through
   [Bia](https://github.com/litline/bia).
 - **Light, dark, Spanish and English.** Chosen on the server, so the HTML already comes right.

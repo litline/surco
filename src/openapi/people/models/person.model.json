@@ -1,0 +1,25 @@
+{
+    "type": "object",
+    "description": "Someone who has entered some time",
+    "properties": {
+        "id": {
+            "type": "string",
+            "format": "uuid"
+        },
+        "name": {
+            "type": "string"
+        },
+        "email": {
+            "type": "string"
+        },
+        "lastSeenAt": {
+            "type": "string",
+            "format": "date-time"
+        }
+    },
+    "required": [
+        "id",
+        "name",
+        "lastSeenAt"
+    ]
+}

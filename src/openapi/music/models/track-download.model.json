@@ -1,0 +1,32 @@
+{
+    "type": "object",
+    "properties": {
+        "size": {
+            "type": "integer",
+            "format": "int64"
+        },
+        "type": {
+            "type": "string",
+            "description": "Media type, empty when it is not known"
+        },
+        "partSize": {
+            "type": "integer",
+            "description": "Bytes of every part but the last one"
+        },
+        "token": {
+            "type": "string",
+            "description": "Permission to ask the transfer service for its parts. Only of use in the connections of this person"
+        },
+        "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+        }
+    },
+    "required": [
+        "size",
+        "type",
+        "partSize",
+        "token",
+        "expiresAt"
+    ]
+}

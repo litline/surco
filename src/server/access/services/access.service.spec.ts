@@ -55,6 +55,47 @@ describe('AccessService', () => {
         await expect(service.permissions('ada')).resolves.toStrictEqual(new Set());
     });
 
+    it('should tell which profiles there are, and who has them', async () => {
+        const role = (name: string) => ({ namespace: 'Role', object: name, relation: '' });
+        const tuples: Record<string, object[]> = {
+            surco: [
+                { object: 'surco', relation: 'app.use', subject_set: role('surco/listener') },
+                { object: 'surco', relation: 'app.use', subject_set: role('surco/curator') },
+                { object: 'surco', relation: 'app.manage_members', subject_set: role('surco/curator') },
+                // Neither of them is a profile of Surco
+                { object: 'surco', relation: 'app.use', subject_set: role('bia/admin') },
+                { object: 'surco', relation: 'app.audit', subject_set: role('surco/listener') },
+                { object: 'surco', relation: 'app.use', subject_id: 'eve' },
+            ],
+            'surco/catalog': [{ object: 'surco/catalog', relation: 'editors_role', subject_set: role('surco/curator') }],
+            'surco/listener': [
+                { object: 'surco/listener', relation: 'members_user', subject_id: 'ada' },
+                { object: 'surco/listener', relation: 'members_user', subject_id: 'ada' },
+            ],
+        };
+        keto('surco use');
+        await service.permissions('ada');
+        fetchMock.mockImplementation((url) => {
+            const { searchParams } = new URL(url);
+            const found = tuples[searchParams.get('object')!] ?? [];
+            const second = searchParams.has('page_token');
+
+            // In two pages
+            return reply({ relation_tuples: second ? found.slice(1) : found.slice(0, 1), next_page_token: second ? '' : '2' });
+        });
+
+        await expect(service.profiles()).resolves.toStrictEqual({
+            application: 'surco',
+            profiles: [
+                { name: 'curator', permissions: ['use', 'members', 'catalog:manage'], members: [] },
+                { name: 'listener', permissions: ['use'], members: ['ada'] },
+            ],
+        });
+        // Whoever has just lost something does not keep it
+        keto();
+        await expect(service.permissions('ada')).resolves.toStrictEqual(new Set());
+    });
+
     it('should let nobody in when Keto does not answer, and try again with the next one', async () => {
         fetchMock.mockRejectedValue(new TypeError('fetch failed'));
         await expect(service.permissions('ada')).rejects.toMatchObject({ status: 503 });

@@ -24,6 +24,16 @@ export interface IFileChange {
     remove?: number[];
 }
 
+/** What a browser needs to ask the transfer service for a file */
+export interface IDownload {
+    size: number;
+    type: string;
+    partSize: number;
+    token: string;
+    expiresAt: string;
+    tagIds: number[];
+}
+
 export type NewFile = Pick<UploadCreate, 'metadata' | 'modifiedAt' | 'name' | 'path' | 'size' | 'type'>;
 
 /** Everything there is of Surco in Vitral */
@@ -57,6 +67,8 @@ export interface IVitralService {
     counts(): Promise<Map<string, number>>;
     /** Ids of the files that are in a folder now */
     filesIn(folderId: string): Promise<string[]>;
+    /** The ones that would be in a folder like this, without creating it. The newest first, and 1000 at most */
+    search(rule: IRule): Promise<string[]>;
 
     change(ids: string[], change: IFileChange): Promise<void>;
     trash(ids: string[]): Promise<void>;
@@ -68,7 +80,11 @@ export interface IVitralService {
     /** Also when it was already complete */
     completeUpload(id: string): Promise<VitralFile>;
     cancelUpload(id: string): Promise<void>;
+    /** Also for a person, in small parts: it has to start to play with the first one */
+    download(person: string, id: string): Promise<IDownload>;
     /** Gives an offer of WebRTC and takes the answer */
     connect(person: string, sdp: string): Promise<{ sdp: string }>;
     stunUrls(): Promise<string[]>;
+    /** Bytes that Surco can keep, and how many still fit. Nothing when Vitral does not say it */
+    quota(): Promise<{ limit: number; free: number } | undefined>;
 }

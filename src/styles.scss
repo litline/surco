@@ -6,11 +6,22 @@
     --surco-header: calc(var(--ll-control-height) + 25px);
     /* The menu, when it is at the bottom of a phone */
     --surco-bottom: 0px;
+    /* What is playing, when there is something */
+    --surco-player: 0px;
 }
 
 @media (max-width: 767px) {
     :root:has(app-nav) {
         --surco-bottom: calc(58px + env(safe-area-inset-bottom));
+    }
+}
+
+/* As the bar of Litline is */
+:root:has(app-player-bar) {
+    --surco-player: 96px;
+
+    @media (max-width: 859px) {
+        --surco-player: 62px;
     }
 }
 
@@ -128,6 +139,63 @@ a:not([class]) {
     overflow-wrap: anywhere;
 }
 
+/* Records or artists, as many as there are */
+.surco-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+    gap: 32px 24px;
+    margin: var(--ll-space-xl) 0 0;
+    padding: 0;
+    list-style: none;
+
+    @media (max-width: 767px) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 24px 14px;
+        margin-top: var(--ll-space-lg);
+    }
+}
+
+/* What a screen is about: its image, its name and what can be done with it */
+.surco-head {
+    display: grid;
+    grid-template: 'image text' 1fr 'image buttons' auto / 220px minmax(0, 1fr);
+    column-gap: var(--ll-space-xl);
+
+    > :first-child {
+        grid-area: image;
+    }
+
+    > :nth-child(2) {
+        display: grid;
+        grid-area: text;
+        align-self: end;
+        justify-items: start;
+        gap: 6px;
+        overflow-wrap: anywhere;
+    }
+
+    > :nth-child(3) {
+        display: flex;
+        flex-wrap: wrap;
+        grid-area: buttons;
+        gap: 10px;
+        margin-top: 18px;
+    }
+
+    @media (max-width: 767px) {
+        grid-template: 'image text' auto 'buttons buttons' auto / 104px minmax(0, 1fr);
+        column-gap: 18px;
+
+        > :nth-child(2) {
+            align-self: center;
+        }
+
+        h1 {
+            font: 300 26px/32px var(--ll-font-sans);
+        }
+    }
+}
+
 /* A place with nothing in it */
 .surco-empty {
     display: grid;
@@ -166,9 +234,7 @@ a:not([class]) {
     min-height: 0;
 }
 
-/* A message does not cover the menu of a phone */
-@media (max-width: 767px) {
-    .ll-snack-bar {
-        translate: 0 calc(-1 * var(--surco-bottom));
-    }
+/* A message covers neither what is playing nor the menu of a phone */
+.ll-snack-bar {
+    translate: 0 calc(-1 * (var(--surco-player) + var(--surco-bottom)));
 }

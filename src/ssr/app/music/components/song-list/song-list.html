@@ -1,0 +1,55 @@
+<ol ll-track-list>
+    @for (song of songs(); track song.id) {
+        <li
+            ll-track
+            [name]="song.title"
+            [number]="albumArtist() ? (song.track ?? null) : null"
+            [duration]="song.duration ?? null"
+            [state]="stateOf(song)"
+            (toggled)="toggle(song)"
+        >
+            @if (!albumArtist()) {
+                <ll-cover [src]="coverUrl(song.album.coverId, 'small')" [name]="song.album.title" />
+            }
+            <span llTrackLine>
+                @for (artist of artistsOf(song); track artist.id) {
+                    <a [routerLink]="['/artists', artist.id]">{{ artist.name }}</a
+                    >{{ $last ? '' : ',' }}
+                }
+                @if (!albumArtist()) {
+                    · <a [routerLink]="['/albums', song.album.id]">{{ song.album.title }}</a>
+                }
+            </span>
+            <button
+                llTrackAction
+                ll-icon-button="text"
+                size="sm"
+                type="button"
+                [attr.aria-label]="'song.menu' | transloco: { title: song.title }"
+                [llMenuTriggerFor]="menu"
+            >
+                <ll-icon>more_horiz</ll-icon>
+            </button>
+            <ng-template #menu>
+                <ll-menu>
+                    <button ll-menu-item type="button" (triggered)="player.add([song], 'next')">
+                        <ll-icon>playlist_play</ll-icon> {{ 'song.next' | transloco }}
+                    </button>
+                    <button ll-menu-item type="button" (triggered)="player.add([song], 'last')">
+                        <ll-icon>playlist_add</ll-icon> {{ 'song.last' | transloco }}
+                    </button>
+                    @if (!albumArtist()) {
+                        <a ll-menu-item [routerLink]="['/albums', song.album.id]">
+                            <ll-glyph name="album" /> {{ 'song.album' | transloco }}
+                        </a>
+                    }
+                    @for (artist of song.artists; track artist.id) {
+                        <a ll-menu-item [routerLink]="['/artists', artist.id]">
+                            <ll-icon>artist</ll-icon> {{ artist.name }}
+                        </a>
+                    }
+                </ll-menu>
+            </ng-template>
+        </li>
+    }
+</ol>

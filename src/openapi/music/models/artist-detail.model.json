@@ -1,0 +1,38 @@
+{
+    "allOf": [
+        {
+            "$ref": "./artist-summary.model.json"
+        },
+        {
+            "type": "object",
+            "properties": {
+                "records": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "./album.model.json"
+                    },
+                    "description": "Its own, the last ones to come out first"
+                },
+                "appearsOn": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "./album.model.json"
+                    },
+                    "description": "Records of others where it plays"
+                },
+                "with": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "./artist.model.json"
+                    },
+                    "description": "Whoever has played in the same songs, the ones with more of them first"
+                }
+            },
+            "required": [
+                "records",
+                "appearsOn",
+                "with"
+            ]
+        }
+    ]
+}

@@ -171,7 +171,9 @@ export class CheckService implements ICheckService {
 
     /** The ones that were changed for another one */
     private async cleanCovers() {
-        const unused = 'not exists (select from albums where cover_id = covers.id)';
+        const unused = `not exists (select from albums where cover_id = covers.id)
+            and not exists (select from artists where photo_id = covers.id)
+            and not exists (select from views where cover_id = covers.id)`;
         const rows = await this.database.query<{ file: string }>(
             `select file_id as file from covers join files on files.id = file_id
              where ${unused} and arrived_at is not null and trashed_at is null`,

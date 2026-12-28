@@ -3,8 +3,12 @@ import { ADA, addPeople, getDatabase } from '@mocks/database.mock';
 import { getGuard, serve } from '@mocks/serve.mock';
 
 import { CatalogController } from './catalog/controllers/catalog.controller';
+import { ViewsController } from './catalog/controllers/views.controller';
 import { AlbumsController } from './music/controllers/albums.controller';
 import { CoversController } from './music/controllers/covers.controller';
+import { MusicController } from './music/controllers/music.controller';
+import { AccessController } from './people/controllers/access.controller';
+import { PeopleService } from './people/services/people.service';
 import { ConnectionsController } from './uploads/controllers/connections.controller';
 import { UploadsController } from './uploads/controllers/uploads.controller';
 
@@ -15,8 +19,11 @@ describe('The API', () => {
     let surco: Awaited<ReturnType<typeof getSurco>>;
 
     /** Curators see more covers than listeners */
-    const start = async (kind: 'catalog' | 'connections' | 'music' | 'uploads', curator = true) => {
-        const guard = getGuard(curator ? [] : ['catalog:manage']);
+    const start = async (
+        kind: 'access' | 'catalog' | 'connections' | 'listening' | 'music' | 'uploads' | 'views',
+        curator = true,
+    ) => {
+        const guard = getGuard(curator ? [] : ['catalog:manage', 'members']);
         const access = { permissions: async () => new Set(curator ? (['catalog:manage'] as const) : []) };
 
         switch (kind) {
@@ -24,6 +31,18 @@ describe('The API', () => {
                 return serve(new CatalogController(guard, surco.catalog, surco.albums, surco.files, surco.check));
             case 'uploads':
                 return serve(new UploadsController(guard, surco.uploads));
+            case 'views':
+                return serve(new ViewsController(guard, surco.views));
+            case 'listening':
+                return serve(new MusicController(guard, surco.music, surco.artists, surco.songs, surco.listen));
+            case 'access':
+                return serve(
+                    new AccessController(
+                        guard,
+                        { profiles: async () => ({ application: 'surco', profiles: [] }) },
+                        new PeopleService(database),
+                    ),
+                );
             case 'connections':
                 return serve(new ConnectionsController(guard, surco.vitral.service));
             default: {
@@ -111,6 +130,59 @@ describe('The API', () => {
         await expect(catalog.call('GET', '/catalog/vocabulary')).resolves.toMatchObject({ body: { artists: ['A', 'Triana'] } });
     });
 
+    it('should let find and listen to a song', async () => {
+        const { ids, id } = await surco.record(['Uno']);
+        await surco.albums.setState(ADA, id, 'published');
+        const { call } = await start('listening', false);
+        const [{ id: artist }] = (await call('GET', '/artists')).body;
+
+        await expect(call('GET', `/artists/${artist}`)).resolves.toMatchObject({ body: { records: [{ id }] } });
+        await expect(call('GET', `/songs?artists=${artist}&types=album&types=ep`)).resolves.toMatchObject({
+            body: { songs: [{ id: ids[0] }], more: false },
+        });
+        await expect(call('GET', '/filters')).resolves.toMatchObject({ body: { types: ['album'] } });
+        await expect(call('GET', '/search?q=UNO')).resolves.toMatchObject({ body: { songs: [{ title: 'Uno' }] } });
+        await expect(call('GET', `/tracks/${ids[0]}/download`)).resolves.toMatchObject({ body: { partSize: 65_536 } });
+        await expect(call('POST', `/tracks/${ids[0]}/plays`)).resolves.toMatchObject({ status: 204 });
+        await expect(call('GET', '/home')).resolves.toMatchObject({ body: { recent: [{ id }], views: [] } });
+
+        for (const wrong of ['/songs?order=random', '/songs?decades=1965', '/songs?artists=me', '/search', '/views/1']) {
+            await expect(call('GET', wrong)).resolves.toMatchObject({ status: 400 });
+        }
+    });
+
+    it('should let put views in the first screen', async () => {
+        const { call } = await start('views');
+        const { status, body } = await call('POST', '/catalog/views', { name: 'Pop', filter: { genres: ['Pop'] } });
+
+        expect(status).toBe(201);
+        expect(body).toMatchObject({ name: 'Pop', tracks: 0, order: 'published' });
+        const path = `/catalog/views/${body.id}`;
+        await expect(call('PATCH', path, { text: 'De siempre' })).resolves.toMatchObject({
+            status: 200,
+            body: { text: 'De siempre', filter: { genres: ['Pop'] } },
+        });
+        await expect(call('PUT', `${path}/cover`, { small: WEBP, large: WEBP })).resolves.toMatchObject({
+            body: { coverId: expect.any(String) },
+        });
+        await expect(call('PUT', '/catalog/views/order', { ids: [body.id] })).resolves.toMatchObject({ status: 204 });
+        await expect(call('GET', '/catalog/views')).resolves.toMatchObject({ body: [{ id: body.id }] });
+        await expect(call('PATCH', path, { filter: { genre: 'Pop' } })).resolves.toMatchObject({ status: 400 });
+        await expect(call('DELETE', path)).resolves.toMatchObject({ status: 204 });
+        await expect(call('PUT', `/catalog/artists/${ADA}/photo`, { small: WEBP, large: WEBP })).resolves.toMatchObject({
+            status: 404,
+        });
+    });
+
+    it('should say who has entered', async () => {
+        await expect((await start('access')).call('GET', '/access')).resolves.toMatchObject({
+            body: {
+                application: 'surco',
+                people: [{ id: ADA, name: 'Ada', email: 'ada@example.com', lastSeenAt: expect.any(String) }, { name: 'Bob' }],
+            },
+        });
+    });
+
     it.each([
         ['POST', '/catalog/albums', { title: '', artist: 'A', type: 'album', songs: [] }],
         ['PATCH', `/catalog/albums/${ADA}`, {}],
@@ -122,8 +194,8 @@ describe('The API', () => {
         await expect((await start('catalog')).call(method, path, body)).resolves.toMatchObject({ status: 400 });
     });
 
-    it('should put in contact who uploads with Vitral', async () => {
-        const { call } = await start('connections');
+    it('should put in contact who uploads, or listens, with Vitral', async () => {
+        const { call } = await start('connections', false);
 
         await expect(call('GET', '/connections')).resolves.toMatchObject({ body: { stunUrls: ['stun:one'] } });
         await expect(call('POST', '/connections', { sdp: 'offer' })).resolves.toMatchObject({
@@ -136,7 +208,8 @@ describe('The API', () => {
         ['catalog', 'GET', '/catalog'],
         ['catalog', 'POST', '/catalog/check'],
         ['uploads', 'POST', '/uploads'],
-        ['connections', 'GET', '/connections'],
+        ['views', 'GET', '/catalog/views'],
+        ['access', 'GET', '/access'],
     ] as const)('should be closed for listeners: %s %s %s', async (kind, method, path) => {
         await expect((await start(kind, false)).call(method, path)).resolves.toMatchObject({ status: 403 });
     });

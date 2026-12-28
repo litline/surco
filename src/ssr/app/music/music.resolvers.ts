@@ -1,29 +1,39 @@
 import { inject } from '@angular/core';
-import { ResolveFn } from '@angular/router';
+import { ActivatedRouteSnapshot, ResolveFn } from '@angular/router';
+
+import { SongOrder } from '@package';
 
 import { SessionStore } from '@common/stores/session.store';
 
+import { toFilter } from '../../../music/to-filter.function';
+
 import { MusicStore } from './music.store';
 
-/** Whoever has not entered sees the door: there is nothing to ask for */
-const inside = () => inject(SessionStore).state() === 'ready';
+/** What a screen needs before it is shown */
+const before =
+    (work: (music: MusicStore, route: ActivatedRouteSnapshot) => Promise<unknown>): ResolveFn<boolean> =>
+    async (route) => {
+        const music = inject(MusicStore);
 
-export const albumsResolver: ResolveFn<boolean> = async () => {
-    const store = inject(MusicStore);
+        // Whoever has not entered sees the door: there is nothing to ask for
+        if (inject(SessionStore).state() === 'ready') {
+            await work(music, route);
+        }
 
-    if (inside()) {
-        await store.loadAlbums();
-    }
+        return true;
+    };
 
-    return true;
-};
-
-export const albumResolver: ResolveFn<boolean> = async ({ params }) => {
-    const store = inject(MusicStore);
-
-    if (inside()) {
-        await store.loadAlbum(params['id']);
-    }
-
-    return true;
-};
+export const homeResolver = before((music) => music.home.load());
+export const albumsResolver = before((music) => music.albums.load());
+export const albumResolver = before((music, { params }) => music.album.load(params['id']));
+export const artistsResolver = before((music) => music.artists.load());
+export const artistResolver = before((music, { params }) => music.artist.load(params['id']));
+export const viewResolver = before((music, { params }) => music.view.load(params['id']));
+export const searchResolver = before((music, { queryParams }) => music.found.load(`${queryParams['q'] ?? ''}`.trim()));
+export const exploreResolver = before((music, { queryParams }) =>
+    Promise.all([
+        // They do not change while somebody chooses
+        music.filters.data() ? undefined : music.filters.load(),
+        music.songs.load(toFilter(queryParams), queryParams['order'] as SongOrder | undefined),
+    ]),
+);
