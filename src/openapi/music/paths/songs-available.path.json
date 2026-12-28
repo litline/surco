@@ -1,0 +1,49 @@
+{
+    "post": {
+        "tags": [
+            "Music"
+        ],
+        "operationId": "getAvailableSongs",
+        "summary": "Which of these songs can still be listened to, as they are now. A device forgets the others",
+        "requestBody": {
+            "required": true,
+            "content": {
+                "application/json": {
+                    "schema": {
+                        "$ref": "../requests/songs-available.request.json"
+                    }
+                }
+            }
+        },
+        "responses": {
+            "200": {
+                "description": "Done",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "../models/song.model.json"
+                            }
+                        }
+                    }
+                }
+            },
+            "400": {
+                "$ref": "../../common/responses/bad-request.response.json"
+            },
+            "401": {
+                "$ref": "../../common/responses/unauthorized.response.json"
+            },
+            "403": {
+                "$ref": "../../common/responses/forbidden.response.json"
+            },
+            "503": {
+                "$ref": "../../common/responses/unavailable.response.json"
+            },
+            "500": {
+                "$ref": "../../common/responses/internal-server-error.response.json"
+            }
+        }
+    }
+}

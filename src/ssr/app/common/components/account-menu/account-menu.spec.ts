@@ -36,7 +36,7 @@ describe('AccountMenu', () => {
         const submit = vi.spyOn(form, 'submit').mockReturnValue();
         [...menu.querySelectorAll('button')].find((button) => button.textContent!.includes('Cerrar sesión'))!.click();
 
-        expect(submit).toHaveBeenCalled();
+        await vi.waitFor(() => expect(submit).toHaveBeenCalled());
         expect(form.getAttribute('action')).toBe('/auth/logout');
         expect(form.method).toBe('post');
     });

@@ -329,7 +329,7 @@ El tamaño de la parte va dentro del permiso firmado, y el servicio de transfere
 
 ### El reproductor
 
-- **Un `<audio>` normal**, que pide `/audio/<canción>`. Lo contesta un *service worker* con trozos (`Range`), que pide a la página, que es quien tiene la conexión. En la fase 4, antes mirará en el dispositivo.
+- **Un `<audio>` normal**, que pide `/audio/<canción>`. Lo contesta un *service worker* con trozos (`Range`), que pide a la página, que es quien tiene la conexión. Antes de pedir nada fuera, la página mira [en el dispositivo](#7-en-el-dispositivo-cifrado).
 - **Saltar a mitad** trae las partes de ahí y olvida lo que se estaba adelantando. Solo se adelanta cuando se lee seguido.
 - **Las dos siguientes canciones se adelantan** enteras, cuando la actual ya lo está.
 - **Dos `<audio>`**, con la siguiente ya preparada. En Android arranca 0,6 s antes de que acabe la actual: si no, [corta la red](#el-móvil-se-para-al-cambiar-de-canción). En los demás no se pisan.
@@ -346,28 +346,40 @@ El tamaño de la parte va dentro del permiso firmado, y el servicio de transfere
 - **Si la red no deja conectar, no suena.** Se dice claro, y se ofrece lo que ya está en el dispositivo.
 - **Surco no deja sin sitio a Vitral.** Su servicio admite 120 conexiones. Surco da 4 a cada oyente y 12 más a un curador mientras sube. Vitral no deja pasar de 16 por persona, y entre todos comparten las 80 de quien viene sin cuenta de Vitral.
 - **Un oyente puede ver la IP pública de tu casa.** Es lo que tiene ir directo. Por eso, solo con invitación.
-- **Quitar el acceso** corta lo que suena en unos 5 minutos.
+- **Quitar el acceso** para lo que suena en cuanto Surco lo nota: al contar la escucha, o al pedir otra canción. En la prueba, 29 segundos.
 
 ## 7. En el dispositivo, cifrado
 
 | | Qué es | Cuánto |
 |---|---|---|
-| **Caché** | Lo escuchado se queda, y se borra lo más antiguo | 500 MB, se cambia en Ajustes |
+| **Caché** | Lo escuchado se queda, y se borra lo más antiguo | 500 MB, se cambia en Descargado |
 | **Descargado** | Lo que el oyente marca para tener sin red | Lo que quepa |
 
 - **Cada parte se cifra aparte** con AES-GCM y se guarda en el almacén privado del navegador (OPFS). Lleva atados la canción y su número: no se puede cambiar una por otra, y se puede saltar a mitad sin descifrar lo anterior.
 - **La clave se crea en el dispositivo** y no se puede exportar desde la página. Una por persona y navegador. Al servidor no llega nunca: si se pierde, se vuelve a descargar.
-- **Caduca a los 30 días sin conectar** , como en Spotify. Al volver a haber red se renueva sola.
-- **Al cerrar sesión, o si ya no tiene acceso,** se borran la clave y los ficheros en cuanto el dispositivo conecta.
+- **Solo se guardan canciones enteras**, un fichero por canción. Si algo está dañado, se borra y se vuelve a pedir.
+- **Caduca a los 30 días sin conectar**, como en Spotify. Al volver a haber red se renueva sola.
+- **Al cerrar sesión, o si ya no tiene acceso,** se borran la clave y los ficheros en cuanto el dispositivo conecta. Si alguien cierra el navegador a mitad, se termina la próxima vez.
+- **Si la sesión caduca**, lo guardado queda cerrado hasta que entre la misma persona. Si entra otra, se borra.
 - **Lo retirado del catálogo** se borra en la siguiente conexión.
-- **Surco abre sin red**, solo con lo descargado.
+- **Lo descargado se pone al día solo:** si un disco o una vista cambia, al conectar se traen las canciones nuevas y se quitan las que ya no están.
+- **Surco abre sin red**, solo con lo que hay en el dispositivo.
+
+### Abrir sin red
+
+El *service worker* guarda los ficheros de las pantallas, unos 5 MB, que no llevan nada de nadie. Si el servidor no contesta en 4 segundos, o contesta que está caído, abre con ellos. La página pregunta quién es; si tampoco le contestan, entra con la última persona que Surco reconoció, y solo para escuchar.
+
+Mientras no hay respuesta, vuelve a preguntar cada 15 segundos y al recuperar la red.
+
+Cada versión nueva se guarda entera antes de usarse, y la anterior se queda por si hay otra pestaña con ella.
 
 ### Qué protege y qué no
 
 | Caso | Resultado |
 |---|---|
 | Alguien copia los ficheros de audio del almacén | No le sirven |
-| Otra persona entra en Surco en el mismo navegador | No ve lo del anterior |
+| Otra persona entra en Surco en el mismo navegador | No ve lo del anterior: se borra |
+| Alguien mira el almacén del navegador | Ve los títulos y las carátulas de lo guardado, no el audio |
 | Un oyente decidido, con las herramientas del navegador | **Puede sacar el audio**: para que suene hay que descifrarlo |
 | Alguien copia el perfil entero del navegador | **Puede llevarse también la clave** |
 | Un dispositivo que no vuelve a conectarse | Lo conserva, y Surco deja de abrirlo a los 30 días |
@@ -434,9 +446,9 @@ A la izquierda, un menú; en el móvil, abajo. El reproductor está siempre a la
 | Álbum | Carátula, artista, fecha y canciones en orden |
 | Buscar | Canciones, discos y artistas, sin acentos ni mayúsculas |
 | Explorar | Filtrar por artistas, género, época y lo que haya etiquetado. Un curador lo guarda como vista de Inicio; como lista inteligente de cada uno, en la fase 5 |
-| Tuyo | Favoritos, listas y lo descargado |
+| Descargado | Lo que suena sin red en este dispositivo, lo escuchado hace poco y el espacio que ocupa |
+| Tuyo | Favoritos y listas, en la fase 5 |
 | Sonando | Carátula, progreso y cola, sobre el cristal oscuro de Litline |
-| Ajustes | Idioma, tema y espacio en el dispositivo |
 | **Catálogo** | Subir, borradores, publicado, retirado, sueltos, vistas de Inicio y papelera. Solo con su permiso |
 | **Administrar** | Personas, perfiles y espacio. La actividad se apunta, y falta su pantalla. Solo para quien puede |
 
@@ -444,7 +456,7 @@ A la izquierda, un menú; en el móvil, abajo. El reproductor está siempre a la
 - **La línea encendida es lo que suena:** el progreso de la canción. Lo descargado y lo pausado se dicen con un símbolo, no con otro color.
 - **Si Vitral no responde**, solo suena lo que está en el dispositivo. Administrar dice qué pasa.
 
-Se instala como aplicación desde Chrome y Edge.
+Se instala como aplicación desde Chrome y Edge. Idioma y tema se cambian arriba, en cualquier pantalla.
 
 ## 10. Código
 
@@ -464,8 +476,8 @@ La **primera versión** son las fases 0 a 3: con eso ya se puede invitar a algui
 | 0 | Pruebas de riesgo, con código de usar y tirar. [Hecha, menos el móvil](#resultados-de-la-fase-0) | Una canción suena por WebRTC en partes pequeñas y se salta a mitad, en Chrome y Firefox. En un Android con la pantalla bloqueada suenan 10 seguidas. Una cifrada suena sin red. Vitral reconoce por su firma un token de la cuenta de servicio |
 | 1 | [Cambios en Vitral](#vitral). [Hecha](#resultados-de-la-fase-1) | Un permiso pedido para una persona no sirve en la conexión de otra. La cuenta de servicio no alcanza ficheros ajenos, no administra y no vacía la papelera. Con 20.000 canciones y 2.500 carpetas, listarlas tarda menos de un segundo |
 | 2 | Entrar, subir, catálogo, carátulas, etiquetas y publicar. [Hecha, sin desplegar](#resultados-de-la-fase-2) | Una carpeta con varios discos sube con un corte a mitad y queda publicada, en orden y con sus etiquetas y carpetas en Vitral. Nada sin publicar sale en la API de un oyente |
-| 3 | Artistas, discos, vistas de Inicio, buscar, explorar, reproductor, cola y pantalla de bloqueo. Personas y perfiles. Despliegue. [Construida, sin desplegar](#resultados-de-la-fase-3) | Una persona invitada, desde otra red y con su móvil, escucha un disco entero sin tocar nada. Las colaboraciones de dos artistas salen completas, y ninguna sin publicar |
-| 4 | Caché, descargas cifradas y abrir sin red | En modo avión suena lo descargado. Al quitar el acceso y conectar, no queda nada |
+| 3 | Artistas, discos, vistas de Inicio, buscar, explorar, reproductor, cola y pantalla de bloqueo. Personas y perfiles. Despliegue. [Hecha y desplegada, sin probar fuera de casa](#resultados-de-la-fase-3) | Una persona invitada, desde otra red y con su móvil, escucha un disco entero sin tocar nada. Las colaboraciones de dos artistas salen completas, y ninguna sin publicar |
+| 4 | Caché, descargas cifradas y abrir sin red. [Hecha, sin probar en el móvil](#resultados-de-la-fase-4) | En modo avión suena lo descargado. Al quitar el acceso y conectar, no queda nada |
 | 5 | Favoritos, listas y listas inteligentes | Una lista propia no cambia nada del catálogo ni la ve nadie más |
 
 ### Resultados de la fase 0
@@ -554,6 +566,36 @@ Pruebas automáticas: 275 del servidor y 136 de la web, por encima del 95 % de l
 
 **Sin probar:** fuera de casa, el móvil con todo junto, y un catálogo grande.
 
+### Resultados de la fase 4
+
+En local, con los mismos servicios reales. Chrome 129 y Firefox 155.
+
+| Prueba | Chrome | Firefox |
+|---|---|---|
+| Se descarga un disco de 17 MB y se apagan Surco y las transferencias: abre, suena, salta y pasa a la siguiente | Sí | Sí |
+| El audio guardado no se puede leer | Sí | Sí |
+| Vuelven los servidores | Se entera solo | Se entera solo |
+
+Y solo en Chrome:
+
+| Prueba | Resultado |
+|---|---|
+| Se quita el acceso mientras suena lo descargado | Para a los 29 s. No quedan clave, ficheros, carátulas ni cola |
+| Se retira una canción del catálogo | Al abrir Surco, desaparece del dispositivo |
+| Se cierra sesión | No queda nada |
+| Se cierra el navegador a mitad de una descarga | Sigue sola al abrirlo. La canción que iba a medias empieza de nuevo |
+| El servidor está encendido pero no contesta | Abre con lo del dispositivo en 8 s |
+| Se despliega otra versión | La guarda, y conserva la anterior |
+
+Pruebas automáticas: 279 del servidor y 161 de la web, por encima del 94 % de las líneas.
+
+**Lo que hay que saber:**
+
+- Las descargas avanzan con Surco abierto. Con la pantalla apagada, Android puede pararlas; siguen al volver.
+- Lo que se escucha sin red no cuenta en "Lo más escuchado".
+
+**Sin probar:** el móvil, instalada y en modo avión, y un dispositivo sin sitio de verdad.
+
 El logo y su animación van en paralelo, en Litline. Ninguna fase los espera.
 
 **Más adelante:** bibliotecas privadas, aplicación nativa como la de Vitral, igualar el volumen entre canciones, y sonidos sueltos con su propia pantalla.
@@ -563,6 +605,4 @@ El logo y su animación van en paralelo, en Litline. Ninguna fase los espera.
 | 🔶 | Propuesta |
 |---|---|
 | Sitio en las transferencias | 4 por oyente, 16 por curador, y 80 compartidas con los enlaces |
-| Caché en el dispositivo | 500 MB |
-| Días sin conectar | 30 |
 | Que los oyentes vean el dibujo de Vitral en la primera animación | Sí, sin su nombre |

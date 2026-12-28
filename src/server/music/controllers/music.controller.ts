@@ -5,13 +5,13 @@ import { SongOrder } from '../../../package';
 
 import { AuthTokens, IGuard } from '../../auth';
 import { currentUser } from '../../auth/functions/current-user.function';
-import { ValidateParams, ValidateQuery } from '../../crosscutting/common/middlewares';
+import { ValidateBody, ValidateParams, ValidateQuery } from '../../crosscutting/common/middlewares';
 import { ID_PARAMS } from '../../crosscutting/common/schemas/id-params.schema';
 import { HTTPResponse, NoContentHTTPResponse } from '../../crosscutting/http-server/classes/responses';
 import { EHTTPMethod } from '../../crosscutting/http-server/enums/http-method.enum';
 import { IHTTPController, IHTTPMiddleware, IHTTPRoute } from '../../crosscutting/http-server/interfaces';
 
-import { SEARCH_QUERY, SONGS_QUERY } from '../consts/schemas.const';
+import { SEARCH_QUERY, SONGS_AVAILABLE, SONGS_QUERY } from '../consts/schemas.const';
 import { toFilter } from '../../../music/to-filter.function';
 import { IArtistService, IListenService, IMusicService, ISongService } from '../interfaces/music.service.interface';
 import { MusicTokens } from '../music.tokens';
@@ -43,6 +43,7 @@ export class MusicController implements IHTTPController {
                 ({ query }) => songs.songs(toFilter(query), query['order'] as SongOrder | undefined),
                 SONGS_QUERY,
             ),
+            this.route(POST, '/songs/available', ({ body }) => songs.available(body.ids), undefined, SONGS_AVAILABLE),
             this.route(GET, '/filters', () => songs.filters()),
             this.route(GET, '/search', ({ query }) => songs.search(String(query['q'])), SEARCH_QUERY),
             this.route(GET, '/views/:id', (request) => songs.view(id(request))),
@@ -56,12 +57,14 @@ export class MusicController implements IHTTPController {
         path: string,
         work: (request: Request, response: Response) => Promise<unknown>,
         query?: object,
+        body?: object,
     ): IHTTPRoute {
         const before: IHTTPMiddleware[] = [
             // In each one: this controller has the same path as all the others
             this.guard.use,
             ...(path.includes(':id') ? [new ValidateParams(ID_PARAMS)] : []),
             ...(query ? [new ValidateQuery(query)] : []),
+            ...(body ? [new ValidateBody(body)] : []),
         ];
 
         return {

@@ -25,6 +25,7 @@ import {
     IErrorHandler,
     ILoggerService,
 } from './crosscutting/common';
+import { appFiles } from './crosscutting/common/functions/app-files.function';
 import { captureConsole } from './crosscutting/common/functions/capture-console.function';
 import { databaseModule } from './crosscutting/database';
 import { healthCheckModule, HealthCheckTokens, IHealthCheckController } from './crosscutting/health-check';
@@ -94,6 +95,17 @@ controllers.forEach((controller) => server.controller.add(controller));
 /** Neither a route of the API that does not exist is a screen */
 server.app.use('/api', (_request, response) => void new NotFoundHTTPResponse('Route not found').reply(response));
 
+/** What `sw.js` keeps to open without network. They do not change while this runs */
+const files = appFiles(browserDistFolder);
+
+server.app.get('/app.json', (_request, response, next) => {
+    if (files) {
+        response.setHeader('Cache-Control', 'no-store').json(files);
+    } else {
+        next();
+    }
+});
+
 /**
  * Serve static files from /browser
  */
@@ -104,7 +116,7 @@ server.app.use(
         redirect: false,
         // The only ones that change without changing their name
         setHeaders: (response, path) =>
-            /(sw\.js|\.webmanifest)$/.test(path) && response.setHeader('Cache-Control', 'no-cache'),
+            /(sw\.js|\.webmanifest|index\.csr\.html)$/.test(path) && response.setHeader('Cache-Control', 'no-cache'),
     }),
 );
 

@@ -13,9 +13,12 @@ import { formatDuration } from '@common/functions/format-duration.function';
 import { JoinPipe } from '@common/pipes/join.pipe';
 import { SessionStore } from '@common/stores/session.store';
 
+import { DownloadButton } from '../../device/components/download-button/download-button';
+
 import { Nothing } from '../components/nothing/nothing';
 import { PlayButtons } from '../components/play-buttons/play-buttons';
 import { SongList } from '../components/song-list/song-list';
+import { withAlbum } from '../functions/with-album.function';
 import { MusicStore } from '../music.store';
 
 /** A record and its songs, in order */
@@ -23,6 +26,7 @@ import { MusicStore } from '../music.store';
     selector: 'app-album',
     imports: [
         AlbumCover,
+        DownloadButton,
         JoinPipe,
         LlButton,
         LlIcon,
@@ -41,11 +45,10 @@ export class AlbumPage {
     protected readonly session = inject(SessionStore);
     protected readonly problem = this.music.album.problem;
     protected readonly album = this.music.album.data;
-    /** As they go to the queue, where each one has to say from which record it is */
     protected readonly songs = computed<Song[]>(() => {
-        const { id, title, coverId, songs = [] } = this.album() ?? {};
+        const album = this.album();
 
-        return songs.map((song) => ({ ...song, album: { id: id!, title: title!, ...(coverId && { coverId }) } }));
+        return album ? withAlbum(album) : [];
     });
     protected readonly discs = computed(() => {
         const discs = new Map<number, Song[]>();

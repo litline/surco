@@ -19,6 +19,13 @@ export const SONGS_QUERY = {
     additionalProperties: false,
 };
 
+export const SONGS_AVAILABLE = {
+    type: 'object',
+    properties: { ids: { type: 'array', minItems: 1, maxItems: 1000, items: UUID } },
+    required: ['ids'],
+    additionalProperties: false,
+};
+
 export const SEARCH_QUERY = {
     type: 'object',
     properties: { q: { type: 'string', minLength: 1, maxLength: 200 } },

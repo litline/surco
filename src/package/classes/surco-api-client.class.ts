@@ -25,6 +25,7 @@ import { PhotoWrite } from '../types/photo-write.type';
 import { SearchResults } from '../types/search-results.type';
 import { SongFilter } from '../types/song-filter.type';
 import { SongOrder } from '../types/song-order.type';
+import { Song } from '../types/song.type';
 import { Songs } from '../types/songs.type';
 import { TrackDownload } from '../types/track-download.type';
 import { Upload } from '../types/upload.type';
@@ -88,6 +89,9 @@ export class SurcoApiClient {
         filters: (): Promise<Filters> => this.answer(this.client.GET('/api/filters')),
         view: (id: string): Promise<ViewDetail> =>
             this.answer(this.client.GET('/api/views/{id}', { params: { path: { id } } })),
+        /** The ones that can still be listened to, 1000 at most. For who keeps them */
+        available: (ids: string[]): Promise<Song[]> =>
+            this.answer(this.client.POST('/api/songs/available', { body: { ids } })),
         /** Permission to ask the transfer service for its parts, for some minutes */
         download: (id: string): Promise<TrackDownload> =>
             this.answer(this.client.GET('/api/tracks/{id}/download', { params: { path: { id } } })),

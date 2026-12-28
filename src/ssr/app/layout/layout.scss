@@ -11,6 +11,18 @@
     height: 100dvh;
 }
 
+/* It is not a problem of anybody: it only says why there is less */
+.layout__offline {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin: 0;
+    padding: 7px var(--ll-space-md);
+    border-bottom: 1px solid var(--ll-seam);
+    @include ll.caption;
+}
+
 .layout__body {
     display: flex;
     flex: 1;

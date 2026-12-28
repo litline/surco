@@ -8,7 +8,13 @@ import { LlDivider } from '@litline/design/divider';
 import { LlIcon } from '@litline/design/icon';
 import { LL_MENU } from '@litline/design/menu';
 
+import { DeviceStore } from '../../../device/device.store';
+
+import { FeedbackService } from '../../services/feedback.service';
 import { SessionStore } from '../../stores/session.store';
+
+/** ms to erase what the device keeps, before leaving */
+const PATIENCE = 3000;
 
 /** Who has entered, and the way out */
 @Component({
@@ -29,7 +35,7 @@ import { SessionStore } from '../../stores/session.store';
             <ng-template #menu>
                 <ll-menu>
                     <div llMenuHeader>{{ me.name }}</div>
-                    @if (me.authUrl) {
+                    @if (me.authUrl && !session.offline()) {
                         <a ll-menu-item [href]="me.authUrl"><ll-icon>person</ll-icon> {{ 'account.profile' | transloco }}</a>
                     }
                     @if (session.administrates()) {
@@ -37,10 +43,13 @@ import { SessionStore } from '../../stores/session.store';
                             <ll-icon>group</ll-icon> {{ 'admin.title' | transloco }}
                         </a>
                     }
-                    <ll-divider />
-                    <button ll-menu-item type="button" (triggered)="leave()">
-                        <ll-icon>logout</ll-icon> {{ 'account.logout' | transloco }}
-                    </button>
+                    <!-- Without network the session can not be closed -->
+                    @if (!session.offline()) {
+                        <ll-divider />
+                        <button ll-menu-item type="button" (triggered)="leave()">
+                            <ll-icon>logout</ll-icon> {{ 'account.logout' | transloco }}
+                        </button>
+                    }
                 </ll-menu>
             </ng-template>
         }
@@ -52,10 +61,18 @@ export class AccountMenu {
 
     protected readonly session = inject(SessionStore);
 
+    private readonly device = inject(DeviceStore);
+    private readonly feedback = inject(FeedbackService);
     private readonly form = viewChild<ElementRef<HTMLFormElement>>('logout');
 
-    protected leave() {
+    protected async leave() {
+        if (this.device.collections().length && !(await this.feedback.confirm('account.leave', undefined, null))) {
+            return;
+        }
+
         this.leaving.emit();
+        // If it takes too long, it is finished the next time that somebody opens Surco
+        await Promise.race([this.device.wipe(), new Promise((resolve) => setTimeout(resolve, PATIENCE))]);
         this.form()?.nativeElement.submit();
     }
 }

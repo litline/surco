@@ -1,19 +1,18 @@
 import { DOCUMENT } from '@angular/common';
 import { computed, inject, Injectable, InjectionToken, signal } from '@angular/core';
 
-import { QueueState } from '@litline/vitral/transfer';
-
 import { Song } from '@package';
 
 import { CommonTokens } from '@common/common.tokens';
-import { ConnectionService } from '@common/services/connection.service';
 import { FeedbackService } from '@common/services/feedback.service';
 import { SessionStore } from '@common/stores/session.store';
+
+import { DeviceStore } from '../device/device.store';
 
 import { AudioSource } from './audio-source.service';
 import { listenToLockScreen, placeInLockScreen, showInLockScreen } from './functions/lock-screen.function';
 import { shuffled } from './functions/shuffled.function';
-import { SongLoader } from './song-loader.class';
+import { LoaderService } from './loader.service';
 
 export const AUDIO = new InjectionToken<() => HTMLAudioElement>('AUDIO', {
     providedIn: 'root',
@@ -59,7 +58,7 @@ const NETWORK = 2;
 @Injectable({ providedIn: 'root' })
 export class PlayerStore {
     private readonly api = inject(CommonTokens.API);
-    private readonly connection = inject(ConnectionService);
+    private readonly device = inject(DeviceStore);
     private readonly feedback = inject(FeedbackService);
     private readonly session = inject(SessionStore);
     private readonly source = inject(AudioSource);
@@ -68,11 +67,7 @@ export class PlayerStore {
     private readonly window = this.document.defaultView;
     private readonly lockScreen = this.window?.navigator.mediaSession as MediaSession | undefined;
     private readonly overlap = /Android/i.test(this.window?.navigator.userAgent ?? '') ? OVERLAP : 0;
-    private readonly loader = new SongLoader({
-        pass: (id) => this.api.songs.download(id),
-        open: () => this.connection.open(),
-        onState: (state) => this.network.set(state),
-    });
+    private readonly loader = inject(LoaderService);
     private readonly tabs = typeof BroadcastChannel === 'undefined' ? undefined : new BroadcastChannel('surco-player');
 
     private audios: HTMLAudioElement[] = [];
@@ -96,7 +91,6 @@ export class PlayerStore {
     private readonly second = signal(0);
     private readonly length = signal(0);
     private readonly arrived = signal(0);
-    private readonly network = signal<QueueState>('idle');
     private readonly mixed = signal(false);
     private readonly repeats = signal<Repeat>('off');
 
@@ -115,7 +109,7 @@ export class PlayerStore {
     public readonly repeat = this.repeats.asReadonly();
     /** Why there is no sound, when it is not a matter of a moment */
     public readonly problem = computed(() => {
-        const state = this.network();
+        const state = this.loader.state();
 
         return this.waiting() && (state === 'blocked' || state === 'offline' || state === 'unavailable')
             ? state
@@ -146,10 +140,15 @@ export class PlayerStore {
     }
 
     /** These songs, from one of them */
-    public play(songs: Song[], from = 0, shuffle = this.mixed()) {
-        if (!songs.length) {
+    public play(all: Song[], start = 0, shuffle = this.mixed()) {
+        if (!all.length) {
             return;
         }
+
+        // Without network, only what is here. If there is nothing, it waits
+        const here = all.filter((song) => this.reachable(song));
+        const songs = here.length ? here : all;
+        const from = Math.max(0, songs.indexOf(all[start]));
 
         this.start();
         const items = songs.map((song) => ({ key: ++this.keys, song }));
@@ -423,7 +422,12 @@ export class PlayerStore {
         if (!this.counted && this.duration() && this.heard >= Math.min(LISTENED, this.duration() / 2)) {
             this.counted = true;
             // It is only to know what people like: it does not matter if one is lost
-            this.api.songs.play(this.song()!.id).catch(() => {});
+            this.api.songs.play(this.song()!.id).catch(({ status }: { status?: number }) => {
+                // What is kept here would go on playing for whoever can not listen anymore
+                if (status === 401 || status === 403) {
+                    void this.session.refresh();
+                }
+            });
         }
 
         if (Date.now() - this.saved > SAVE_EVERY) {
@@ -451,9 +455,21 @@ export class PlayerStore {
             return this.place();
         }
 
-        const next = this.place() + 1;
+        const items = this.items();
+        const { length } = items;
+        const place = this.place();
+        const later = Array.from({ length: length - 1 }, (_, step) => place + 1 + step)
+            .filter((index) => this.repeats() === 'all' || index < length)
+            .map((index) => index % length);
+        const next = later.find((index) => this.reachable(items[index].song)) ?? later[0];
 
-        return next < this.items().length ? next : this.repeats() === 'all' ? 0 : undefined;
+        // Alone, and repeating all of it
+        return next ?? (this.repeats() === 'all' ? place : undefined);
+    }
+
+    /** Without network there is no need to wait for one that is not here, when there are others that are */
+    private reachable({ id }: Song) {
+        return !this.session.offline() || this.device.has(id) || this.loader.reach(id, 0) === 1;
     }
 
     private advance(asked: boolean) {
@@ -520,12 +536,14 @@ export class PlayerStore {
 
     private bring() {
         const items = this.items();
-        const wanted = Array.from({ length: AHEAD + 1 }, (_, step) => {
+        const songs = Array.from({ length: AHEAD + 1 }, (_, step) => {
             const index = this.place() + step;
 
-            return items[this.repeats() === 'all' ? index % items.length : index]?.song.id;
-        }).filter((id) => id !== undefined);
+            return items[this.repeats() === 'all' ? index % items.length : index]?.song;
+        }).filter((song) => song !== undefined);
+        const wanted = songs.map(({ id }) => id);
 
+        this.device.meet(songs);
         this.loader.want(wanted);
         this.source.keep(wanted);
     }

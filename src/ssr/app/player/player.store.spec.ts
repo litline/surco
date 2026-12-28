@@ -7,6 +7,8 @@ import { FakeAudio } from '@mocks/audio.mock';
 import { FeedbackService } from '@common/services/feedback.service';
 import { SessionStore } from '@common/stores/session.store';
 
+import { DeviceStore } from '../device/device.store';
+
 import { AudioSource } from './audio-source.service';
 import { AUDIO, PlayerStore } from './player.store';
 import { SongLoader } from './song-loader.class';
@@ -277,6 +279,40 @@ describe('PlayerStore', () => {
         expect(refuse).toHaveBeenLastCalledWith('player.gone', { title: 'Song two' });
         await settle();
         expect(player.playing()).toBe(false);
+    });
+
+    it('should go on without network with what this device keeps', async () => {
+        vi.spyOn(TestBed.inject(SessionStore), 'offline').mockReturnValue(true);
+        vi.spyOn(SongLoader.prototype, 'reach').mockReturnValue(0);
+        const kept = new Set(['one', 'three']);
+        vi.spyOn(TestBed.inject(DeviceStore), 'has').mockImplementation((id) => kept.has(id));
+
+        player.play([TWO, ONE, THREE]);
+        expect(titles()).toStrictEqual(['one', 'three']);
+        await settle();
+        player.add([TWO], 'next');
+        player.next();
+        expect(player.song()).toBe(THREE);
+
+        // There is nothing else: it waits for the one that comes later
+        kept.clear();
+        player.toggleRepeat();
+        player.next();
+        expect(player.song()).toBe(ONE);
+        player.play([TWO]);
+        expect(player.song()).toBe(TWO);
+    });
+
+    it('should notice that this person can not listen anymore, although it plays from the device', async () => {
+        const refresh = vi.spyOn(TestBed.inject(SessionStore), 'refresh').mockResolvedValue();
+        api.songs.play.mockRejectedValue({ status: 403 });
+        player.play([ONE]);
+        await settle();
+        heard().opens(100);
+        heard().reaches(31);
+        await settle();
+
+        expect(refresh).toHaveBeenCalled();
     });
 
     it('should say that the session is over', async () => {

@@ -75,6 +75,7 @@ describe('SurcoApiClient', () => {
             [() => client.artists.get('triana'), 'GET /api/artists/triana'],
             [() => client.songs.filters(), 'GET /api/filters'],
             [() => client.songs.view('pop'), 'GET /api/views/pop'],
+            [() => client.songs.available(['one']), 'POST /api/songs/available', { ids: ['one'] }],
             [() => client.songs.download('one'), 'GET /api/tracks/one/download'],
             [() => client.songs.play('one'), 'POST /api/tracks/one/plays'],
             [

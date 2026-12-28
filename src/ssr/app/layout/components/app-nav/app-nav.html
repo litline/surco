@@ -8,7 +8,11 @@
             [attr.aria-current]="here() === item.path ? 'page' : null"
             [style.--ll-line]="item.path === '/catalog/upload' ? (uploads.progress()?.percent ?? 0) / 100 : null"
         >
-            <ll-icon [size]="21">{{ item.icon }}</ll-icon>
+            @if (item.glyph) {
+                <ll-glyph [name]="item.glyph" size="21" />
+            } @else {
+                <ll-icon [size]="21">{{ item.icon }}</ll-icon>
+            }
             <span class="app-nav__label">{{ item.label | transloco }}</span>
             @if (item.meta) {
                 <span class="app-nav__meta">{{ item.meta }}</span>

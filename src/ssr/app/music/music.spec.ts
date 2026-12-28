@@ -1,6 +1,6 @@
 import { Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRouteSnapshot, Router, RouterStateSnapshot } from '@angular/router';
+import { ActivatedRouteSnapshot, RedirectCommand, Router, RouterStateSnapshot } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
 import { ADA_ME, getApi, getSong, PATIO } from '@mocks/api.mock';
@@ -12,6 +12,8 @@ import { Album, ArtistDetail, Filters, Me } from '@package';
 
 import { SessionStore } from '@common/stores/session.store';
 
+import { DeviceStore } from '../device/device.store';
+import { ICollection } from '../device/interfaces/device.interface';
 import { PlayerStore } from '../player/player.store';
 
 import { AlbumPage } from './album/album';
@@ -20,7 +22,7 @@ import { ArtistPage } from './artist/artist';
 import { Artists } from './artists/artists';
 import { Explore } from './explore/explore';
 import { Home } from './home/home';
-import { albumsResolver, exploreResolver, searchResolver } from './music.resolvers';
+import { albumsResolver, exploreResolver, homeResolver, searchResolver } from './music.resolvers';
 import { MusicStore } from './music.store';
 import { Search } from './search/search';
 import { ViewPage } from './view/view';
@@ -108,6 +110,37 @@ describe('music', () => {
             await screen.settle();
             expect(screen.text()).toContain('Algo ha fallado');
         });
+    });
+
+    it('should show without network what this device keeps, and where it is', async () => {
+        await enter(LISTENER);
+        const kept = { id: 'album:patio', kind: 'album', detail: { ...PATIO, title: 'As it was' } } as unknown as ICollection;
+        vi.spyOn(TestBed.inject(DeviceStore), 'find').mockImplementation((id) => (id === kept.id ? kept : undefined));
+        const go = () =>
+            TestBed.runInInjectionContext(() => homeResolver({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot));
+        api.home.mockResolvedValue({ views: [], recent: [], latest: [] });
+        await expect(go()).resolves.toBe(true);
+
+        // Surco is down, and nobody has noticed it yet
+        api.albums.get.mockRejectedValue(down);
+        await music.album.load('patio');
+        expect(music.album.data()?.title).toBe('As it was');
+        api.albums.get.mockRejectedValue(gone);
+        await music.album.load('patio');
+        expect(music.album.problem()).toBe('missing');
+
+        window.dispatchEvent(new Event('offline'));
+        api.albums.get.mockClear();
+        await music.album.load('patio');
+        expect(music.album.data()?.title).toBe('As it was');
+        expect(api.albums.get).not.toHaveBeenCalled();
+        expect(String((go() as unknown as RedirectCommand).redirectTo)).toBe('/downloads');
+
+        api.albums.list.mockRejectedValue(down);
+        await music.albums.load();
+        const screen = await render(Albums);
+        expect(screen.text()).toContain('Esto necesita conexión');
+        expect(screen.all<HTMLAnchorElement>('.surco-empty a')[0].pathname).toBe('/downloads');
     });
 
     it('should show every record', async () => {

@@ -13,6 +13,7 @@
                 </p>
             </div>
             <app-play-buttons [songs]="songs()">
+                <app-download-button [what]="{ kind: 'album', detail: album }" />
                 @if (session.curates()) {
                     <a ll-button="text" [routerLink]="['/catalog/albums', album.id]">
                         <ll-icon>edit</ll-icon> {{ 'edit' | transloco }}

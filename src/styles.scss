@@ -234,6 +234,12 @@ a:not([class]) {
     min-height: 0;
 }
 
+/* A menu only knows where its icons go: a glyph arrives with the text */
+.ll-menu-item__label > .ll-glyph {
+    margin-inline-end: 10px;
+    color: var(--ll-ink-soft);
+}
+
 /* A message covers neither what is playing nor the menu of a phone */
 .ll-snack-bar {
     translate: 0 calc(-1 * (var(--surco-player) + var(--surco-bottom)));

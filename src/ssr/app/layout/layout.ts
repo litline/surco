@@ -29,6 +29,7 @@ import { screenScroll } from '@common/functions/screen-scroll.function';
 import { APP_VERSION } from '@common/providers/app-version.provider';
 import { SessionStore } from '@common/stores/session.store';
 
+import { DownloadsStore } from '../device/downloads.store';
 import { PlayerBar } from '../player/components/player-bar/player-bar';
 import { PlayerStore } from '../player/player.store';
 
@@ -67,6 +68,7 @@ export class Layout {
     /** The logo draws itself when the page is ready */
     protected readonly drawn = signal(false);
 
+    private readonly downloads = inject(DownloadsStore);
     private readonly url = currentUrl();
     private readonly path = computed(() => this.url().split(/[?#]/)[0]);
 
@@ -76,9 +78,19 @@ export class Layout {
 
         // Only in the browser, and only for whoever is inside
         afterRenderEffect(() => {
-            if (this.session.state() === 'ready') {
-                untracked(() => this.player.start());
-            }
+            const state = this.session.state();
+
+            untracked(() => {
+                if (state === 'ready') {
+                    this.player.start();
+                    this.downloads.start();
+                } else if (state === 'forbidden') {
+                    this.player.forget();
+                } else {
+                    // What is kept in the device would go on playing
+                    this.player.pause();
+                }
+            });
         });
 
         // Another screen starts from the top, and one of before, where it was

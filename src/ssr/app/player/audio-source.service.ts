@@ -34,7 +34,12 @@ export class AudioSource {
             }
         });
         this.ready = this.worker?.register('/sw.js', { updateViaCache: 'none' }).then(
-            () => this.controlled(),
+            () => {
+                // To open without network
+                void this.worker!.ready.then(({ active }) => active?.postMessage({ type: 'app' }));
+
+                return this.controlled();
+            },
             () => {},
         );
     }

@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 
 import { TranslocoPipe } from '@jsverse/transloco';
 
+import { LlGlyph, LlGlyphName } from '@litline/design/glyph';
 import { LlIcon } from '@litline/design/icon';
 
 import { currentUrl } from '@common/functions/current-url.function';
@@ -12,10 +13,18 @@ import { SessionStore } from '@common/stores/session.store';
 import { CatalogStore } from '../../../catalog/stores/catalog.store';
 import { UploadsStore } from '../../../catalog/stores/uploads.store';
 
+interface IItem {
+    path: string;
+    icon?: string;
+    glyph?: LlGlyphName;
+    label: string;
+    meta: string;
+}
+
 /** The screens. Only the curators have the last ones. At the bottom of the window in phones */
 @Component({
     selector: 'app-nav',
-    imports: [BytesPipe, LlIcon, RouterLink, TranslocoPipe],
+    imports: [BytesPipe, LlGlyph, LlIcon, RouterLink, TranslocoPipe],
     templateUrl: './app-nav.html',
     styleUrl: './app-nav.scss',
 })
@@ -27,11 +36,12 @@ export class AppNav {
 
     protected readonly session = inject(SessionStore);
 
-    protected readonly items = computed(() => [
+    protected readonly items = computed<IItem[]>(() => [
         { path: '/', icon: 'home', label: 'home.title', meta: '' },
         { path: '/artists', icon: 'artist', label: 'artists.title', meta: '' },
         { path: '/search', icon: 'search', label: 'search.title', meta: '' },
         { path: '/explore', icon: 'explore', label: 'explore.title', meta: '' },
+        { path: '/downloads', glyph: 'offline', label: 'downloads.title', meta: '' },
         ...(this.session.curates() ? this.ofCurators() : []),
     ]);
     protected readonly here = computed(() => {

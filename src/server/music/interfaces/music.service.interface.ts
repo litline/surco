@@ -6,6 +6,7 @@ import {
     Filters,
     Home,
     SearchResults,
+    Song,
     SongFilter,
     SongOrder,
     Songs,
@@ -34,6 +35,8 @@ export interface IArtistService {
 export interface ISongService {
     songs(filter: SongFilter, order?: SongOrder): Promise<Songs>;
     view(id: string): Promise<ViewDetail>;
+    /** The ones of these that are still published, in any order */
+    available(ids: string[]): Promise<Song[]>;
     filters(): Promise<Filters>;
     search(text: string): Promise<SearchResults>;
 }

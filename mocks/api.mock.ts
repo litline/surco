@@ -15,7 +15,7 @@ export function getApi() {
         search: no(),
         access: no(),
         artists: { list: no(), get: no() },
-        songs: { list: no(), filters: no(), view: no(), download: no(), play: no() },
+        songs: { list: no(), filters: no(), view: no(), available: no(), download: no(), play: no() },
         views: { list: no(), create: no(), update: no(), setCover: no(), order: no(), delete: no() },
         albums: { list: no(), get: no() },
         catalog: {

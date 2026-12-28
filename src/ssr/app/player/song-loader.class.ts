@@ -12,6 +12,8 @@ import {
 
 import { TrackDownload } from '@package';
 
+import { ILocalSong, ISongFile } from '../device/interfaces/device.interface';
+
 /** Connections of each listener. The transfer service has them counted */
 const CONNECTIONS = 4;
 /** More than the parts of any song */
@@ -34,6 +36,11 @@ interface IWaiting {
 
 interface ISong {
     id: string;
+    /** The one of this device, once it has been looked for */
+    looking?: Promise<ILocalSong | undefined>;
+    local?: ILocalSong;
+    /** It has arrived whole, and it is being kept */
+    keeping?: boolean;
     /** Its parts are numbered from here in the queue, which counts how many times each one fails */
     base: number;
     /** Its size is known with the first permission */
@@ -54,6 +61,12 @@ export interface ISongLoaderOptions {
     pass(song: string): Promise<TrackDownload>;
     open(): Promise<IConnection>;
     onState(state: QueueState): void;
+    /** The one that is kept in this device */
+    find?(song: string): Promise<ILocalSong | undefined>;
+    /** One that has arrived whole */
+    keep?(song: string, file: ISongFile, parts: Bytes[]): Promise<void>;
+    /** It is not there, or not for this person. Nobody may be waiting for it */
+    refused?(song: string, error: unknown): void;
     /** ms until what failed is asked for again */
     again?: number;
 }
@@ -67,6 +80,8 @@ export class SongLoader implements IPartJob {
     private readonly songs = new Map<string, ISong>();
     /** In the order they will play */
     private wanted: string[] = [];
+    /** To keep them in this device, when there is nothing to bring to play */
+    private aside: string[] = [];
     private waiting: IWaiting[] = [];
     private readonly running = new Map<number, { song: ISong; part: number }>();
     private bases = 0;
@@ -79,10 +94,24 @@ export class SongLoader implements IPartJob {
         });
     }
 
-    /** Only these ones are kept, and they are brought whole. The rest is forgotten */
+    /** The ones that will play. They are brought whole, and the ones of before are forgotten */
     public want(ids: string[]) {
         this.wanted = [...new Set(ids)];
-        this.songs.forEach((_, id) => !this.wanted.includes(id) && this.songs.delete(id));
+        this.settle();
+    }
+
+    /** The ones to keep in this device. They wait for the ones that will play */
+    public bring(ids: string[]) {
+        this.aside = [...new Set(ids)];
+        this.settle();
+        // One that played before anybody asked for it
+        this.aside.forEach((id) => void this.keep(this.song(id)));
+    }
+
+    private settle() {
+        const all = new Set([...this.wanted, ...this.aside]);
+
+        this.songs.forEach((_, id) => !all.has(id) && this.songs.delete(id));
         this.waiting = this.waiting.filter((one) => {
             const kept = this.songs.has(one.song);
 
@@ -92,20 +121,27 @@ export class SongLoader implements IPartJob {
 
             return kept;
         });
-        this.wanted.forEach((id) => void this.prepare(this.song(id)));
+        all.forEach((id) => void this.prepare(this.song(id)));
         this.move();
     }
 
     /** What there is from a byte to the end of its part. Without bytes, it is after the end */
     public async read(id: string, from: number): Promise<{ bytes?: Bytes; size: number; type: string }> {
         const song = this.song(id);
-        const { size, type, partSize } = await this.passOf(song);
+        const { size, type, partSize } = (await this.look(song)) ?? (await this.passOf(song));
 
         if (from >= size) {
             return { size, type };
         }
 
         const part = Math.floor(from / partSize);
+        const kept = await this.kept(song, part);
+
+        if (kept) {
+            return { size, type, bytes: kept.slice(from - part * partSize) };
+        }
+
+        await this.passOf(song);
         song.focus = part;
         const bytes = song.parts[part] ?? (await this.wait(song, part));
 
@@ -115,18 +151,29 @@ export class SongLoader implements IPartJob {
     /** All of it, for when it can not be given by pieces */
     public async whole(id: string): Promise<Blob> {
         const song = this.song(id);
-        const { size, type, partSize } = await this.passOf(song);
-        const parts = Array.from(
-            { length: partCount(size, partSize) },
-            (_, part) => song.parts[part] ?? this.wait(song, part),
-        );
+        const { size, type, partSize } = (await this.look(song)) ?? (await this.passOf(song));
+        const parts = Array.from({ length: partCount(size, partSize) }, async (_, part) => {
+            const kept = await this.kept(song, part);
+
+            if (kept) {
+                return kept;
+            }
+
+            await this.passOf(song);
+
+            return song.parts[part] ?? this.wait(song, part);
+        });
 
         return new Blob(await Promise.all(parts), { type });
     }
 
     /** Which part of a song is here, from one place on. Both from 0 to 1 */
     public reach(id: string, from: number): number {
-        const { pass, parts } = this.songs.get(id) ?? {};
+        const { pass, parts, local } = this.songs.get(id) ?? {};
+
+        if (local) {
+            return 1;
+        }
 
         if (!pass || !parts) {
             return from;
@@ -235,6 +282,7 @@ export class SongLoader implements IPartJob {
         if (!song.parts[part]) {
             song.parts[part] = bytes;
             song.have++;
+            void this.keep(song);
         }
 
         this.waiting = this.waiting.filter((one) => {
@@ -318,12 +366,12 @@ export class SongLoader implements IPartJob {
     private toBring() {
         let bytes = 0;
 
-        return this.wanted
+        return [...new Set([...this.wanted, ...this.aside])]
             .map((id) => this.song(id))
-            .filter(({ pass, failure }, index) => {
+            .filter(({ pass, local, failure }, index) => {
                 bytes += pass?.size ?? 0;
 
-                return pass && !failure && (index < 2 || bytes <= MEMORY);
+                return pass && !local && !failure && (index < 2 || bytes <= MEMORY);
             })
             .filter(({ pass, have }) => have < partCount(pass!.size, pass!.partSize));
     }
@@ -331,12 +379,47 @@ export class SongLoader implements IPartJob {
     /** Its size, to begin to bring it. Without network it goes on trying, while it is wanted */
     private async prepare(song: ISong) {
         try {
-            await this.passOf(song);
+            if (!(await this.look(song))) {
+                await this.passOf(song);
+            }
+
             this.move();
         } catch {
             if (!song.failure && this.songs.get(song.id) === song) {
                 setTimeout(() => this.songs.get(song.id) === song && void this.prepare(song), this.options.again ?? AGAIN);
             }
+        }
+    }
+
+    /** The device is asked once. It has it whole, or it does not have it */
+    private look(song: ISong) {
+        song.looking ??= (this.options.find?.(song.id) ?? Promise.resolve(undefined)).then(
+            (local) => (song.local = local),
+            () => undefined,
+        );
+
+        return song.looking;
+    }
+
+    private async kept(song: ISong, part: number) {
+        try {
+            return await song.local?.part(part);
+        } catch {
+            // Damaged, or it has just been erased. From here on it comes from the network
+            song.local = undefined;
+            song.looking = Promise.resolve(undefined);
+
+            return undefined;
+        }
+    }
+
+    private async keep(song: ISong) {
+        const { id, pass, parts, have, keeping } = song;
+
+        if (pass && !keeping && have === partCount(pass.size, pass.partSize)) {
+            song.keeping = true;
+            await this.options.keep?.(id, pass, parts as Bytes[]);
+            song.keeping = false;
         }
     }
 
@@ -359,6 +442,7 @@ export class SongLoader implements IPartJob {
             // Neither Surco nor Vitral being down says anything about the song
             if (status && status < 500) {
                 song.failure = error;
+                this.options.refused?.(song.id, error);
             }
 
             throw error;
@@ -367,6 +451,7 @@ export class SongLoader implements IPartJob {
 
     private refuse(song: ISong, error: unknown) {
         song.failure = error;
+        this.options.refused?.(song.id, error);
         this.waiting = this.waiting.filter((one) => {
             if (one.song === song.id) {
                 one.reject(error);

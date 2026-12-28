@@ -4,6 +4,10 @@ import { SongFilter, SongOrder } from '@package';
 
 import { CommonTokens } from '@common/common.tokens';
 import { onceRendered } from '@common/functions/once-rendered.function';
+import { SessionStore } from '@common/stores/session.store';
+
+import { DeviceStore } from '../device/device.store';
+import { DownloadableKind } from '../device/interfaces/device.interface';
 
 type Problem = 'error' | 'missing';
 
@@ -43,13 +47,15 @@ function loaded<T extends object, A extends unknown[] = []>(
 @Injectable({ providedIn: 'root' })
 export class MusicStore {
     private readonly api = inject(CommonTokens.API);
+    private readonly device = inject(DeviceStore);
+    private readonly session = inject(SessionStore);
 
     public readonly home = loaded('HOME', () => this.api.home());
     public readonly albums = loaded('ALBUMS', () => this.api.albums.list());
-    public readonly album = loaded('ALBUM', (id: string) => this.api.albums.get(id));
+    public readonly album = loaded('ALBUM', (id: string) => this.orKept('album', id, () => this.api.albums.get(id)));
     public readonly artists = loaded('ARTISTS', () => this.api.artists.list());
     public readonly artist = loaded('ARTIST', (id: string) => this.api.artists.get(id));
-    public readonly view = loaded('VIEW', (id: string) => this.api.songs.view(id));
+    public readonly view = loaded('VIEW', (id: string) => this.orKept('view', id, () => this.api.songs.view(id)));
     public readonly filters = loaded('FILTERS', () => this.api.songs.filters());
     public readonly songs = loaded('SONGS', (filter: SongFilter, order?: SongOrder) =>
         this.api.songs.list(filter, order),
@@ -57,4 +63,25 @@ export class MusicStore {
     public readonly found = loaded('FOUND', async (text: string) =>
         text ? this.api.search(text) : { artists: [], albums: [], songs: [] },
     );
+
+    /** Without network, what was asked to keep is seen as it was */
+    private async orKept<T>(kind: DownloadableKind, id: string, ask: () => Promise<T>): Promise<T> {
+        const kept = this.device.find(`${kind}:${id}`)?.detail as T | undefined;
+
+        if (kept && this.session.offline()) {
+            return kept;
+        }
+
+        try {
+            return await ask();
+        } catch (error) {
+            const { status = 500 } = error as { status?: number };
+
+            if (kept && status >= 500) {
+                return kept;
+            }
+
+            throw error;
+        }
+    }
 }

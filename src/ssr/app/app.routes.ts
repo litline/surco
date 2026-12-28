@@ -81,6 +81,10 @@ export const routes: Routes = [
                         loadComponent: () => import('./player/now/now').then((c) => c.Now),
                     },
                     {
+                        path: 'downloads',
+                        loadComponent: () => import('./device/downloads/downloads').then((c) => c.DownloadsPage),
+                    },
+                    {
                         path: 'admin',
                         loadComponent: () => import('./admin/admin').then((c) => c.Admin),
                     },

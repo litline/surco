@@ -153,6 +153,18 @@ describe('What listeners find', () => {
         await expect(surco.listen.play(BOB, ids[0])).rejects.toMatchObject({ status: 404 });
     });
 
+    it('should say which songs can still be listened to', async () => {
+        const { ids } = await publish('Uno', 'Ana', { Una: ['Ana'], Dos: ['Ana'] });
+        const draft = await surco.record(['Secreta'], { title: 'Borrador', artist: 'Ana' });
+        const all = [...ids, ...draft.ids, ADA];
+
+        await expect(surco.songs.available(all)).resolves.toHaveLength(2);
+        await surco.albums.withdrawTrack(ADA, ids[1], true);
+        await expect(surco.songs.available(all)).resolves.toStrictEqual([
+            expect.objectContaining({ id: ids[0], title: 'Una', album: expect.objectContaining({ title: 'Uno' }) }),
+        ]);
+    });
+
     it('should remember what each one has listened to', async () => {
         const one = await publish('Uno', 'Ana', { A: ['Ana'], B: ['Ana'] });
         const two = await publish('Dos', 'Ana', { C: ['Ana'] });

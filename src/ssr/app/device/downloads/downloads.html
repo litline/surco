@@ -1,0 +1,96 @@
+<main class="surco-main">
+    <header class="surco-header">
+        <div>
+            <h1 class="ll-headline-lg">{{ 'downloads.title' | transloco }}</h1>
+            <p class="ll-body-md surco-muted">{{ 'downloads.text' | transloco }}</p>
+        </div>
+        @if (here().length) {
+            <app-play-buttons [songs]="here()" />
+        }
+    </header>
+    @if (device.ready()) {
+        @if (device.full()) {
+            <ll-alert class="space" color="warning" icon="storage">{{ 'downloads.full' | transloco }}</ll-alert>
+        } @else if (downloads.pending().length && session.offline()) {
+            <ll-alert class="space" color="info" icon="wifi_off">{{ 'downloads.waiting' | transloco }}</ll-alert>
+        }
+        @if (rows().length) {
+            <ul class="rows">
+                @for (row of rows(); track row.id) {
+                    <li class="row">
+                        <a class="row__link" [routerLink]="row.link">
+                            <app-album-cover size="small" [coverId]="row.coverId" [name]="row.name" />
+                            <span class="row__name">
+                                <span class="ll-body-md">{{ row.name }}</span>
+                                <span class="ll-body-sm surco-muted ll-tabular">
+                                    {{
+                                        [
+                                            row.line,
+                                            row.progress.done === row.progress.total
+                                                ? ((row.progress.total === 1 ? 'albums.song' : 'albums.songs')
+                                                  | transloco: { count: row.progress.total })
+                                                : ('downloads.some' | transloco: row.progress),
+                                        ] | join
+                                    }}
+                                </span>
+                            </span>
+                        </a>
+                        <button
+                            ll-icon-button="text"
+                            type="button"
+                            [attr.aria-label]="'downloads.remove' | transloco: { name: row.name }"
+                            (click)="downloads.leave(row.id)"
+                        >
+                            <ll-icon>close</ll-icon>
+                        </button>
+                    </li>
+                }
+            </ul>
+        }
+        @if (songs().length) {
+            <h2 class="ll-title-md surco-subtitle">{{ 'downloads.songs' | transloco }}</h2>
+            <app-song-list class="songs" [songs]="songs()" />
+        }
+        @if (!rows().length && !songs().length) {
+            <div class="surco-empty">
+                <ll-glyph name="offline" size="32" />
+                <p class="ll-body-md surco-muted">{{ 'downloads.none' | transloco }}</p>
+            </div>
+        }
+        @if (heard().length) {
+            <h2 class="ll-title-md surco-subtitle">{{ 'downloads.heard' | transloco }}</h2>
+            <p class="ll-body-sm surco-muted">{{ 'downloads.heardText' | transloco }}</p>
+            <app-song-list class="songs" [songs]="heard()" />
+        }
+        <section class="used">
+            <h2 class="ll-title-md">{{ 'downloads.space' | transloco }}</h2>
+            <p class="ll-body-sm surco-muted ll-tabular">
+                {{
+                    'downloads.used'
+                        | transloco
+                            : { downloaded: device.used().downloaded | bytes, heard: device.used().cached | bytes }
+                }}
+            </p>
+            <div class="used__controls">
+                <ll-form-field>
+                    <ll-label>{{ 'downloads.limit' | transloco }}</ll-label>
+                    <ll-select [value]="device.limit()" (selectionChange)="device.setLimit($any($event.value))">
+                        @for (limit of limits; track limit) {
+                            <ll-option [value]="limit">
+                                {{ limit ? (limit | bytes) : ('downloads.nothing' | transloco) }}
+                            </ll-option>
+                        }
+                    </ll-select>
+                </ll-form-field>
+                <button ll-button type="button" [disabled]="!device.used().cached" (click)="device.emptyCache()">
+                    {{ 'downloads.empty' | transloco }}
+                </button>
+                <button ll-button type="button" [disabled]="!device.kept().size && !device.collections().length" (click)="erase()">
+                    {{ 'downloads.erase.confirm' | transloco }}
+                </button>
+            </div>
+        </section>
+    } @else if (device.unable()) {
+        <p class="surco-empty ll-body-md surco-muted">{{ 'downloads.unable' | transloco }}</p>
+    }
+</main>

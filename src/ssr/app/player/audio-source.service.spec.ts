@@ -5,7 +5,12 @@ import { SongLoader } from './song-loader.class';
 
 describe('AudioSource', () => {
     const getWorker = () =>
-        Object.assign(new EventTarget(), { controller: null as object | null, register: vi.fn(async () => ({})) });
+        Object.assign(new EventTarget(), {
+            controller: null as object | null,
+            register: vi.fn(async () => ({})),
+            ready: Promise.resolve({ active: { postMessage: keepApp } }),
+        });
+    const keepApp = vi.fn();
     let worker: ReturnType<typeof getWorker>;
     const loader = { read: vi.fn(), whole: vi.fn(async () => new Blob(['x'])) };
     const asLoader = loader as unknown as SongLoader;
@@ -32,6 +37,8 @@ describe('AudioSource', () => {
 
         await expect(address).resolves.toBe('/audio/one');
         expect(worker.register).toHaveBeenCalledWith('/sw.js', { updateViaCache: 'none' });
+        // To open without network the next time
+        expect(keepApp).toHaveBeenCalledWith({ type: 'app' });
     });
 
     it('should answer what the worker asks for', async () => {

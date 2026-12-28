@@ -1,5 +1,5 @@
 import { inject } from '@angular/core';
-import { ActivatedRouteSnapshot, ResolveFn } from '@angular/router';
+import { ActivatedRouteSnapshot, RedirectCommand, ResolveFn, Router } from '@angular/router';
 
 import { SongOrder } from '@package';
 
@@ -23,7 +23,11 @@ const before =
         return true;
     };
 
-export const homeResolver = before((music) => music.home.load());
+const loadHome = before((music) => music.home.load());
+
+/** Without network, the first screen is what plays without it */
+export const homeResolver: ResolveFn<boolean> = (route, state) =>
+    inject(SessionStore).offline() ? new RedirectCommand(inject(Router).parseUrl('/downloads')) : loadHome(route, state);
 export const albumsResolver = before((music) => music.albums.load());
 export const albumResolver = before((music, { params }) => music.album.load(params['id']));
 export const artistsResolver = before((music) => music.artists.load());

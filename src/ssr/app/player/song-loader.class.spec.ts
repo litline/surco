@@ -76,6 +76,7 @@ describe('SongLoader', () => {
         await until(() => expect(asked).toHaveLength(4));
 
         const jumped = loader.read('a', 150);
+        await new Promise((resolve) => setTimeout(resolve));
         await until(() => expect(asked).toHaveLength(4));
         free.shift()!();
         await until(() => expect(asked.at(-1)).toBe('a 15'));
@@ -139,6 +140,43 @@ describe('SongLoader', () => {
         loader.wake();
         expect(loader.failureOf('a')).toBeUndefined();
         expect(open.mock.calls.length).toBeGreaterThan(1);
+    });
+
+    it('should play what this device keeps, and bring it again if it is damaged', async () => {
+        const part = vi.fn(async (index: number) => bytesOf('a').slice(index * PART, (index + 1) * PART));
+        const find = vi.fn(async (id: string) => (id === 'a' ? { size: 35, type: 'kept', partSize: PART, part } : undefined));
+        loader = new SongLoader({ pass, open, onState, find, again: 1 });
+        loader.want(['a', 'b']);
+
+        await until(() => expect(asked).toStrictEqual(['b 0', 'b 1', 'b 2', 'b 3']));
+        expect(loader.reach('a', 0)).toBe(1);
+        const { bytes, ...rest } = await loader.read('a', 13);
+        expect([...bytes!]).toStrictEqual([...bytesOf('a')].slice(13, 20));
+        expect(rest).toStrictEqual({ size: 35, type: 'kept' });
+        await expect(loader.whole('a')).resolves.toMatchObject({ size: 35, type: 'kept' });
+        expect(pass).toHaveBeenCalledTimes(1);
+
+        part.mockRejectedValue(new Error('damaged'));
+        await expect(loader.read('a', 0)).resolves.toMatchObject({ size: 35 });
+        expect(asked).toContain('a 0');
+    });
+
+    it('should give what arrives whole to be kept, after what plays', async () => {
+        const keep = vi.fn(async () => {});
+        loader = new SongLoader({ pass, open, onState, keep, again: 1 });
+        loader.bring(['c']);
+        loader.want(['a']);
+
+        await until(() => expect(keep).toHaveBeenCalledTimes(2));
+        const [song, file, parts] = keep.mock.calls.at(-1) as unknown as [string, object, Uint8Array[]];
+        expect(song).toBe('c');
+        expect(file).toMatchObject({ size: 35, partSize: PART });
+        expect(parts.map(({ length }) => length)).toStrictEqual([10, 10, 10, 5]);
+        // It was only being listened to, and now somebody asks for it
+        loader.bring(['a']);
+        expect(keep).toHaveBeenLastCalledWith('a', expect.anything(), expect.anything());
+        expect(loader.reach('c', 0)).toBe(0);
+        loader.bring([]);
     });
 
     it('should say that the session is over', async () => {

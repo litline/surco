@@ -67,6 +67,15 @@ export class SongService implements ISongService {
         return withoutNulls({ id, ...view, text: text || null, tracks: ids.length, ...(await this.show(ids, order)) });
     }
 
+    public async available(ids: string[]) {
+        const songs = await this.database.query<Song>(
+            `select ${SONG_COLUMNS} from ${SEEN_TRACKS} where file_id = any($1::uuid[]) and ${TRACK_SEEN}`,
+            [ids],
+        );
+
+        return songs.map((song) => withoutNulls(song));
+    }
+
     public async filters() {
         const words = async <T>(sql: string) =>
             (

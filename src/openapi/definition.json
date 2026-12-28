@@ -66,6 +66,9 @@
         "/api/songs": {
             "$ref": "./music/paths/songs.path.json"
         },
+        "/api/songs/available": {
+            "$ref": "./music/paths/songs-available.path.json"
+        },
         "/api/filters": {
             "$ref": "./music/paths/filters.path.json"
         },

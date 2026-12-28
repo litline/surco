@@ -6,6 +6,8 @@
             [number]="albumArtist() ? (song.track ?? null) : null"
             [duration]="song.duration ?? null"
             [state]="stateOf(song)"
+            [onDevice]="device.isDownloaded(song.id)"
+            [disabled]="session.offline() && !device.has(song.id)"
             (toggled)="toggle(song)"
         >
             @if (!albumArtist()) {
@@ -38,6 +40,16 @@
                     <button ll-menu-item type="button" (triggered)="player.add([song], 'last')">
                         <ll-icon>playlist_add</ll-icon> {{ 'song.last' | transloco }}
                     </button>
+                    @if (device.ready() && (device.find('song:' + song.id) || !device.wanted().has(song.id))) {
+                        <button
+                            ll-menu-item
+                            type="button"
+                            (triggered)="downloads.toggle({ kind: 'song', detail: song })"
+                        >
+                            <ll-glyph name="offline" />
+                            {{ (device.find('song:' + song.id) ? 'downloads.quit' : 'downloads.get') | transloco }}
+                        </button>
+                    }
                     @if (!albumArtist()) {
                         <a ll-menu-item [routerLink]="['/albums', song.album.id]">
                             <ll-glyph name="album" /> {{ 'song.album' | transloco }}

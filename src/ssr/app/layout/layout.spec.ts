@@ -59,6 +59,7 @@ describe('Layout', () => {
             'Artistas',
             'Buscar',
             'Explorar',
+            'Descargado',
         ]);
         // Nothing plays yet
         expect(all('app-player-bar')).toHaveLength(0);
@@ -75,6 +76,7 @@ describe('Layout', () => {
 
         expect(all('.app-nav__item').map((item) => item.getAttribute('aria-current'))).toStrictEqual([
             'page',
+            null,
             null,
             null,
             null,

@@ -9,6 +9,8 @@ import { LlIcon } from '@litline/design/icon';
 import { AlbumCover } from '@common/components/album-cover/album-cover';
 import { SessionStore } from '@common/stores/session.store';
 
+import { DownloadButton } from '../../device/components/download-button/download-button';
+
 import { Nothing } from '../components/nothing/nothing';
 import { PlayButtons } from '../components/play-buttons/play-buttons';
 import { SongList } from '../components/song-list/song-list';
@@ -17,7 +19,7 @@ import { MusicStore } from '../music.store';
 /** The songs that a curator chose with a filter */
 @Component({
     selector: 'app-view',
-    imports: [AlbumCover, LlButton, LlIcon, Nothing, PlayButtons, RouterLink, SongList, TranslocoPipe],
+    imports: [AlbumCover, DownloadButton, LlButton, LlIcon, Nothing, PlayButtons, RouterLink, SongList, TranslocoPipe],
     template: `
         <main class="surco-main">
             @if (view(); as view) {
@@ -33,6 +35,7 @@ import { MusicStore } from '../music.store';
                         </p>
                     </div>
                     <app-play-buttons [songs]="view.songs">
+                        <app-download-button [what]="{ kind: 'view', detail: view }" />
                         @if (session.curates()) {
                             <a ll-button="text" routerLink="/catalog/views">
                                 <ll-icon>edit</ll-icon> {{ 'edit' | transloco }}

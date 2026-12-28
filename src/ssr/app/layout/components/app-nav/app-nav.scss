@@ -30,7 +30,8 @@
     transition: background-color var(--ll-motion-fast);
     @include ll.type(body-md);
 
-    > .ll-icon {
+    > .ll-icon,
+    > ll-glyph {
         color: var(--ll-ink-soft);
     }
 
@@ -46,7 +47,8 @@
 .app-nav__item--here {
     font-weight: 500;
 
-    > .ll-icon {
+    > .ll-icon,
+    > ll-glyph {
         color: inherit;
     }
 
@@ -127,9 +129,9 @@
         height: 2px;
     }
 
-    .app-nav__item--apart::after {
-        inset-inline: 12px;
-        bottom: 2px;
+    /* There is no room for it, and the catalogue leads to it */
+    .app-nav__item--apart {
+        display: none;
     }
 
     .app-nav__label {

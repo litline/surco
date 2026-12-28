@@ -30,6 +30,10 @@ To start it locally, see [Quick start](../README.md#quick-start).
 | `mocks/`       | Fixtures of the specs (`@mocks/*`), with a Vitral in memory                                            |
 | `pruebas/`     | Phase 0: what was tried before starting. Nothing uses it                                               |
 
+**What the device keeps** is in `src/ssr/app/device/`. `DeviceStore` is the only one that writes the encrypted songs, and
+`public/sw.js` only keeps the files of the screens. With `npm start` there is nothing to keep: to see Surco open without
+its server, use `npm run build` and `npm run start:prod`.
+
 **What changes in Vitral waits its turn.** A change is written in PostgreSQL first (`dirty`), and `SyncService` repeats
 the calls to Vitral until both are equal. So a change is never lost because Vitral is down: the record says that it is
 waiting.

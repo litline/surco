@@ -18,7 +18,12 @@
     "account": {
         "menu": "Account",
         "profile": "Your account",
-        "logout": "Sign out"
+        "logout": "Sign out",
+        "leave": {
+            "title": "Log out?",
+            "text": "What you have downloaded on this device is deleted.",
+            "confirm": "Log out"
+        }
     },
     "welcome": {
         "title": "Your music, for your people",
@@ -326,6 +331,42 @@
             "offline": "There is no connection. It goes on by itself as soon as it is back.",
             "unavailable": "The music does not answer. It goes on by itself as soon as it does.",
             "blocked": "This network does not let the music through. Try another one."
+        }
+    },
+    "offline": {
+        "text": "No connection. What is on this device still plays.",
+        "missing": "This needs a connection.",
+        "see": "See downloads"
+    },
+    "downloads": {
+        "title": "Downloads",
+        "text": "Plays without a connection on this device.",
+        "get": "Download",
+        "quit": "Remove download",
+        "done": "Downloaded",
+        "some": "{{done}} of {{total}} songs",
+        "remove": "Remove the download of {{name}}",
+        "songs": "Songs",
+        "none": "Download records, views or single songs to listen without a connection.",
+        "heard": "Played recently",
+        "heardText": "It also plays without a connection. It is deleted on its own to make room, oldest first.",
+        "space": "Space",
+        "used": "Downloads take {{downloaded}}. What you have played, {{heard}}.",
+        "limit": "Keep of what you play, at most",
+        "nothing": "Nothing",
+        "empty": "Clear what you have played",
+        "full": "Nothing else fits on this device. Remove a download to go on.",
+        "waiting": "The rest will arrive when the connection is back.",
+        "unable": "This browser does not allow keeping music. It happens in private windows.",
+        "leave": {
+            "title": "Remove the download of “{{name}}”?",
+            "text": "It stops playing without a connection. You can download it again at any time.",
+            "confirm": "Remove"
+        },
+        "erase": {
+            "title": "Delete everything on this device?",
+            "text": "Downloads and what you have played stop playing without a connection. The catalogue stays as it is.",
+            "confirm": "Delete everything"
         }
     },
     "views": {

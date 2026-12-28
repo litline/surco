@@ -22,8 +22,8 @@ dressed with [Litline](https://github.com/litline/design).
 
 > A *surco* is the groove of a record: the needle follows it, and it sounds.
 
-**It is not finished.** The catalogue, the player and the people who enter work. Listening without network, favourites
-and playlists are the next phases of the [design](docs/diseno.md#11-fases).
+**It is not finished.** The catalogue, the player, the downloads and the people who enter work. Favourites and playlists are
+the next phase of the [design](docs/diseno.md#11-fases).
 
 ## Features
 
@@ -34,6 +34,8 @@ and playlists are the next phases of the [design](docs/diseno.md#11-fases).
 - **Nothing twice.** Choosing the same folder again only uploads what is missing.
 - **It does not stop between songs.** They arrive in small parts, the next ones are ready before they are needed, and a
   cut of the network only delays what had not arrived. With lock screen, queue, shuffle and repeat.
+- **It plays without network.** Records, views or single songs are kept on the device, encrypted, and Surco opens without
+  its server. They go away when who listens logs out or loses the invitation.
 - **Home fills by itself.** A view is a filter with a name and an image: what is published and meets it, appears.
 - **What is not published does not exist** for who listens: not even its title is in the API.
 - **Everything can be undone.** A record or a song can be withdrawn and shown again, and what is deleted waits 30 days in

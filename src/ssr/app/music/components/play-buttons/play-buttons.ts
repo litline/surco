@@ -7,6 +7,9 @@ import { LlIcon } from '@litline/design/icon';
 
 import { Song } from '@package';
 
+import { SessionStore } from '@common/stores/session.store';
+
+import { DeviceStore } from '../../../device/device.store';
 import { PlayerStore } from '../../../player/player.store';
 
 /** Plays all of it, in order or not */
@@ -14,14 +17,14 @@ import { PlayerStore } from '../../../player/player.store';
     selector: 'app-play-buttons',
     imports: [LlButton, LlIcon, LlIconButton, TranslocoPipe],
     template: `
-        <button ll-button="filled" type="button" [disabled]="!songs().length" (click)="toggle()">
+        <button ll-button="filled" type="button" [disabled]="!some()" (click)="toggle()">
             <ll-icon fill>{{ playing() ? 'pause' : 'play_arrow' }}</ll-icon>
             {{ (playing() ? 'player.pause' : 'player.play') | transloco }}
         </button>
         <button
             ll-icon-button
             type="button"
-            [disabled]="!songs().length"
+            [disabled]="!some()"
             [attr.aria-label]="'player.playShuffled' | transloco"
             (click)="player.playShuffled(songs())"
         >
@@ -42,8 +45,15 @@ export class PlayButtons {
     public readonly songs = input.required<Song[]>();
 
     protected readonly player = inject(PlayerStore);
+    private readonly device = inject(DeviceStore);
+    private readonly session = inject(SessionStore);
     private readonly inside = computed(() => this.songs().some(({ id }) => id === this.player.song()?.id));
     protected readonly playing = computed(() => this.inside() && this.player.playing());
+
+    /** Without network, only what is here */
+    protected readonly some = computed(() =>
+        this.songs().some(({ id }) => !this.session.offline() || this.device.has(id)),
+    );
 
     protected toggle() {
         if (this.inside()) {

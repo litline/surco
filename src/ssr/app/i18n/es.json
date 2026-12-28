@@ -18,7 +18,12 @@
     "account": {
         "menu": "Cuenta",
         "profile": "Tu cuenta",
-        "logout": "Cerrar sesión"
+        "logout": "Cerrar sesión",
+        "leave": {
+            "title": "¿Cerrar sesión?",
+            "text": "Se borra lo que has descargado en este dispositivo.",
+            "confirm": "Cerrar sesión"
+        }
     },
     "welcome": {
         "title": "Tu música, para los tuyos",
@@ -326,6 +331,42 @@
             "offline": "No hay conexión. Sigue solo en cuanto vuelva.",
             "unavailable": "La música no responde. Sigue solo en cuanto vuelva.",
             "blocked": "Esta red no deja llegar a la música. Prueba con otra."
+        }
+    },
+    "offline": {
+        "text": "Sin conexión. Suena lo que hay en este dispositivo.",
+        "missing": "Esto necesita conexión.",
+        "see": "Ver lo descargado"
+    },
+    "downloads": {
+        "title": "Descargado",
+        "text": "Suena sin conexión en este dispositivo.",
+        "get": "Descargar",
+        "quit": "Quitar descarga",
+        "done": "Descargado",
+        "some": "{{done}} de {{total}} canciones",
+        "remove": "Quitar la descarga de {{name}}",
+        "songs": "Canciones",
+        "none": "Descarga discos, vistas o canciones sueltas para escucharlos sin conexión.",
+        "heard": "Escuchado hace poco",
+        "heardText": "También suena sin conexión. Se borra solo para hacer sitio, empezando por lo más antiguo.",
+        "space": "Espacio",
+        "used": "Lo descargado ocupa {{downloaded}}. Lo escuchado, {{heard}}.",
+        "limit": "Guardar de lo escuchado, como mucho",
+        "nothing": "Nada",
+        "empty": "Vaciar lo escuchado",
+        "full": "No cabe más en este dispositivo. Quita alguna descarga para seguir.",
+        "waiting": "Lo que falta llegará cuando vuelva la conexión.",
+        "unable": "Este navegador no deja guardar música. Pasa en las ventanas privadas.",
+        "leave": {
+            "title": "¿Quitar la descarga de «{{name}}»?",
+            "text": "Deja de sonar sin conexión. Puedes descargarlo otra vez cuando quieras.",
+            "confirm": "Quitar"
+        },
+        "erase": {
+            "title": "¿Borrar todo lo de este dispositivo?",
+            "text": "Lo descargado y lo escuchado dejan de sonar sin conexión. El catálogo no se toca.",
+            "confirm": "Borrar todo"
         }
     },
     "views": {

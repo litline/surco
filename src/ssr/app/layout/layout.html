@@ -6,6 +6,11 @@
             <app-theme-toggle />
             <app-account-menu (leaving)="player.forget()" />
         </app-header>
+        @if (session.offline()) {
+            <p class="layout__offline" role="status">
+                <ll-icon size="18">wifi_off</ll-icon> {{ 'offline.text' | transloco }}
+            </p>
+        }
         <div class="layout__body">
             <app-nav />
             <div #content class="layout__content"><router-outlet /></div>

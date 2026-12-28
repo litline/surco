@@ -14,6 +14,10 @@ import { Song } from '@package';
 
 import { coverUrl } from '@common/functions/cover-url.function';
 
+import { SessionStore } from '@common/stores/session.store';
+
+import { DeviceStore } from '../../../device/device.store';
+import { DownloadsStore } from '../../../device/downloads.store';
 import { PlayerStore } from '../../../player/player.store';
 
 /** Songs that play one after the other, from the one that is pressed */
@@ -29,7 +33,10 @@ export class SongList {
     /** What plays, when it is more than what this list shows: the other discs */
     public readonly all = input<Song[]>();
 
+    protected readonly device = inject(DeviceStore);
+    protected readonly downloads = inject(DownloadsStore);
     protected readonly player = inject(PlayerStore);
+    protected readonly session = inject(SessionStore);
     protected readonly coverUrl = coverUrl;
 
     protected artistsOf({ artists }: Song) {
