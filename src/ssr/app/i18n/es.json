@@ -103,6 +103,47 @@
             "repeatedTrack": "Pistas repetidas: {{what}}",
             "gap": "Pistas que faltan: {{what}}",
             "repeatedSong": "Canciones que parecen repetidas: {{what}}"
+        },
+        "clean": {
+            "title": "Limpiar títulos y artistas",
+            "done": "Canciones limpiadas: {{count}} de {{total}}",
+            "undo": "Deshacer",
+            "safe": "Limpiar lo seguro",
+            "all": "Usar en todos los discos",
+            "allDone": "Limpieza aplicada a todos los discos",
+            "rules": {
+                "unnamed": "Sin título: el del fichero",
+                "ads": "Webs y publicidad",
+                "underscores": "Guiones bajos",
+                "number": "Número delante",
+                "artist": "Artista en el título",
+                "cut": "Títulos cortados",
+                "guests": "Invitados a Artistas",
+                "credits": "Productores a Créditos",
+                "capitals": "Mayúsculas",
+                "names": "Artistas del catálogo"
+            },
+            "count": "{{name}} · {{count}}",
+            "was": "Antes: {{text}}",
+            "will": "Quedará: {{text}}",
+            "doubts": "Por mirar, no se han tocado: {{what}}",
+            "more": "Buscar y reemplazar, y patrones",
+            "find": "Buscar en los títulos",
+            "by": "Cambiar por",
+            "nothing": "Nada: lo quita",
+            "regex": "Expresión regular",
+            "replace": "Cambiar {{count}}",
+            "wrong": "Esa expresión no está completa.",
+            "from": "Leer de",
+            "fromTitle": "El título",
+            "fromFile": "El nombre del fichero",
+            "pattern": "Patrón",
+            "patternHint": "%pista%, %artista%, %título%, %disco%, %año%, y %nada% para lo que sobra",
+            "example": "%artista% - %título%",
+            "noFields": "Le falta algún campo, como %título%.",
+            "read": "Leer {{count}}",
+            "replaced": "«{{find}}» por «{{by}}»",
+            "removed": "Sin «{{find}}»"
         }
     },
     "uploads": {
@@ -450,6 +491,7 @@
         "errors": {
             "bia": "Bia no responde. Los perfiles se pueden ver, pero no cambiar.",
             "session": "Tu sesión de Bia ha terminado. Cierra sesión y vuelve a entrar para cambiar los perfiles.",
+            "app": "Desde la aplicación los perfiles se ven, pero no se cambian. Para cambiarlos, abre Surco en tu navegador.",
             "covered": "No se ha cambiado: hay permisos que tú no tienes, y no se pueden dar ni quitar.",
             "last": "No puedes quitarte a ti la administración. Tiene que hacerlo otra persona que administre."
         },

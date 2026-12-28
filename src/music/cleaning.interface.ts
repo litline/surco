@@ -1,0 +1,55 @@
+/** What can be cleaned. Each one can be turned on and off, and the rest stay as they were */
+export type CleanRule =
+    | 'unnamed'
+    | 'ads'
+    | 'underscores'
+    | 'number'
+    | 'artist'
+    | 'cut'
+    | 'guests'
+    | 'credits'
+    | 'capitals'
+    | 'names';
+
+/** What is written of a song and can be cleaned */
+export interface ISongText {
+    title: string;
+    artists: string[];
+    disc: number;
+    track?: number;
+    year?: number;
+}
+
+export interface ICleanedText extends ISongText {
+    /** Who made it, for the credits of the record */
+    credit?: string;
+}
+
+export interface IReplacement {
+    find: string;
+    by: string;
+    regex: boolean;
+}
+
+/** `%artista% - %título%`, and where it is read */
+export interface IPattern {
+    text: string;
+    from: 'title' | 'file';
+}
+
+export interface ICleaning {
+    rules: CleanRule[];
+    /** One after another, after the rules */
+    replacements: IReplacement[];
+    /** Before the rules */
+    pattern?: IPattern;
+    /** Artists that were known when it was read, besides the ones of the catalogue */
+    names: string[];
+    /** Whose was the record, before writing it as in the catalogue */
+    artist?: string;
+}
+
+/** What is right nearly always. The rest is chosen by who looks at it */
+export const SAFE_RULES: CleanRule[] = ['unnamed', 'ads', 'underscores', 'number', 'artist', 'cut'];
+/** In the order in which they are shown */
+export const CLEAN_RULES: CleanRule[] = [...SAFE_RULES, 'guests', 'credits', 'capitals', 'names'];

@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, computed, inject, input, model, signal, TemplateRef } from '@angular/core';
+import { Component, computed, inject, input, model, output, signal, TemplateRef } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -17,16 +17,19 @@ import { LlSelect } from '@litline/design/select';
 import { AlbumType } from '@package';
 
 import { IAlbumDraft, ISongDraft } from '../../../../../music/album-draft.interface';
+import { wasBefore } from '../../../../../music/apply-cleaning.function';
 import { moveSong, setWordsOfAll, wordsOfAll } from '../../../../../music/change-songs.function';
+import { ICleaning } from '../../../../../music/cleaning.interface';
 import { findWarnings } from '../../../../../music/find-warnings.function';
+import { inOrder } from '../../../../../music/in-order.function';
 import { keyOf } from '../../../../../music/key-of.function';
 import { uniqueNames } from '../../../../../music/split-artists.function';
-import { inOrder } from '../../../../../music/to-albums.function';
 
 import { DurationPipe } from '@common/pipes/duration.pipe';
 
 import { findMistakes } from '../../functions/album-form.function';
 import { CatalogStore } from '../../stores/catalog.store';
+import { TitleCleaner } from '../title-cleaner/title-cleaner';
 import { WordPicker } from '../word-picker/word-picker';
 
 const KINDS = ['genres', 'moods', 'tags'] as const;
@@ -47,6 +50,7 @@ const KINDS = ['genres', 'moods', 'tags'] as const;
         LlOption,
         LlSelect,
         NgTemplateOutlet,
+        TitleCleaner,
         TranslocoPipe,
         WordPicker,
     ],
@@ -59,12 +63,36 @@ export class AlbumEditor {
     public readonly checked = input(false);
     /** How each song is, and what can be done with it. It receives the song */
     public readonly aside = input<TemplateRef<{ $implicit: ISongDraft }>>();
+    /** There are more records, which can be cleaned like this one */
+    public readonly several = input(false);
+    public readonly cleanAll = output<ICleaning>();
 
     protected readonly kinds = KINDS;
     protected readonly types: AlbumType[] = ['album', 'ep', 'single', 'compilation'];
     protected readonly known = inject(CatalogStore).vocabulary;
     /** The song whose details are open */
     protected readonly open = signal<string | undefined>(undefined);
+    /** What the songs would be with what is being written in the cleaner */
+    protected readonly preview = signal<IAlbumDraft | undefined>(undefined);
+    protected readonly changes = computed(() => {
+        const next = new Map(this.preview()?.songs.map((song) => [song.key, song]));
+
+        return new Map(
+            this.album().songs.map((song) => {
+                const will = next.get(song.key);
+
+                return [
+                    song.key,
+                    {
+                        was: wasBefore(song),
+                        title: will && will.title !== song.title ? will.title : undefined,
+                        artists:
+                            will && will.artists.join() !== song.artists.join() ? will.artists.join('; ') : undefined,
+                    },
+                ];
+            }),
+        );
+    });
     protected readonly warnings = computed(() => findWarnings(this.album()));
     protected readonly mistakes = computed(() => (this.checked() ? findMistakes(this.album()) : []));
     protected readonly artists = computed(() => {

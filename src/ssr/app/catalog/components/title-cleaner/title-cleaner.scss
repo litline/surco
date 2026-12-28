@@ -1,0 +1,75 @@
+@use '@litline/design' as ll;
+
+:host {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+}
+
+.head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 12px;
+}
+
+h3,
+p {
+    margin: 0;
+}
+
+.buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+summary {
+    width: fit-content;
+    cursor: pointer;
+
+    &:focus-visible {
+        @include ll.focused;
+    }
+}
+
+.tool {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto;
+    align-items: start;
+    gap: 12px;
+    margin-top: 12px;
+
+    /* As high as the fields, which have their name over them */
+    > button,
+    > ll-checkbox {
+        margin-top: 26px;
+    }
+
+    > button {
+        grid-column: -2;
+    }
+}
+
+.wrong {
+    color: var(--ll-ink);
+    font-weight: 500;
+
+    &:empty {
+        display: none;
+    }
+}
+
+@media (max-width: 767px) {
+    .tool {
+        grid-template-columns: minmax(0, 1fr);
+
+        > button,
+        > ll-checkbox {
+            grid-column: auto;
+            justify-self: start;
+            margin-top: 0;
+        }
+    }
+}

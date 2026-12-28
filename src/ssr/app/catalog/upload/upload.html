@@ -142,6 +142,8 @@
                                     [album]="draft.album"
                                     [checked]="draft.failure === 'mistakes'"
                                     [aside]="aside"
+                                    [several]="rows().length > 1"
+                                    (cleanAll)="cleanAll($event)"
                                     (albumChange)="uploads.change(draft.key, { album: $event })"
                                 />
                                 <ng-template #aside let-song>

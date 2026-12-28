@@ -89,8 +89,17 @@
 @if (mistakes().includes('songs')) {
     <ll-alert color="error" icon="error">{{ 'editor.wrong.songs' | transloco }}</ll-alert>
 }
+@if (album().songs.length) {
+    <app-title-cleaner
+        [several]="several()"
+        [(album)]="album"
+        (previewChange)="preview.set($event)"
+        (cleanAll)="cleanAll.emit($event)"
+    />
+}
 <ol class="songs" llReorder (reordered)="move($event)">
     @for (song of album().songs; track song.key; let index = $index) {
+        @let change = changes().get(song.key);
         <li class="song" llReorderItem>
             @if (startsDisc(index)) {
                 <h3 class="song__disc ll-caption">{{ 'editor.discNumber' | transloco: { disc: song.disc } }}</h3>
@@ -107,23 +116,37 @@
                     [value]="song.track ?? ''"
                     (change)="setNumber(song.key, 'track', track)"
                 />
-                <input
-                    #name
-                    class="cell song__title"
-                    maxlength="500"
-                    [attr.aria-label]="'editor.songTitle' | transloco"
-                    [title]="song.fileName"
-                    [value]="song.title"
-                    (change)="setSong(song.key, { title: name.value })"
-                />
-                <input
-                    #people
-                    class="cell song__artists"
-                    [attr.aria-label]="'editor.artists' | transloco"
-                    [title]="'editor.artistsHint' | transloco"
-                    [value]="song.artists.join('; ')"
-                    (change)="setArtists(song.key, people.value)"
-                />
+                <div class="song__title">
+                    <input
+                        #name
+                        class="cell"
+                        maxlength="500"
+                        [attr.aria-label]="'editor.songTitle' | transloco"
+                        [title]="song.fileName"
+                        [value]="song.title"
+                        (change)="setSong(song.key, { title: name.value })"
+                    />
+                    @if (change?.title; as text) {
+                        <span class="song__will">{{ 'editor.clean.will' | transloco: { text } }}</span>
+                    } @else if (change?.was?.title; as text) {
+                        <span class="song__was" [title]="text">{{ text }}</span>
+                    }
+                </div>
+                <div class="song__artists">
+                    <input
+                        #people
+                        class="cell"
+                        [attr.aria-label]="'editor.artists' | transloco"
+                        [title]="'editor.artistsHint' | transloco"
+                        [value]="song.artists.join('; ')"
+                        (change)="setArtists(song.key, people.value)"
+                    />
+                    @if (change?.artists; as text) {
+                        <span class="song__will">{{ 'editor.clean.will' | transloco: { text } }}</span>
+                    } @else if (change?.was?.artists; as text) {
+                        <span class="song__was" [title]="text">{{ text }}</span>
+                    }
+                </div>
                 <span class="song__time ll-body-sm surco-muted ll-tabular">{{ song.duration | duration }}</span>
                 <span class="song__aside">
                     <ng-container

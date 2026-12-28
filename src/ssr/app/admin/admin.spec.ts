@@ -184,6 +184,18 @@ describe('Admin', () => {
         await vi.waitFor(() => expect(all('ll-tab-group')).toHaveLength(1));
     });
 
+    it('should say how to change the profiles when the session of Bia is not here', async () => {
+        bia.members.mockRejectedValue(biaError(401));
+        expect((await render()).text()).toContain('Tu sesión de Bia ha terminado');
+        TestBed.resetTestingModule();
+
+        vi.stubGlobal('isTauri', true);
+        const { text } = await render();
+        expect(text()).toContain('abre Surco en tu navegador');
+        expect(text()).not.toContain('Cierra sesión');
+        vi.unstubAllGlobals();
+    });
+
     it('should be closed for who does not administrate', async () => {
         expect((await render(['use'])).text()).toContain('No tienes nada que administrar');
         expect(api.access).not.toHaveBeenCalled();

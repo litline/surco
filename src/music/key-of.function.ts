@@ -8,3 +8,6 @@ export function keyOf(name: string): string {
         .replace(/\s+/g, ' ')
         .trim();
 }
+
+/** `Kase O` and `Kase.O`, or `Sho-Hai` and `Sho Hai`: how they look, without what is not a letter */
+export const looseKeyOf = (name: string) => keyOf(name).replace(/[^\p{L}\p{N}]+/gu, '');

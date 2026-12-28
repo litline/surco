@@ -13,10 +13,13 @@ import {
 import { KnownFile, Upload } from '@package';
 
 import { IAlbumDraft } from '../../../../music/album-draft.interface';
+import { applyCleaning, NO_CLEANING } from '../../../../music/apply-cleaning.function';
+import { ICleaning } from '../../../../music/cleaning.interface';
+import { inOrder } from '../../../../music/in-order.function';
 import { keyOf } from '../../../../music/key-of.function';
 import { readCover, readFacts } from '../../../../music/read-facts.function';
 import { ISongFacts, NO_FACTS } from '../../../../music/song-facts.interface';
-import { inOrder, IProposedAlbum, pickCover, toAlbums } from '../../../../music/to-albums.function';
+import { IProposedAlbum, pickCover, toAlbums } from '../../../../music/to-albums.function';
 
 import { CommonTokens } from '@common/common.tokens';
 import { ConnectionService } from '@common/services/connection.service';
@@ -192,6 +195,23 @@ export class UploadsStore {
 
     public change(key: string, changes: Partial<IDraft>) {
         this.proposed.update((drafts) => drafts.map((draft) => (draft.key === key ? { ...draft, ...changes } : draft)));
+    }
+
+    /** The same cleaning for every record. What each one knows of its own songs stays. Returns how to go back */
+    public cleanAll({ rules, replacements }: ICleaning) {
+        const { artists } = this.catalog.vocabulary();
+        const before = this.proposed().filter(canChange);
+
+        for (const draft of before) {
+            const cleaning = { ...NO_CLEANING, ...draft.album.cleaning, rules, replacements };
+
+            this.change(draft.key, { album: applyCleaning(draft.album, cleaning, artists) });
+        }
+
+        return () =>
+            before
+                .filter(({ key }) => this.proposed().some((draft) => draft.key === key && canChange(draft)))
+                .forEach(({ key, album }) => this.change(key, { album }));
     }
 
     public async setCover(key: string, file: File) {
@@ -398,6 +418,7 @@ export class UploadsStore {
     private async propose(songs: IStoredFile[], images: IStoredFile[]) {
         const albums = toAlbums(
             songs.map(({ key, file, path, facts }) => ({ key, name: file.name, path, facts: facts! })),
+            this.catalog.vocabulary().artists,
         );
         const drafts = await inLanes(albums, async (proposed): Promise<IDraft> => {
             const { folders: _folders, ...album } = proposed;

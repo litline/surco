@@ -2,6 +2,7 @@ import type { IAudioMetadata, IPicture } from 'music-metadata';
 
 import { ISongFacts } from './song-facts.interface';
 import { splitArtists, splitTitle, uniqueNames } from './split-artists.function';
+import { toName } from './strip-ads.function';
 
 const DATE = /^((?:1\d|2\d)\d{2})(?:-(\d{2})(?:-(\d{2}))?)?/;
 
@@ -24,9 +25,9 @@ export function toFacts({ common, format }: Pick<IAudioMetadata, 'common' | 'for
 
     return {
         title: some(title),
-        artists: uniqueNames([...splitArtists(artists), ...guests]),
-        albumArtist: some(common.albumArtist ?? common.albumArtists?.join(', ')),
-        album: some(common.album),
+        artists: uniqueNames([...splitArtists(artists), ...guests].flatMap((name) => toName(name) ?? [])),
+        albumArtist: toName(common.albumArtist ?? common.albumArtists?.join(', ')),
+        album: toName(common.album),
         released,
         year: original ? Number(original) : undefined,
         genres: uniqueNames((common.genres ?? []).flatMap((genre) => genre.split(/[;/,\0]/))),

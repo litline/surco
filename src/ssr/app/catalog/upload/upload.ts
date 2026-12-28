@@ -17,6 +17,7 @@ import { BytesPipe } from '@common/pipes/bytes.pipe';
 import { JoinPipe } from '@common/pipes/join.pipe';
 import { FeedbackService } from '@common/services/feedback.service';
 
+import { ICleaning } from '../../../../music/cleaning.interface';
 import { findWarnings } from '../../../../music/find-warnings.function';
 
 import { AlbumEditor } from '../components/album-editor/album-editor';
@@ -102,6 +103,10 @@ export class UploadPage {
         if (image) {
             await this.uploads.setCover(key, image.file);
         }
+    }
+
+    protected cleanAll(cleaning: ICleaning) {
+        this.feedback.done('editor.clean.allDone', {}, this.uploads.cleanAll(cleaning));
     }
 
     /** The other records where a song of this one can go */

@@ -26,7 +26,7 @@ Un surco es la línea de un disco: la aguja la recorre y suena.
 
 Se entra como en Vitral: OAuth2 con PKCE y las pantallas de Bia. El servidor guarda la sesión, y el navegador nunca ve los tokens.
 
-El modelo de permisos es el mismo, sin espacios de nombres nuevos en Keto. Se reparten desde Surco, con la API de Bia (`/api/applications/surco`).
+El modelo de permisos es el mismo, sin espacios de nombres nuevos en Keto. Se reparten desde Surco, con la API de Bia (`/api/applications/surco`). En la aplicación se ven, pero no se cambian: se entra con el navegador, y la sesión de Bia se queda en él.
 
 | Permiso | Deja | En Keto |
 |---|---|---|
@@ -260,6 +260,7 @@ Una carpeta es un nombre y una regla. No tiene carátula, ni fecha, ni foto, y n
 | Dentro del fichero, con `music-metadata` | Título, artistas, artista del álbum, álbum, fecha, género, disco, número de pista, duración, licencia y carátula |
 | La carpeta, si falta algo | `Artista/Álbum`, y `cover.jpg` o `folder.jpg` |
 | El nombre, si falta algo | `03 - Título` |
+| El propio título, al limpiarlo | `Kase O - Libertad`: quién la canta y cómo se llama |
 
 Vitral ya usa esa librería, pero se queda con cuatro datos: título, artista, álbum y duración. Surco los quiere todos.
 
@@ -271,6 +272,31 @@ Vitral ya usa esa librería, pero se queda con cuatro datos: título, artista, �
 - **Avisa de lo raro:** falta la pista 4, hay dos pistas 7, no hay carátula, o dos años distintos.
 - **Avisa de lo repetido:** el mismo fichero, o la misma canción en otro formato.
 - **Se corrige en bloque:** el artista, la fecha o el género de todo un disco a la vez. El orden, arrastrando.
+
+### Limpiar los títulos
+
+Muchos ficheros llevan en el título lo que no es el título. Medido con 2.123 canciones reales, Surco arregla solo una de cada cuatro.
+
+| Limpieza | Ejemplo | Sola |
+|---|---|---|
+| Sin título: el del fichero | `Track1` | Sí |
+| Webs y publicidad | `… - www.sitio.com`, `(Official Video)` | Sí |
+| Guiones bajos | `Los_Peliculistas` | Sí |
+| Número delante | `01. Caramelo` | Sí |
+| Artista en el título | `Zarman - En la ciudad`, `Los 400 golpes - Nega`, `Tosko "Sonar"` | Sí |
+| Títulos cortados a 30 letras | `…de jacques me`, con el resto en el nombre del fichero | Sí |
+| Invitados a Artistas | `(con Zatu y Shotta)` | No |
+| Productores a Créditos | `[prod. Acción Sánchez]` | No |
+| Mayúsculas | `LAS PIEDRAS DEL CAMINO`, y como se escribe en español | No |
+| Artistas del catálogo | `Kase O` es `Kase.O` | No |
+
+- **Mira el disco entero.** Lo que en una canción puede ser su título, repetido en casi todas es un error. `4 minutos` y `Sevilla - Parte 2` se quedan como están.
+- **Lo dudoso no se toca:** se dice, para que alguien lo mire.
+- **Todo se puede deshacer.** Cada canción recuerda cómo venía (`raw`) y cómo la dejó la limpieza (`auto`). Lo que ya no es como `auto` lo ha escrito alguien a mano, y ninguna limpieza lo cambia.
+- **Buscar y reemplazar**, también con expresiones regulares, y **patrones** como `%pista%. %artista% - %título%`, del título o del nombre del fichero. Se ve cómo quedará antes de aceptarlo.
+- **También en los discos que ya están en el catálogo.** Ahí no se limpia nada solo.
+
+Las reglas están en `src/music/clean-songs.function.ts`. No se pregunta a ninguna web: los discos que se suben no salen de Surco.
 
 El fichero no se toca: lo corregido vive en las etiquetas y en la ficha, no dentro del audio.
 

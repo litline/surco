@@ -103,6 +103,47 @@
             "repeatedTrack": "Repeated tracks: {{what}}",
             "gap": "Missing tracks: {{what}}",
             "repeatedSong": "Songs that look repeated: {{what}}"
+        },
+        "clean": {
+            "title": "Clean titles and artists",
+            "done": "Cleaned songs: {{count}} of {{total}}",
+            "undo": "Undo",
+            "safe": "Clean what is safe",
+            "all": "Use in every record",
+            "allDone": "Every record has been cleaned like this one",
+            "rules": {
+                "unnamed": "Untitled: from the file",
+                "ads": "Sites and ads",
+                "underscores": "Underscores",
+                "number": "Number in front",
+                "artist": "Artist in the title",
+                "cut": "Titles cut short",
+                "guests": "Guests to Artists",
+                "credits": "Producers to Credits",
+                "capitals": "Capitals",
+                "names": "Artists of the catalogue"
+            },
+            "count": "{{name}} · {{count}}",
+            "was": "Before: {{text}}",
+            "will": "It will be: {{text}}",
+            "doubts": "To look at, they have not been changed: {{what}}",
+            "more": "Find and replace, and patterns",
+            "find": "Find in the titles",
+            "by": "Change to",
+            "nothing": "Nothing: removes it",
+            "regex": "Regular expression",
+            "replace": "Change {{count}}",
+            "wrong": "That expression is not complete.",
+            "from": "Read from",
+            "fromTitle": "The title",
+            "fromFile": "The name of the file",
+            "pattern": "Pattern",
+            "patternHint": "%track%, %artist%, %title%, %disc%, %year%, and %nothing% for what is not wanted",
+            "example": "%artist% - %title%",
+            "noFields": "It needs a field, like %title%.",
+            "read": "Read {{count}}",
+            "replaced": "“{{find}}” to “{{by}}”",
+            "removed": "Without “{{find}}”"
         }
     },
     "uploads": {
@@ -450,6 +491,7 @@
         "errors": {
             "bia": "Bia does not answer. Profiles can be seen, but not changed.",
             "session": "Your session in Bia is over. Log out and enter again to change the profiles.",
+            "app": "In the app you can see the profiles, but not change them. To change them, open Surco in your browser.",
             "covered": "It was not changed: there are permissions that you do not have, and they can be neither given nor taken away.",
             "last": "You can not take the administration away from yourself. Someone else who administrates has to do it."
         },

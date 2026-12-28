@@ -125,6 +125,23 @@ describe('UploadPage', () => {
         await vi.waitFor(() => expect(store.progress()).toBeUndefined());
     });
 
+    it('should clean every record at once, and go back', async () => {
+        const screen = await render();
+        const guest = (path: string) => song(path, '01 - Abre la puerta (con Smash).mp3');
+
+        await screen.choose([guest('Triana - El patio'), guest('Triana - Sombra y luz')]);
+        await screen.press('Revisar El patio');
+        await screen.press('Invitados a Artistas');
+        const titles = () => store.drafts().map(({ album }) => album.songs[0].title);
+        expect(titles()).toStrictEqual(['Abre la puerta', 'Abre la puerta (con Smash)']);
+
+        await screen.press('Usar en todos los discos');
+        expect(titles()).toStrictEqual(['Abre la puerta', 'Abre la puerta']);
+        // The one of the notice, which is the last one
+        await screen.press('Deshacer');
+        expect(titles()).toStrictEqual(['Abre la puerta', 'Abre la puerta (con Smash)']);
+    });
+
     it('should not upload what there is, and go on with what was left halfway', async () => {
         const screen = await render();
         const known = { name: '', path: '', id: '1' };

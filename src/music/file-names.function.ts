@@ -5,9 +5,12 @@ const NOBODY = /^(audio|descargas|discos|downloads|escritorio|desktop|flac|m[uú
 const DISC = /^(?:cd|dis[ck]|disco)[\s_.-]*(\d{1,2})\b/i;
 const DISC_BEHIND = /\s*[-–,]?\s*[([]?\b(?:cd|dis[ck]|disco)[\s_.-]*(\d{1,2})[)\]]?\s*$/i;
 const NUMBERS = /^(?:(\d{1,2})[-.])?(\d{1,3})(?:\s*[-–._)]\s*|\s+)(?=\S)/;
+const UNCLEAR = /^[1-9]\d*\s+$/;
 
 export interface INames {
     title: string;
+    /** With its number, when that may be a part of the title: `4 minutos` */
+    whole?: string;
     disc?: number;
     track?: number;
     /** What is around it: the folder of the record, without the one of each disc */
@@ -78,6 +81,7 @@ export function readNames(name: string, path: string): INames {
     const [middle] = own.length > 1 ? (/^\d{1,3}$/.exec(own[0]) ?? []) : [];
 
     return {
+        whole: UNCLEAR.test(numbers ?? '') ? bare : undefined,
         title: (middle ? own.slice(1) : own).join(' - ').trim() || bare,
         disc: disc || ofDisc ? Number(disc ?? ofDisc) : undefined,
         track: middle || track ? Number(middle ?? track) : undefined,

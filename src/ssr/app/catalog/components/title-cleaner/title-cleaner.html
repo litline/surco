@@ -1,0 +1,104 @@
+<div class="head">
+    <h3 class="ll-title-sm" aria-live="polite">
+        {{
+            cleaned()
+                ? ('editor.clean.done' | transloco: { count: cleaned(), total: album().songs.length })
+                : ('editor.clean.title' | transloco)
+        }}
+    </h3>
+    <div class="buttons">
+        @if (safe()) {
+            <button ll-button size="sm" type="button" (click)="cleanSafe()">
+                {{ 'editor.clean.safe' | transloco }}
+            </button>
+        }
+        @if (active()) {
+            @if (several()) {
+                <button ll-button="text" size="sm" type="button" (click)="cleanAll.emit(cleaning())">
+                    {{ 'editor.clean.all' | transloco }}
+                </button>
+            }
+            <button ll-button="text" size="sm" type="button" (click)="undo()">
+                {{ 'editor.clean.undo' | transloco }}
+            </button>
+        }
+    </div>
+</div>
+@if (rules().length || cleaning().replacements.length || cleaning().pattern) {
+    <ll-tag-set>
+        @for (one of rules(); track one.rule) {
+            <button ll-tag type="button" hue="blue" [selected]="one.on" (click)="toggle(one.rule)">
+                {{
+                    'editor.clean.count'
+                        | transloco: { name: 'editor.clean.rules.' + one.rule | transloco, count: one.count }
+                }}
+            </button>
+        }
+        @if (cleaning().pattern; as pattern) {
+            <ll-tag removable (removed)="set({ pattern: undefined })">{{ pattern.text }}</ll-tag>
+        }
+        @for (one of cleaning().replacements; track $index) {
+            <ll-tag removable (removed)="keep($index)">{{
+                'editor.clean.' + (one.by ? 'replaced' : 'removed') | transloco: { find: one.find, by: one.by }
+            }}</ll-tag>
+        }
+    </ll-tag-set>
+}
+@if (doubts(); as what) {
+    <p class="ll-body-sm surco-muted surco-break">{{ 'editor.clean.doubts' | transloco: { what } }}</p>
+}
+<details>
+    <summary class="ll-body-sm">{{ 'editor.clean.more' | transloco }}</summary>
+    <form class="tool" (submit)="$event.preventDefault(); willReplace() && replace()">
+        <ll-form-field>
+            <ll-label>{{ 'editor.clean.find' | transloco }}</ll-label>
+            <input #what llInput maxlength="200" autocomplete="off" [value]="find()" (input)="find.set(what.value)" />
+            <ll-hint class="wrong">{{ wrong() ? ('editor.clean.wrong' | transloco) : '' }}</ll-hint>
+        </ll-form-field>
+        <ll-form-field>
+            <ll-label>{{ 'editor.clean.by' | transloco }}</ll-label>
+            <input
+                #other
+                llInput
+                maxlength="200"
+                autocomplete="off"
+                [placeholder]="'editor.clean.nothing' | transloco"
+                [value]="by()"
+                (input)="by.set(other.value)"
+            />
+        </ll-form-field>
+        <ll-checkbox [checked]="regex()" (change)="regex.set($event.checked)">{{
+            'editor.clean.regex' | transloco
+        }}</ll-checkbox>
+        <button ll-button type="submit" [disabled]="!willReplace()">
+            {{ 'editor.clean.replace' | transloco: { count: willReplace() || '' } }}
+        </button>
+    </form>
+    <form class="tool" (submit)="$event.preventDefault(); willRead() && readAll()">
+        <ll-form-field>
+            <ll-label>{{ 'editor.clean.pattern' | transloco }}</ll-label>
+            <input
+                #mould
+                llInput
+                maxlength="200"
+                autocomplete="off"
+                [placeholder]="'editor.clean.example' | transloco"
+                [value]="text()"
+                (input)="text.set(mould.value)"
+            />
+            <ll-hint [class.wrong]="noFields()">{{
+                'editor.clean.' + (noFields() ? 'noFields' : 'patternHint') | transloco
+            }}</ll-hint>
+        </ll-form-field>
+        <ll-form-field>
+            <ll-label>{{ 'editor.clean.from' | transloco }}</ll-label>
+            <ll-select [value]="from()" (selectionChange)="from.set($any($event.value))">
+                <ll-option value="title">{{ 'editor.clean.fromTitle' | transloco }}</ll-option>
+                <ll-option value="file">{{ 'editor.clean.fromFile' | transloco }}</ll-option>
+            </ll-select>
+        </ll-form-field>
+        <button ll-button type="submit" [disabled]="!willRead()">
+            {{ 'editor.clean.read' | transloco: { count: willRead() || '' } }}
+        </button>
+    </form>
+</details>

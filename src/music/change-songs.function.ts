@@ -1,6 +1,6 @@
 import { ISongDraft } from './album-draft.interface';
+import { inOrder } from './in-order.function';
 import { keyOf } from './key-of.function';
-import { inOrder } from './to-albums.function';
 
 type Words = 'genres' | 'moods' | 'tags';
 

@@ -71,6 +71,32 @@ ll-autocomplete {
     min-height: 48px;
 }
 
+.song__title,
+.song__artists {
+    display: grid;
+    min-width: 0;
+}
+
+/* What it said, or what it is going to say: under it, where the eye already is */
+.song__was,
+.song__will {
+    overflow: hidden;
+    padding: 0 9px 6px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    @include ll.type(body-sm);
+}
+
+.song__was {
+    color: var(--ll-ink-soft);
+    text-decoration: line-through;
+}
+
+.song__will {
+    font-weight: 500;
+    white-space: normal;
+}
+
 .song__time {
     text-align: end;
 }

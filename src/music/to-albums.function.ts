@@ -1,6 +1,9 @@
 import { IAlbumDraft, ISongDraft } from './album-draft.interface';
+import { applyCleaning } from './apply-cleaning.function';
+import { ICleaning, SAFE_RULES } from './cleaning.interface';
 import { readNames, splitDisc } from './file-names.function';
-import { keyOf } from './key-of.function';
+import { inOrder } from './in-order.function';
+import { keyOf, looseKeyOf } from './key-of.function';
 import { ISongFacts } from './song-facts.interface';
 import { VARIOUS_ARTISTS } from './various-artists.const';
 
@@ -36,12 +39,6 @@ function most<T>(values: (T | undefined)[]): T | undefined {
 
     return [...times].sort(([, a], [, b]) => b - a)[0]?.[0];
 }
-
-export const inOrder = (a: ISongDraft, b: ISongDraft) =>
-    a.disc - b.disc ||
-    (a.track ?? Infinity) - (b.track ?? Infinity) ||
-    a.fileName.localeCompare(b.fileName, undefined, { numeric: true }) ||
-    0;
 
 function typeOf(songs: ISongDraft[], various: boolean) {
     const long = songs.reduce((sum, { duration = 0 }) => sum + duration, 0) > HALF_HOUR;
@@ -99,7 +96,26 @@ function ownerOf(group: ISong[], groups: ISong[][]) {
     return keyOf(artistOf(group));
 }
 
-function toAlbum(songs: ISong[]): IProposedAlbum {
+/** `4 minutos.mp3` is a title, unless the songs around it also have a number */
+function readOwnNames(songs: ISong[]) {
+    const numbered = songs.filter(({ names }) => names.track !== undefined).length;
+
+    return songs.map((song) =>
+        song.names.whole && numbered - 1 < Math.max(1, (songs.length - 1) / 2)
+            ? { ...song, names: { ...song.names, title: song.names.whole, track: undefined } }
+            : song,
+    );
+}
+
+/** The artists that its titles say. The rest are not of any use to clean it */
+function namesIn(songs: ISongDraft[], names: Map<string, string>) {
+    const text = songs.map(({ title }) => looseKeyOf(title)).join(' ');
+
+    return [...names].filter(([key]) => key.length > 2 && text.includes(key)).map(([, name]) => name);
+}
+
+function toAlbum(group: ISong[], names: Map<string, string>, catalog: string[]): IProposedAlbum {
+    const songs = readOwnNames(group);
     const artist = artistOf(songs);
     const various = artist === VARIOUS_ARTISTS;
     const drafts = songs.map(({ key, name, facts, names, disc }): ISongDraft => ({
@@ -116,27 +132,39 @@ function toAlbum(songs: ISong[]): IProposedAlbum {
         duration: facts.duration,
     }));
 
-    drafts.sort(inOrder);
-
-    return {
-        // A song alone is a record with its name
-        title:
-            // A folder is not always written as the record is
-            most(songs.map(({ album, facts }) => (facts.album ? album : undefined))) ??
-            most(songs.map(({ album }) => album)) ??
-            (drafts.length === 1 ? drafts[0].title : ''),
+    const cleaning: ICleaning = { rules: SAFE_RULES, replacements: [], names: namesIn(drafts, names) };
+    const title =
+        // A folder is not always written as the record is
+        most(songs.map(({ album, facts }) => (facts.album ? album : undefined))) ??
+        most(songs.map(({ album }) => album)) ??
+        '';
+    const album: IAlbumDraft = {
+        title,
         artist,
         type: typeOf(drafts, various),
         released: most(songs.map(({ facts, names }) => facts.released ?? names.released)) ?? '',
         license: most(songs.map(({ facts }) => facts.license)) ?? '',
         credits: '',
-        songs: drafts,
-        folders: [...new Set(songs.flatMap(({ path, names }) => [names.folder, path]))],
+        songs: drafts.sort(inOrder),
+    };
+    const clean = applyCleaning(album, cleaning, catalog);
+    // Their titles may have said who they are
+    const [who, another] = new Set(clean.songs.map(({ artists }) => artists[0]));
+
+    return {
+        ...clean,
+        // A song alone is a record with its name
+        title: title || (drafts.length === 1 ? clean.songs[0].title : ''),
+        artist: artist || (another ? VARIOUS_ARTISTS : (who ?? '')),
+        folders: [...new Set(songs.flatMap(({ path, names: { folder } }) => [folder, path]))],
     };
 }
 
-/** Puts the songs in records, with what they say and, when they do not, with where they were */
-export function toAlbums(read: IReadSong[]): IProposedAlbum[] {
+/**
+ * Puts the songs in records, with what they say and, when they do not, with where they were. `catalog` are the artists
+ * that there are
+ */
+export function toAlbums(read: IReadSong[], catalog: string[] = []): IProposedAlbum[] {
     const songs = read.map((song): ISong => {
         const names = readNames(song.name, song.path);
         const { album, disc } = splitDisc(song.facts.album ?? names.album ?? '');
@@ -165,7 +193,17 @@ export function toAlbums(read: IReadSong[]): IProposedAlbum[] {
         whole.set(name, [...(whole.get(name) ?? []), ...group]);
     }
 
-    return [...whole.values()].map(toAlbum);
+    const written = songs.flatMap(({ facts }) => [facts.albumArtist ?? '', ...facts.artists]);
+    const times = new Map<string, number>();
+
+    written.forEach((name) => times.set(name, (times.get(name) ?? 0) + 1));
+
+    // Of the ways to write a name, the one that is seen the most: the last one stays
+    const artists = new Map(
+        [...times].sort(([, a], [, b]) => a - b).map(([name]): [string, string] => [looseKeyOf(name), name]),
+    );
+
+    return [...whole.values()].map((group) => toAlbum(group, artists, catalog));
 }
 
 const COVER = /^(cover|front|folder|album|portada|car[aá]tula|frontal)\b/i;
