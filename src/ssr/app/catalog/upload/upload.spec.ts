@@ -243,6 +243,28 @@ describe('UploadPage', () => {
         expect(api.catalog.deleteFile).toHaveBeenLastCalledWith('02 - Luminosa mañana.mp3');
     });
 
+    it('should ask the app of Linux for what is left in its window', async () => {
+        const screen = await render();
+        const drag = async (detail: string) => {
+            dispatchEvent(new CustomEvent('appdrag', { detail }));
+            await screen.settle();
+
+            return screen.all('main.dragged').length > 0;
+        };
+        await expect(drag('over')).resolves.toBe(true);
+        await expect(drag('out')).resolves.toBe(false);
+        await drag('over');
+
+        screen.picks(...MUSIC);
+        dispatchEvent(new CustomEvent('appdrag', { detail: 'drop' }));
+        // The app only gives it while it is telling it
+        expect(HTMLInputElement.prototype.click).toHaveBeenCalledOnce();
+        await vi.waitFor(() => expect(store.drafts()).toHaveLength(1));
+        await screen.settle();
+        expect(screen.all('main.dragged')).toHaveLength(0);
+        expect(store.drafts()[0].album.title).toBe('El patio');
+    });
+
     it('should move songs to another record, and forget the one that is left without them', async () => {
         const screen = await render();
         await screen.choose([...MUSIC, song('Otra', '03 - Sé de un lugar.mp3'), song('Otra', '04 - Diálogo.mp3')]);

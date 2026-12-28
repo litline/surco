@@ -1,4 +1,10 @@
-<main class="surco-main" llDropTarget [disabled]="!!uploads.reading()" (filesDropped)="drop($event)">
+<main
+    class="surco-main"
+    llDropTarget
+    [class.dragged]="over()"
+    [disabled]="!!uploads.reading()"
+    (filesDropped)="drop($event)"
+>
     <header class="surco-header">
         <div>
             <h1 class="ll-headline-lg">{{ 'uploads.title' | transloco }}</h1>

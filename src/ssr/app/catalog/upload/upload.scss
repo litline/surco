@@ -1,3 +1,9 @@
+// As the design system does where the browser says it
+.dragged {
+    outline: 1.5px solid var(--ll-app);
+    outline-offset: -8px;
+}
+
 :host {
     display: block;
     min-height: 100%;

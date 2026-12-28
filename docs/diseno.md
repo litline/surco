@@ -723,7 +723,7 @@ La de Linux, en Ubuntu 24.04 con una pantalla virtual, y el AppImage en uno sin 
 - **Saltar muy lejos espera** a que baje lo de en medio: 3 s en local con un FLAC de 38 MB. En MP3 apenas se nota.
 - **No se podía publicar un disco con portada.** WebKitGTK no sabe hacer WebP: da un PNG sin avisar, y el servidor lo rechazaba. Ahora la hace en JPEG, y el servidor admite los dos. A Safari le pasaba igual.
 - **«Elegir carpeta» solo dejaba elegir ficheros.** WebKitGTK no distingue. Ahora pregunta la aplicación, y él recorre la carpeta que le den.
-- **En la aplicación de Linux no se puede arrastrar música a la ventana.** A WebKitGTK le llega como texto, sin los ficheros. Hay que usar los botones.
+- **Arrastrar música a la ventana no hacía nada en Linux.** A WebKitGTK le llega como texto, sin los ficheros. Ahora la aplicación recoge lo que se suelta y avisa a la página, que pide una carpeta como con su botón: la aplicación le da lo soltado sin abrir nada.
 
 ### Resultados de Android Auto
 

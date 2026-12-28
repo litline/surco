@@ -51,6 +51,7 @@ const FAILURES = ['mistakes', 'QUOTA_EXCEEDED', 'STORAGE_FULL', 'FILE_TOO_LARGE'
     ],
     templateUrl: './upload.html',
     styleUrl: './upload.scss',
+    host: { '(window:appdrag)': 'dragInApp($event)' },
 })
 export class UploadPage {
     private readonly feedback = inject(FeedbackService);
@@ -60,6 +61,8 @@ export class UploadPage {
     /** The one that is being written */
     protected readonly open = signal<string | undefined>(undefined);
     protected readonly savingAll = signal(false);
+    /** Something is being dragged over the app of Linux */
+    protected readonly over = signal(false);
     protected readonly rows = computed(() =>
         this.uploads.drafts().map((draft) => ({
             ...draft,
@@ -74,6 +77,19 @@ export class UploadPage {
 
     protected drop(files: LlDroppedFile[]) {
         return this.add(files.map(({ file, path }) => ({ file, path: folderOf(path) })));
+    }
+
+    /** In the app of Linux nothing arrives with what is left: the app says it, and gives it to whoever asks for a folder */
+    protected async dragInApp(event: Event) {
+        const { detail } = event as CustomEvent<'over' | 'out' | 'drop'>;
+        const free = !this.uploads.reading();
+
+        this.over.set(free && detail === 'over');
+
+        if (free && detail === 'drop') {
+            // Now, and not later: it is only given while it is told
+            await this.pick(true);
+        }
     }
 
     protected toggle(key: string) {
