@@ -144,6 +144,9 @@
         "/api/catalog/tracks/{id}": {
             "$ref": "./catalog/paths/track.path.json"
         },
+        "/api/catalog/artists/{id}": {
+            "$ref": "./catalog/paths/artist.path.json"
+        },
         "/api/catalog/artists/{id}/photo": {
             "$ref": "./catalog/paths/artist-photo.path.json"
         },

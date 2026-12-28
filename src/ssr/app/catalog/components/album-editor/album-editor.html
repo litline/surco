@@ -97,6 +97,17 @@
         (cleanAll)="cleanAll.emit($event)"
     />
 }
+@if (aliases().length) {
+    <div class="aliases">
+        <h3 class="ll-title-sm">{{ 'editor.aliases' | transloco }}</h3>
+        <p class="ll-body-sm surco-muted">{{ 'editor.aliasesHint' | transloco }}</p>
+        @for (one of aliases(); track one.alias.artist + one.alias.other) {
+            <ll-checkbox [checked]="one.on" (change)="confirmAlias(one.alias)">{{
+                'editor.alias' | transloco: { artist: one.alias.artist, other: one.alias.other }
+            }}</ll-checkbox>
+        }
+    </div>
+}
 <ol class="songs" llReorder (reordered)="move($event)">
     @for (song of album().songs; track song.key; let index = $index) {
         @let change = changes().get(song.key);

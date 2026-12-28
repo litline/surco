@@ -151,13 +151,18 @@ export class CatalogService implements ICatalogService {
     public async vocabulary(): Promise<Vocabulary> {
         const words = async (sql: string) =>
             (await this.database.query<{ word: string }>(`select distinct ${sql} order by word`)).map(({ word }) => word);
-        const [artists, genres, moods, tags] = await Promise.all([
-            words('name as word from artists'),
+        const [artists, aliases, genres, moods, tags] = await Promise.all([
+            // Not the ones that became another one
+            words('name as word from artists where key not in (select key from artist_names)'),
+            this.database.query<{ name: string; artist: string }>(
+                `select artist_names.name, artists.name as artist from artist_names join artists on artists.id = artist_id
+                 order by artist_names.search`,
+            ),
             words('unnest(genres) as word from tracks'),
             words('unnest(moods) as word from tracks'),
             words('unnest(tags) as word from tracks'),
         ]);
 
-        return { artists, genres, moods, tags };
+        return { artists, aliases, genres, moods, tags };
     }
 }

@@ -32,11 +32,14 @@ const SONGS = {
         ['id', 'title', 'artists', 'disc', 'genres', 'moods', 'tags'],
     ),
 };
+/** `Kami aka Kiki Sound` */
+const ALIASES = { type: 'array', maxItems: 50, items: closed({ artist: NAME, other: NAME }, ['artist', 'other']) };
 const ALBUM = {
     title: NAME,
     artist: NAME,
     type: { type: 'string', enum: ['album', 'ep', 'single', 'compilation'] },
     songs: SONGS,
+    aliases: ALIASES,
 };
 const nullable = <T extends object>(schema: T) => ({ ...schema, nullable: true });
 
@@ -64,11 +67,19 @@ export const COVER = closed({ small: IMAGE, large: IMAGE, fileId: UUID }, ['smal
 
 export const PHOTO = closed({ small: IMAGE, large: IMAGE }, ['small', 'large']);
 
+const NAMES = { type: 'array', maxItems: 50, items: NAME };
+
+export const ARTIST_NAMES = closed(
+    { names: NAMES, also: NAMES, groups: NAMES, members: NAMES, join: { type: 'boolean' } },
+    ['names', 'also', 'groups', 'members'],
+);
+
 export const TRACK_STATE = closed({ withdrawn: { type: 'boolean' } }, ['withdrawn']);
 
 export const FILTER = closed(
     {
         artists: { type: 'array', maxItems: 10, items: UUID },
+        everyName: { type: 'boolean' },
         types: { type: 'array', maxItems: 4, items: ALBUM.type },
         genres: WORDS,
         decades: {

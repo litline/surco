@@ -1,0 +1,57 @@
+{
+    "type": "object",
+    "description": "All of it, as it will be",
+    "properties": {
+        "names": {
+            "type": "array",
+            "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+            },
+            "maxItems": 50,
+            "description": "Other ways to write its name. Records and songs with any of them are of this artist"
+        },
+        "also": {
+            "type": "array",
+            "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+            },
+            "maxItems": 50,
+            "description": "Artists of the catalogue that are the same person, by their names"
+        },
+        "groups": {
+            "type": "array",
+            "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+            },
+            "maxItems": 50,
+            "description": "Artists of the catalogue where it is"
+        },
+        "members": {
+            "type": "array",
+            "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+            },
+            "maxItems": 50,
+            "description": "Artists of the catalogue that are in it"
+        },
+        "join": {
+            "type": "boolean",
+            "description": "One of the `names` can be the one of another artist: all of its music goes to this one, and it can not be undone"
+        }
+    },
+    "required": [
+        "names",
+        "also",
+        "groups",
+        "members"
+    ],
+    "additionalProperties": false
+}

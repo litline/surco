@@ -6,10 +6,18 @@ export type CleanRule =
     | 'number'
     | 'artist'
     | 'cut'
+    | 'aliases'
     | 'guests'
+    | 'split'
     | 'credits'
     | 'capitals'
     | 'names';
+
+/** `Kami aka Kiki Sound` */
+export interface IAlias {
+    artist: string;
+    other: string;
+}
 
 /** What is written of a song and can be cleaned */
 export interface ISongText {
@@ -23,6 +31,8 @@ export interface ISongText {
 export interface ICleanedText extends ISongText {
     /** Who made it, for the credits of the record */
     credit?: string;
+    /** Who else its artists are, as it says */
+    aliases?: IAlias[];
 }
 
 export interface IReplacement {
@@ -50,6 +60,6 @@ export interface ICleaning {
 }
 
 /** What is right nearly always. The rest is chosen by who looks at it */
-export const SAFE_RULES: CleanRule[] = ['unnamed', 'ads', 'underscores', 'number', 'artist', 'cut'];
+export const SAFE_RULES: CleanRule[] = ['unnamed', 'ads', 'underscores', 'number', 'artist', 'cut', 'aliases'];
 /** In the order in which they are shown */
-export const CLEAN_RULES: CleanRule[] = [...SAFE_RULES, 'guests', 'credits', 'capitals', 'names'];
+export const CLEAN_RULES: CleanRule[] = [...SAFE_RULES, 'guests', 'split', 'credits', 'capitals', 'names'];

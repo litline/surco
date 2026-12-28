@@ -14,9 +14,10 @@ import { KnownFile, Upload } from '@package';
 
 import { IAlbumDraft } from '../../../../music/album-draft.interface';
 import { applyCleaning, NO_CLEANING } from '../../../../music/apply-cleaning.function';
+import { toNames } from '../../../../music/clean-songs.function';
 import { ICleaning } from '../../../../music/cleaning.interface';
 import { inOrder } from '../../../../music/in-order.function';
-import { keyOf } from '../../../../music/key-of.function';
+import { keyOf, looseKeyOf } from '../../../../music/key-of.function';
 import { readCover, readFacts } from '../../../../music/read-facts.function';
 import { ISongFacts, NO_FACTS } from '../../../../music/song-facts.interface';
 import { IProposedAlbum, pickCover, toAlbums } from '../../../../music/to-albums.function';
@@ -199,7 +200,7 @@ export class UploadsStore {
 
     /** The same cleaning for every record. What each one knows of its own songs stays. Returns how to go back */
     public cleanAll({ rules, replacements }: ICleaning) {
-        const { artists } = this.catalog.vocabulary();
+        const artists = this.catalog.artistNames();
         const before = this.proposed().filter(canChange);
 
         for (const draft of before) {
@@ -416,19 +417,23 @@ export class UploadsStore {
     }
 
     private async propose(songs: IStoredFile[], images: IStoredFile[]) {
+        const names = this.catalog.artistNames();
+        const called = toNames(names);
         const albums = toAlbums(
             songs.map(({ key, file, path, facts }) => ({ key, name: file.name, path, facts: facts! })),
-            this.catalog.vocabulary().artists,
+            names,
         );
         const drafts = await inLanes(albums, async (proposed): Promise<IDraft> => {
             const { folders: _folders, ...album } = proposed;
+            // It can say another name of who has it
+            const owner = called.get(looseKeyOf(album.artist)) ?? album.artist;
             const into = this.catalog
                 .albums()
                 .find(
                     ({ title, artist, state }) =>
                         state !== 'trashed' &&
                         keyOf(title) === keyOf(album.title) &&
-                        keyOf(artist.name) === keyOf(album.artist),
+                        keyOf(artist.name) === keyOf(owner),
                 );
 
             return {

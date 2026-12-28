@@ -14,10 +14,10 @@ import { EHTTPMethod } from '../../crosscutting/http-server/enums/http-method.en
 import { IHTTPController, IHTTPRoute } from '../../crosscutting/http-server/interfaces';
 
 import { CatalogTokens } from '../catalog.tokens';
-import { PHOTO, VIEW_CREATE, VIEW_UPDATE, VIEWS_ORDER } from '../consts/schemas.const';
-import { IViewService } from '../interfaces/services.interface';
+import { ARTIST_NAMES, PHOTO, VIEW_CREATE, VIEW_UPDATE, VIEWS_ORDER } from '../consts/schemas.const';
+import { IArtistNamesService, IViewService } from '../interfaces/services.interface';
 
-/** What the first screen has, and the photos of the artists */
+/** What the first screen has, and the photos and the names of the artists */
 @injectable()
 export class ViewsController implements IHTTPController {
     public readonly path = '/catalog';
@@ -26,6 +26,7 @@ export class ViewsController implements IHTTPController {
     constructor(
         @inject(AuthTokens.IGuard) private readonly guard: Pick<IGuard, 'can'>,
         @inject(CatalogTokens.IViewService) views: IViewService,
+        @inject(CatalogTokens.IArtistNamesService) artists: IArtistNamesService,
     ) {
         const { GET, POST, PUT, PATCH, DELETE } = EHTTPMethod;
         const who = (response: Response) => currentUser(response).id;
@@ -66,6 +67,17 @@ export class ViewsController implements IHTTPController {
                 '/artists/:id/photo',
                 (request, response) => views.setPhoto(who(response), id(request), request.body),
                 PHOTO,
+            ),
+            this.route(GET, '/artists/:id', (request) => artists.one(id(request))),
+            this.route(
+                PUT,
+                '/artists/:id',
+                async (request, response) => {
+                    await artists.update(who(response), id(request), request.body);
+
+                    return artists.one(id(request));
+                },
+                ARTIST_NAMES,
             ),
         ];
     }

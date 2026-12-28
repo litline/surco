@@ -50,6 +50,12 @@ describe('SurcoApiClient', () => {
                 'POST /api/catalog/albums',
                 { title: 'El patio', artist: 'Triana', type: 'album', songs },
             ],
+            [() => catalog.artist('triana'), 'GET /api/catalog/artists/triana'],
+            [
+                () => catalog.setNames('triana', { names: [], also: [], groups: [], members: [] }),
+                'PUT /api/catalog/artists/triana',
+                { names: [], also: [], groups: [], members: [] },
+            ],
             [() => catalog.album('patio'), 'GET /api/catalog/albums/patio'],
             [() => catalog.update('patio', { title: 'Otro' }), 'PATCH /api/catalog/albums/patio', { title: 'Otro' }],
             [

@@ -33,7 +33,7 @@ export function getApi() {
         catalog: {
             get: no(),
             check: no(),
-            vocabulary: vi.fn().mockResolvedValue({ artists: [], genres: [], moods: [], tags: [] }),
+            vocabulary: vi.fn().mockResolvedValue({ artists: [], aliases: [], genres: [], moods: [], tags: [] }),
             create: no(),
             album: no(),
             update: no(),
@@ -43,6 +43,8 @@ export function getApi() {
             deleteFile: no(),
             restoreFile: no(),
             setPhoto: no(),
+            artist: no(),
+            setNames: no(),
         },
         uploads: { known: vi.fn().mockResolvedValue([]), create: no(), complete: no(), cancel: no() },
         connections: { settings: no(), connect: no(), node: no() },

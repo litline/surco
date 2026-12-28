@@ -2,10 +2,12 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 
 import { AlbumOrder, AlbumUpdate, Catalog, CatalogAlbumDetail, CoverWrite, Vocabulary } from '@package';
 
+import { CatalogName } from '../../../../music/catalog-name.interface';
+
 import { CommonTokens } from '@common/common.tokens';
 import { onceRendered } from '@common/functions/once-rendered.function';
 
-const NO_WORDS: Vocabulary = { artists: [], genres: [], moods: [], tags: [] };
+const NO_WORDS: Vocabulary = { artists: [], aliases: [], genres: [], moods: [], tags: [] };
 
 /** The records as who keeps them sees them */
 @Injectable({ providedIn: 'root' })
@@ -32,6 +34,8 @@ export class CatalogStore {
     /** The one that is open */
     public readonly album = this.one.asReadonly();
     public readonly vocabulary = this.known.asReadonly();
+    /** The artists, and what else they are called */
+    public readonly artistNames = computed((): CatalogName[] => [...this.known().artists, ...this.known().aliases]);
     /** Why there is nothing on the screen */
     public readonly failure = this.wrong.asReadonly();
 

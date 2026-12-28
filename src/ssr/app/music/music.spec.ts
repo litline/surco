@@ -234,7 +234,9 @@ describe('music', () => {
             records: [record],
             appearsOn: [{ ...record, id: 'other', title: 'Varios' }],
             with: [{ id: 'smash', name: 'Smash' }],
+            ...{ names: [], also: [], groups: [], members: [] },
         };
+        const person = (name: string) => ({ id: name.toLowerCase(), name, albums: 1, tracks: 1 });
 
         it('should show everybody', async () => {
             api.artists.list.mockResolvedValue([triana]);
@@ -264,6 +266,68 @@ describe('music', () => {
             await screen.press('Escuchar');
             expect(api.songs.list).toHaveBeenCalledWith({ artists: ['triana'] }, 'released');
             expect(player.play).toHaveBeenCalledWith(songs);
+        });
+
+        it('should show who else it is, and its groups', async () => {
+            api.artists.get.mockResolvedValue({
+                ...triana,
+                names: ['Trianá', 'Los Triana'],
+                also: [
+                    { ...person('Kiki'), records: [{ ...record, id: 'semillas', title: 'Semillas' }] },
+                    { ...person('Mudo'), records: [] },
+                ],
+                groups: [person('CPV')],
+                members: [person('Jesús')],
+            });
+            await music.artist.load('triana');
+            const screen = await render(ArtistPage);
+
+            expect(screen.text()).toContain('También escrito Trianá, Los Triana');
+            expect(screen.all('h2').map((one) => one.textContent!.trim())).toStrictEqual([
+                ...['Discos', 'También es', 'Como Kiki', 'Forma parte de', 'Componentes', 'Aparece en', 'Canciones junto a'],
+            ]);
+            const links = screen.all<HTMLAnchorElement>('a');
+            expect(links.find((one) => one.textContent!.includes('CPV'))!.pathname).toBe('/artists/cpv');
+            expect(links.find((one) => one.textContent!.includes('Todas sus canciones juntas'))!.search).toBe(
+                '?artists=triana&everyName=true',
+            );
+            expect(screen.text()).not.toContain('Nombres y grupos');
+        });
+
+        it('should let the curators say who is who', async () => {
+            await enter();
+            api.artists.get.mockResolvedValue(triana);
+            api.songs.filters.mockResolvedValue({ artists: [] } as never);
+            api.catalog.vocabulary.mockResolvedValue({
+                ...{ artists: ['Triana', 'Kiki', 'Smash', 'Los Triana'], aliases: [], genres: [], moods: [], tags: [] },
+            });
+            api.catalog.artist.mockResolvedValue({
+                ...{ id: 'triana', name: 'Triana', names: ['Trianá'], also: [], groups: [], members: [] },
+            });
+            await music.artist.load('triana');
+            const screen = await render(ArtistPage);
+
+            await screen.press('Nombres y grupos');
+            await screen.pick('También es', 'kik');
+            // Only the ones that there are
+            await screen.write('Forma parte de', 'Nadie');
+            expect(screen.all('ll-option')).toHaveLength(0);
+            await screen.pick('Forma parte de', 'sma');
+            expect(screen.text()).not.toContain('no se puede deshacer');
+            await screen.pick('Otras formas de escribirlo', 'los tri');
+            expect(screen.text()).toContain('Ya es un artista: Los Triana');
+
+            const code = (one: string) => Object.assign(new Error(), { status: 409, code: one });
+            api.catalog.setNames.mockRejectedValueOnce(code('NAME_IN_USE'));
+            await screen.press('Juntar y guardar');
+            expect(screen.text()).toContain('Ese nombre ya es de otro artista');
+            api.catalog.setNames.mockResolvedValue({} as never);
+            api.artists.get.mockClear();
+            await screen.press('Juntar y guardar');
+            expect(api.catalog.setNames).toHaveBeenLastCalledWith('triana', {
+                ...{ names: ['Trianá', 'Los Triana'], also: ['Kiki'], groups: ['Smash'], members: [], join: true },
+            });
+            await vi.waitFor(() => expect(api.artists.get).toHaveBeenCalledWith('triana'));
         });
 
         it('should let the curators change the photo', async () => {
@@ -380,6 +444,28 @@ describe('music', () => {
             expect(screen.text()).not.toContain('Guardar en Inicio');
             await screen.press('Quitar todo');
             expect(url()).toBe('/explore');
+        });
+
+        it('should count every name of a person', async () => {
+            const screen = await open('/explore?artists=triana');
+            expect(screen.text()).not.toContain('También como');
+            const [triana, smash] = filters.artists;
+            api.songs.filters.mockResolvedValue({
+                ...filters,
+                artists: [{ ...triana, also: ['Kiki Sound'], names: ['Trianá'] }, smash],
+            });
+            await music.filters.load();
+            await screen.settle();
+
+            await screen.press('También como Kiki Sound');
+            expect(url()).toBe('/explore?artists=triana&everyName=true');
+            expect(api.songs.list).toHaveBeenLastCalledWith({ artists: ['triana'], everyName: true }, undefined);
+            await screen.press('También como Kiki Sound');
+            expect(url()).toBe('/explore?artists=triana');
+
+            await TestBed.inject(Router).navigateByUrl('/explore?artists=smash&everyName=true');
+            await screen.settle();
+            expect(screen.button('Con todos sus nombres').getAttribute('aria-pressed')).toBe('true');
         });
 
         it('should let a curator keep it in the first screen', async () => {

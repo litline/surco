@@ -47,6 +47,12 @@ ll-autocomplete {
     list-style: none;
 }
 
+.aliases {
+    display: grid;
+    justify-items: start;
+    gap: 6px;
+}
+
 .songs {
     margin: 0;
     padding: 0;

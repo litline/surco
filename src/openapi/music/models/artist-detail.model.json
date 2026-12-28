@@ -26,12 +26,44 @@
                         "$ref": "./artist.model.json"
                     },
                     "description": "Whoever has played in the same songs, the ones with more of them first"
+                },
+                "names": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "description": "Other ways to write its name"
+                },
+                "also": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "./artist-alias.model.json"
+                    },
+                    "description": "The same person, with the other names that it signs with"
+                },
+                "groups": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "./artist-summary.model.json"
+                    },
+                    "description": "Where it is"
+                },
+                "members": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "./artist-summary.model.json"
+                    },
+                    "description": "Who is in it"
                 }
             },
             "required": [
                 "records",
                 "appearsOn",
-                "with"
+                "with",
+                "names",
+                "also",
+                "groups",
+                "members"
             ]
         }
     ]

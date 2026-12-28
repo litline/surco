@@ -44,6 +44,31 @@
             },
             "minItems": 1,
             "maxItems": 1000
+        },
+        "aliases": {
+            "type": "array",
+            "maxItems": 50,
+            "description": "What the songs said about who is who: `Kami aka Kiki Sound`. If both are in the catalogue they are one person, and if not, it is another name",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "artist": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                    },
+                    "other": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                    }
+                },
+                "required": [
+                    "artist",
+                    "other"
+                ],
+                "additionalProperties": false
+            }
         }
     },
     "additionalProperties": false,

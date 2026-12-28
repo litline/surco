@@ -121,7 +121,9 @@
                 "guests": "Invitados a Artistas",
                 "credits": "Productores a Créditos",
                 "capitals": "Mayúsculas",
-                "names": "Artistas del catálogo"
+                "names": "Artistas del catálogo",
+                "aliases": "Otro nombre (aka)",
+                "split": "Separar artistas"
             },
             "count": "{{name}} · {{count}}",
             "was": "Antes: {{text}}",
@@ -144,7 +146,11 @@
             "read": "Leer {{count}}",
             "replaced": "«{{find}}» por «{{by}}»",
             "removed": "Sin «{{find}}»"
-        }
+        },
+        "choose": "Escribe para buscar",
+        "aliases": "¿Son la misma persona?",
+        "aliasesHint": "Lo dicen las canciones. Lo que marques se enlaza al guardar.",
+        "alias": "{{artist}} también es {{other}}"
     },
     "uploads": {
         "title": "Subir música",
@@ -308,7 +314,24 @@
         "appearsOn": "Aparece en",
         "with": "Canciones junto a",
         "addPhoto": "Poner foto",
-        "changePhoto": "Cambiar foto"
+        "changePhoto": "Cambiar foto",
+        "also": "También es",
+        "alsoHint": "Otros artistas del catálogo que son la misma persona. Cada uno firma sus discos.",
+        "as": "Como {{name}}",
+        "everything": "Todas sus canciones juntas",
+        "groups": "Forma parte de",
+        "groupsHint": "Grupos del catálogo en los que está o ha estado.",
+        "members": "Componentes",
+        "membersHint": "Si es un grupo, quién está o ha estado en él.",
+        "called": "También escrito {{names}}",
+        "change": "Nombres y grupos",
+        "edit": "Nombres y grupos de {{name}}",
+        "names": "Otras formas de escribirlo",
+        "namesHint": "Lo que se suba con cualquiera de ellas será de este artista.",
+        "join": "Ya es un artista: {{names}}. Sus discos y canciones pasarán a {{name}}, y no se puede deshacer.",
+        "joinAndSave": "Juntar y guardar",
+        "nameInUse": "Ese nombre ya es de otro artista.",
+        "exists": "Uno de esos nombres ya es un artista. Vuelve a abrirlo para juntarlos."
     },
     "search": {
         "title": "Buscar",
@@ -343,7 +366,9 @@
             "released": "Lo más reciente",
             "title": "Por título",
             "plays": "Lo más escuchado"
-        }
+        },
+        "also": "También como {{names}}",
+        "everyName": "Con todos sus nombres"
     },
     "song": {
         "menu": "Opciones de {{title}}",

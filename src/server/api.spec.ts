@@ -32,7 +32,7 @@ describe('The API', () => {
             case 'uploads':
                 return serve(new UploadsController(guard, surco.uploads));
             case 'views':
-                return serve(new ViewsController(guard, surco.views));
+                return serve(new ViewsController(guard, surco.views, surco.names));
             case 'listening':
                 return serve(new MusicController(guard, surco.music, surco.artists, surco.songs, surco.listen));
             case 'access':
@@ -166,6 +166,13 @@ describe('The API', () => {
             body: { coverId: expect.any(String) },
         });
         await expect(call('PUT', '/catalog/views/order', { ids: [body.id] })).resolves.toMatchObject({ status: 204 });
+
+        await surco.record(['Una'], { title: 'Solo', artist: 'Kami' });
+        const [{ id: kami }] = await database.query<{ id: string }>(`select id from artists where name = 'Kami'`);
+        const names = { names: ['Kamikaze'], also: [], groups: [], members: [] };
+        await expect(call('PUT', `/catalog/artists/${kami}`, names)).resolves.toMatchObject({ status: 200, body: names });
+        await expect(call('GET', `/catalog/artists/${kami}`)).resolves.toMatchObject({ body: { name: 'Kami', ...names } });
+        await expect(call('PUT', `/catalog/artists/${kami}`, { names: [] })).resolves.toMatchObject({ status: 400 });
         await expect(call('GET', '/catalog/views')).resolves.toMatchObject({ body: [{ id: body.id }] });
         await expect(call('PATCH', path, { filter: { genre: 'Pop' } })).resolves.toMatchObject({ status: 400 });
         await expect(call('DELETE', path)).resolves.toMatchObject({ status: 204 });

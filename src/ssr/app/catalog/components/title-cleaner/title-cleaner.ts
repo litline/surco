@@ -53,7 +53,7 @@ export class TitleCleaner {
     protected readonly text = signal('');
     protected readonly from = signal<IPattern['from']>('title');
 
-    private readonly artists = computed(() => this.catalog.vocabulary().artists);
+    private readonly artists = this.catalog.artistNames;
     protected readonly cleaning = computed(() => this.album().cleaning ?? NO_CLEANING);
     /** Only the ones that have something to do here */
     protected readonly rules = computed(() => {

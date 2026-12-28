@@ -1,6 +1,7 @@
 import { AlbumCreate, AlbumUpdate, CatalogAlbumDetail, TrackWrite } from '@package';
 
 import { IAlbumDraft, ISongDraft } from '../../../../music/album-draft.interface';
+import { confirmedAliases } from '../../../../music/apply-cleaning.function';
 
 const DATE = /^\d{4}(-\d{2}(-\d{2})?)?$/;
 
@@ -34,6 +35,12 @@ const toTrack = (id: string, { title, artists, disc, track, year, genres, moods,
     ...{ id, title: title.trim(), artists, disc, track, year, genres, moods, tags },
 });
 
+const toAliases = (draft: IAlbumDraft) => {
+    const aliases = confirmedAliases(draft);
+
+    return aliases.length ? { aliases } : {};
+};
+
 export function toCreate(draft: IAlbumDraft, ids: string[], albumId?: string): AlbumCreate {
     const { title, artist, type, released, license, credits, songs } = draft;
 
@@ -45,17 +52,19 @@ export function toCreate(draft: IAlbumDraft, ids: string[], albumId?: string): A
         ...(license.trim() && { license: license.trim() }),
         ...(credits.trim() && { credits: credits.trim() }),
         ...(albumId && { albumId }),
+        ...toAliases(draft),
         songs: songs.map((song, index) => toTrack(ids[index], song)),
     };
 }
 
-export const toUpdate = ({ title, artist, type, released, license, credits, songs }: IAlbumDraft): AlbumUpdate => ({
-    title: title.trim(),
-    artist: artist.trim(),
-    type,
-    released: released.trim() || null,
-    license: license.trim() || null,
-    credits: credits.trim() || null,
+export const toUpdate = (draft: IAlbumDraft): AlbumUpdate => ({
+    title: draft.title.trim(),
+    artist: draft.artist.trim(),
+    type: draft.type,
+    released: draft.released.trim() || null,
+    license: draft.license.trim() || null,
+    credits: draft.credits.trim() || null,
+    ...toAliases(draft),
     // Without songs there is nothing to say about them
-    ...(songs.length && { songs: songs.map((song) => toTrack(song.key, song)) }),
+    ...(draft.songs.length && { songs: draft.songs.map((song) => toTrack(song.key, song)) }),
 });

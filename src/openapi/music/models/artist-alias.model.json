@@ -1,0 +1,22 @@
+{
+    "allOf": [
+        {
+            "$ref": "./artist-summary.model.json"
+        },
+        {
+            "type": "object",
+            "properties": {
+                "records": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "./album.model.json"
+                    },
+                    "description": "The ones that it signs with this name, the last ones to come out first"
+                }
+            },
+            "required": [
+                "records"
+            ]
+        }
+    ]
+}

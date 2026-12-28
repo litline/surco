@@ -15,3 +15,7 @@ export const TRACK_COLUMNS = `file_id as id, tracks.title, disc, track, year, ge
 /** With what is needed to show it out of its record */
 export const SONG_COLUMNS = `${TRACK_COLUMNS},
     json_strip_nulls(json_build_object('id', albums.id, 'title', albums.title, 'coverId', cover_id)) as album`;
+
+/** What an artist can be found by: all the ways to write its name */
+export const artistWords = (artist: string) => `${artist}.search || coalesce(
+    (select ' ' || string_agg(artist_names.search, ' ') from artist_names where artist_id = ${artist}.id), '')`;

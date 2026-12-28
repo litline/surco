@@ -6,6 +6,7 @@ import { DatabaseTokens, IDatabase } from '../../crosscutting/database';
 import { IInventory, IVitralService, VitralTokens } from '../../vitral';
 
 import { CatalogTokens } from '../catalog.tokens';
+import { IS_LINKED } from '../functions/artist-names.function';
 import { OWN_TAGS } from '../functions/track-tags.function';
 import { lastWeeks } from '../functions/week-of.function';
 import { ICheckService, ISyncService } from '../interfaces/services.interface';
@@ -189,7 +190,10 @@ export class CheckService implements ICheckService {
         const artists = await this.database.query<{ id: string; folder: string | null }>(
             `select id, folder_id as folder from artists
              where not exists (select from albums where artist_id = artists.id)
-                and not exists (select from tracks where artists @> array[artists.id])`,
+                -- The folder of who became another one still has the records that are not written yet
+                and not exists (select from albums where dirty > 0)
+                and not exists (select from tracks where artists @> array[artists.id])
+                and not ${IS_LINKED}`,
         );
 
         for (const { id, folder } of artists) {

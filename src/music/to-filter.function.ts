@@ -8,5 +8,10 @@ export function toFilter(query: Record<string, unknown>): SongFilter {
     const words = LISTS.flatMap((name) => (list(name).length ? [[name, [...new Set(list(name))]]] : []));
     const decades = [...new Set(list('decades').map(Number))];
 
-    return { ...Object.fromEntries(words), ...(decades.length && { decades }) };
+    return {
+        ...Object.fromEntries(words),
+        ...(decades.length && { decades }),
+        // Without anybody it does not say anything
+        ...(`${query['everyName']}` === 'true' && list('artists').length && { everyName: true }),
+    };
 }

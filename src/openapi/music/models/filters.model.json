@@ -5,7 +5,30 @@
         "artists": {
             "type": "array",
             "items": {
-                "$ref": "./artist.model.json"
+                "allOf": [
+                    {
+                        "$ref": "./artist.model.json"
+                    },
+                    {
+                        "type": "object",
+                        "properties": {
+                            "names": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                },
+                                "description": "Other ways to write its name"
+                            },
+                            "also": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                },
+                                "description": "Other artists that are the same person"
+                            }
+                        }
+                    }
+                ]
             }
         },
         "types": {

@@ -10,6 +10,8 @@ import { AlbumDetail } from '../types/album-detail.type';
 import { AlbumOrder } from '../types/album-order.type';
 import { AlbumUpdate } from '../types/album-update.type';
 import { ArtistDetail } from '../types/artist-detail.type';
+import { ArtistNames } from '../types/artist-names.type';
+import { ArtistNamesUpdate } from '../types/artist-names-update.type';
 import { ArtistSummary } from '../types/artist-summary.type';
 import { Catalog } from '../types/catalog.type';
 import { CatalogAlbumDetail } from '../types/catalog-album-detail.type';
@@ -178,6 +180,11 @@ export class SurcoApiClient {
             this.answer(this.client.DELETE('/api/catalog/files/{id}', { params: { path: { id } } })),
         restoreFile: (id: string): Promise<void> =>
             this.answer(this.client.POST('/api/catalog/files/{id}/restore', { params: { path: { id } } })),
+        artist: (id: string): Promise<ArtistNames> =>
+            this.answer(this.client.GET('/api/catalog/artists/{id}', { params: { path: { id } } })),
+        /** All of it, as it will be */
+        setNames: (id: string, body: ArtistNamesUpdate): Promise<ArtistNames> =>
+            this.answer(this.client.PUT('/api/catalog/artists/{id}', { params: { path: { id } }, body })),
         setPhoto: (artistId: string, body: PhotoWrite): Promise<{ photoId: string }> =>
             this.answer(
                 this.client.PUT('/api/catalog/artists/{id}/photo', { params: { path: { id: artistId } }, body }),

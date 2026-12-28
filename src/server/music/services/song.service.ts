@@ -1,14 +1,15 @@
 import { inject, injectable } from 'inversify';
 
-import { AlbumType, Artist, Song, SongFilter, SongOrder, ViewDetail } from '../../../package';
+import { AlbumType, Song, SongFilter, SongOrder, ViewDetail } from '../../../package';
 
 import { songRule } from '../../catalog/functions/song-rule.function';
+import { wantedArtists } from '../../catalog/functions/wanted-artists.function';
 import { withoutNulls } from '../../catalog/functions/without-nulls.function';
 import { notFound } from '../../crosscutting/common/errors/http-error';
 import { DatabaseTokens, IDatabase } from '../../crosscutting/database';
 import { IVitralService, VitralTokens } from '../../vitral';
 
-import { SEEN_TRACKS, SONG_COLUMNS, TRACK_SEEN } from '../consts/seen.const';
+import { artistWords, SEEN_TRACKS, SONG_COLUMNS, TRACK_SEEN } from '../consts/seen.const';
 import { searchKey, searchWords } from '../functions/search-words.function';
 import { IArtistService, IMusicService, ISongService } from '../interfaces/music.service.interface';
 import { MusicTokens } from '../music.tokens';
@@ -37,15 +38,12 @@ export class SongService implements ISongService {
     ) {}
 
     public async songs(filter: SongFilter, order: SongOrder = 'published') {
-        const wanted = new Set(filter.artists);
-        const artists = await this.database.query<Artist>('select id, name from artists where id = any($1::uuid[])', [
-            [...wanted],
-        ]);
+        const artists = await wantedArtists(this.database, filter);
 
         // Nobody knows one of them: nothing is of all of them
-        return artists.length < wanted.size
-            ? { songs: [], more: false }
-            : this.show(await this.vitral.search(songRule(filter, artists)), order);
+        return artists
+            ? this.show(await this.vitral.search(songRule(filter, artists)), order)
+            : { songs: [], more: false };
     }
 
     public async view(id: string): Promise<ViewDetail> {
@@ -83,8 +81,13 @@ export class SongService implements ISongService {
                     `select distinct ${sql} as word from ${SEEN_TRACKS} where ${TRACK_SEEN} order by word`,
                 )
             ).map(({ word }) => word);
-        const [artists, types, genres, decades, moods, tags] = await Promise.all([
+        const [artists, called, types, genres, decades, moods, tags] = await Promise.all([
             this.artistService.all(),
+            this.database.query<{ id: string; person: string | null; names: string[] }>(
+                `select id, person_id as person,
+                    array(select name from artist_names where artist_id = artists.id order by search) as names
+                 from artists`,
+            ),
             words<AlbumType>('albums.type'),
             words<string>('unnest(genres)'),
             words<number | null>('year / 10 * 10'),
@@ -92,8 +95,19 @@ export class SongService implements ISongService {
             words<string>('unnest(tags)'),
         ]);
 
+        const seen = new Map(called.map((one) => [one.id, one]));
+
         return {
-            artists: artists.map(({ id, name }) => ({ id, name })),
+            artists: artists.map(({ id, name }) => {
+                const { names = [], person } = seen.get(id) ?? {};
+                const also = artists.filter((other) => person && other.id !== id && seen.get(other.id)?.person === person);
+
+                return {
+                    ...{ id, name },
+                    ...(names.length && { names }),
+                    ...(also.length && { also: also.map((other) => other.name) }),
+                };
+            }),
             types,
             genres,
             decades: decades.filter((decade) => decade !== null),
@@ -114,7 +128,7 @@ export class SongService implements ISongService {
             this.musicService.albums(),
             this.database.query<{ id: string }>(
                 `select albums.id from albums join artists on artists.id = artist_id
-                 where albums.search || ' ' || artists.search like all($1::text[])`,
+                 where albums.search || ' ' || ${artistWords('artists')} like all($1::text[])`,
                 [words],
             ),
             // With the name of the artist, or of the record, it is found better. But the title has to have something of it
@@ -122,7 +136,7 @@ export class SongService implements ISongService {
                 `select ${SONG_COLUMNS} from ${SEEN_TRACKS}
                  where ${TRACK_SEEN} and tracks.search like any($1::text[])
                     and concat_ws(' ', tracks.search, albums.search,
-                        (select string_agg(search, ' ') from artists where id = any(tracks.artists))) like all($1::text[])
+                        (select string_agg(${artistWords('artists')}, ' ') from artists where id = any(tracks.artists))) like all($1::text[])
                  order by starts_with(tracks.search, $2) desc, tracks.search, file_id limit $3`,
                 [words, searchKey(text), FOUND],
             ),

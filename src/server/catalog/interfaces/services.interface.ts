@@ -2,6 +2,8 @@ import {
     AlbumCreate,
     AlbumOrder,
     AlbumUpdate,
+    ArtistNames,
+    ArtistNamesUpdate,
     Catalog,
     CatalogAlbumDetail,
     CatalogView,
@@ -41,8 +43,17 @@ export interface IViewService {
     setCover(userId: string, id: string, image: PhotoWrite): Promise<void>;
     setPhoto(userId: string, artistId: string, image: PhotoWrite): Promise<{ photoId: string }>;
     sort(ids: string[]): Promise<void>;
+    /** Writes in Vitral the ones whose filter means something else now */
+    refresh(): Promise<void>;
     /** Its songs stay */
     delete(userId: string, id: string): Promise<void>;
+}
+
+/** Who is who: other names of an artist, the artists that are one person, and the groups */
+export interface IArtistNamesService {
+    one(id: string): Promise<ArtistNames>;
+    /** All of it, as it will be. With `join`, a name can be the one of another artist, which becomes this one */
+    update(userId: string, id: string, names: ArtistNamesUpdate): Promise<void>;
 }
 
 /** A song, or a file that is in no record */

@@ -25,10 +25,30 @@
             "items": {
                 "type": "string"
             }
+        },
+        "aliases": {
+            "type": "array",
+            "description": "Other names, and of which artist they are",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string"
+                    },
+                    "artist": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "name",
+                    "artist"
+                ]
+            }
         }
     },
     "required": [
         "artists",
+        "aliases",
         "genres",
         "moods",
         "tags"

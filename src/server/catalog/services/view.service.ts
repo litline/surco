@@ -10,6 +10,7 @@ import { IVitralService, VitralTokens } from '../../vitral';
 
 import { PUBLISHED, songRule } from '../functions/song-rule.function';
 import { toCover } from '../functions/to-cover.function';
+import { wantedArtists } from '../functions/wanted-artists.function';
 import { withoutNulls } from '../functions/without-nulls.function';
 import { writeActivity } from '../functions/write-activity.function';
 import { IViewService } from '../interfaces/services.interface';
@@ -87,7 +88,7 @@ export class ViewService implements IViewService {
         const folder = await this.write(view);
 
         await this.database.query(
-            `update views set name = $2, text = $3, filter = $4::jsonb, sort = $5, folder_id = $6 where id = $1`,
+            `update views set name = $2, text = $3, filter = $4::jsonb, sort = $5, folder_id = $6, dirty = false where id = $1`,
             [id, view.name, view.text.trim(), JSON.stringify(view.filter), view.order, folder],
         );
         await writeActivity(this.database, userId, 'changed', view.name);
@@ -131,6 +132,16 @@ export class ViewService implements IViewService {
         );
     }
 
+    public async refresh() {
+        for (const { id, name, filter, folder } of await this.find('dirty')) {
+            // Somebody in it is not there anymore, and neither is what it had
+            const known = await wantedArtists(this.database, filter);
+            const now = known ? await this.write({ name, filter, folder }) : folder;
+
+            await this.database.query('update views set folder_id = $2, dirty = false where id = $1', [id, now]);
+        }
+    }
+
     public async delete(userId: string, id: string) {
         const [row] = await this.find('id = $1', [id]);
 
@@ -164,12 +175,9 @@ export class ViewService implements IViewService {
     }
 
     private async write({ name, filter, folder }: { name: string; filter: SongFilter; folder?: string }) {
-        const wanted = new Set(filter.artists);
-        const artists = await this.database.query<Artist>('select id, name from artists where id = any($1::uuid[])', [
-            [...wanted],
-        ]);
+        const artists = await wantedArtists(this.database, filter);
 
-        if (artists.length < wanted.size) {
+        if (!artists) {
             throw notFound('Artist');
         }
 

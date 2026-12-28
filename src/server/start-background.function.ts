@@ -1,7 +1,7 @@
 import { Container } from 'inversify';
 
 import { AuthTokens, ISessionService } from './auth';
-import { CatalogTokens, ICheckService, ISyncService } from './catalog';
+import { CatalogTokens, ICheckService, ISyncService, IViewService } from './catalog';
 import { CommonTokens, ILoggerService } from './crosscutting/common';
 import { DatabaseTokens, IDatabaseService } from './crosscutting/database';
 
@@ -16,6 +16,7 @@ export async function startBackground(container: Container): Promise<() => Promi
     const database = container.get<IDatabaseService>(DatabaseTokens.IDatabase);
     const sessions = container.get<ISessionService>(AuthTokens.ISessionService);
     const sync = container.get<ISyncService>(CatalogTokens.ISyncService);
+    const views = container.get<IViewService>(CatalogTokens.IViewService);
     const check = container.get<ICheckService>(CatalogTokens.ICheckService);
 
     await database.migrate();
@@ -44,6 +45,7 @@ export async function startBackground(container: Container): Promise<() => Promi
 
     const timers = [
         every(1, 'sync', () => sync.retry()),
+        every(1, 'views', () => views.refresh()),
         every(HOUR, 'sessions', () => sessions.clean()),
         every(HOUR, 'check', async () => {
             if (new Date().getHours() === NIGHT) {

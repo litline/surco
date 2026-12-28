@@ -13,6 +13,8 @@ export type { AlbumType } from './types/album-type.type';
 export type { AlbumUpdate } from './types/album-update.type';
 export type { Album } from './types/album.type';
 export type { ArtistDetail } from './types/artist-detail.type';
+export type { ArtistNames } from './types/artist-names.type';
+export type { ArtistNamesUpdate } from './types/artist-names-update.type';
 export type { ArtistSummary } from './types/artist-summary.type';
 export type { Artist } from './types/artist.type';
 export type { CatalogAlbumDetail } from './types/catalog-album-detail.type';

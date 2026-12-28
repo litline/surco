@@ -92,13 +92,19 @@ export class Explore {
     protected readonly artists = computed(() => {
         const known = this.music.filters.data()?.artists ?? [];
 
-        return (this.filter().artists ?? []).map((id) => ({ id, name: known.find((one) => one.id === id)?.name ?? '…' }));
+        return (this.filter().artists ?? []).map((id) => known.find((one) => one.id === id) ?? { id, name: '…' });
     });
+    /** With what other names they sign */
+    protected readonly others = computed(() => this.artists().flatMap(({ also = [] }) => also));
     protected readonly suggested = computed(() => {
         const chosen = this.filter().artists ?? [];
 
         return (this.music.filters.data()?.artists ?? [])
-            .filter(({ id, name }) => !chosen.includes(id) && keyOf(name).includes(keyOf(this.query())))
+            .filter(
+                ({ id, name, names = [], also = [] }) =>
+                    !chosen.includes(id) &&
+                    [name, ...names, ...also].some((one) => keyOf(one).includes(keyOf(this.query()))),
+            )
             .slice(0, SUGGESTED);
     });
     protected readonly kinds = computed(() => {
@@ -136,6 +142,10 @@ export class Explore {
 
     protected removeArtist(id: string) {
         this.go({ artists: this.filter().artists?.filter((one) => one !== id) });
+    }
+
+    protected toggleNames() {
+        this.go({ everyName: this.filter().everyName ? undefined : true });
     }
 
     protected showAll(kind: Kind) {

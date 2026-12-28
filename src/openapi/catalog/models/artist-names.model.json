@@ -1,0 +1,46 @@
+{
+    "allOf": [
+        {
+            "$ref": "../../music/models/artist.model.json"
+        },
+        {
+            "type": "object",
+            "properties": {
+                "names": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "description": "Other ways to write its name"
+                },
+                "also": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "../../music/models/artist.model.json"
+                    },
+                    "description": "The same person"
+                },
+                "groups": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "../../music/models/artist.model.json"
+                    },
+                    "description": "Where it is"
+                },
+                "members": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "../../music/models/artist.model.json"
+                    },
+                    "description": "Who is in it"
+                }
+            },
+            "required": [
+                "names",
+                "also",
+                "groups",
+                "members"
+            ]
+        }
+    ]
+}

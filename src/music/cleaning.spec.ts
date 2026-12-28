@@ -1,5 +1,14 @@
 import { IAlbumDraft, ISongDraft } from './album-draft.interface';
-import { applyCleaning, countCleaned, countRules, NO_CLEANING, wasBefore } from './apply-cleaning.function';
+import {
+    applyCleaning,
+    confirmedAliases,
+    countCleaned,
+    countRules,
+    findAliases,
+    NO_CLEANING,
+    toggleAlias,
+    wasBefore,
+} from './apply-cleaning.function';
 import { cleanSongs, findDoubts, splitTitleByDash, toReplacer } from './clean-songs.function';
 import { CLEAN_RULES, ICleaning, SAFE_RULES } from './cleaning.interface';
 import { toReader } from './read-pattern.function';
@@ -294,5 +303,125 @@ describe('toAlbums, cleaning', () => {
 
         expect(rare.songs.map(({ title, track }) => [title, track])).toContainEqual(['4 minutos', undefined]);
         expect(normal.songs.map(({ title, track }) => [title, track])).toStrictEqual([['Uno', 1], ['Dos', 2]]);
+    });
+});
+
+describe('who is who', () => {
+    const ONLY = { rules: ['aliases'] as ICleaning['rules'] };
+    const of = (artists: string[], cleaning: Partial<ICleaning> = ONLY) => clean([{ title: 'Una', artists }], cleaning)[0];
+
+    it('should take the second name out of an artist, and say it', () => {
+        expect(of(['Kami aka Kiki Sound'])).toMatchObject({
+            artists: ['Kami'],
+            aliases: [{ artist: 'Kami', other: 'Kiki Sound' }],
+        });
+        expect(of(['Bls (a.k.a. Rigor Mortis)', 'Kase O AKA Javato [32. Raíces]'])).toMatchObject({
+            artists: ['Bls', 'Kase.O'],
+            aliases: [
+                { artist: 'Bls', other: 'Rigor Mortis' },
+                { artist: 'Kase.O', other: 'Javato' },
+            ],
+        });
+        // They are the same one for the catalogue
+        expect(of(['Kase O aka Kase.O'])).toMatchObject({ artists: ['Kase.O'] });
+        expect(of(['Kase O aka Kase.O'])).not.toHaveProperty('aliases');
+
+        for (const name of ['Osaka', 'AKA', 'Aka Moon', 'Tanaka Trio']) {
+            expect(of([name])).toMatchObject({ artists: [name] });
+        }
+    });
+
+    it('should split two artists when one of them is known, and they are not somebody together', () => {
+        const split = (name: string) => of([name], { rules: ['split'] }).artists;
+
+        expect(split('Kase O & Kamikaze')).toStrictEqual(['Kase.O', 'Kamikaze']);
+        expect(split('Zatu, Acción Sánchez y Shotta')).toStrictEqual(['Zatu', 'Acción Sánchez', 'Shotta']);
+        expect(split('Natos y Waor')).toStrictEqual(['Natos y Waor']);
+        expect(
+            cleanSongs(
+                { artist: '', title: '', songs: [{ title: 'Una', artists: ['Zatu y Shotta'], disc: 1, fileName: 'una.mp3' }] },
+                { ...NO_CLEANING, rules: ['split'] },
+                ['Zatu', 'Zatu y Shotta'],
+            )[0].text.artists,
+        ).toStrictEqual(['Zatu y Shotta']);
+    });
+
+    it('should ask the file who plays when the song does not say it', () => {
+        const ask = (title: string, file: string, artists: string[] = []) =>
+            clean([{ title, file, artists }], { rules: ['artist', 'aliases'] })[0].artists;
+
+        expect(ask('Fiesta', 'Fiesta (con Kase.O) - Kami aka Kiki Sound [32. Raíces]')).toStrictEqual(['Kami']);
+        expect(ask('La Verdad', '30 - Frank T - La Verdad (con Zenit)')).toStrictEqual(['Frank T']);
+        expect(ask('Puedo', 'Otra cosa - El Chojin')).toStrictEqual([]);
+        expect(ask('Puedo', 'Puedo - remix')).toStrictEqual([]);
+        expect(ask('Puedo', 'Puedo - El Chojin', ['Frank T'])).toStrictEqual(['Frank T']);
+    });
+
+    it('should know the other names of the artists of the catalogue', () => {
+        const other = [{ name: 'Kami', artist: 'Kamikaze' }];
+        const album: IAlbumDraft = {
+            ...{ title: 'Una', artist: 'Kami', type: 'single', released: '', license: '', credits: '' },
+            songs: [{ key: 'a', fileName: 'a.mp3', title: 'Una', artists: ['Kami'], disc: 1, genres: [], moods: [], tags: [] }],
+        };
+        const named = applyCleaning(album, { ...NO_CLEANING, rules: ['names'] }, other);
+
+        expect(named).toMatchObject({ artist: 'Kamikaze', songs: [{ artists: ['Kamikaze'] }] });
+        expect(applyCleaning(named, NO_CLEANING, other)).toMatchObject({ artist: 'Kami', songs: [{ artists: ['Kami'] }] });
+    });
+
+    it('should clean whose is the record as its songs', () => {
+        const [album] = toAlbums([
+            {
+                ...{ key: 'a', name: '01.mp3', path: 'Prueba' },
+                facts: {
+                    ...{ title: 'Balas', artists: ['Bls aka Rigor Mortis'], albumArtist: 'Bls aka Rigor Mortis' },
+                    ...{ album: 'Prueba', genres: [], compilation: false },
+                },
+            },
+        ]);
+
+        expect(album).toMatchObject({ artist: 'Bls', songs: [{ artists: ['Bls'] }] });
+        expect(findAliases(album)).toStrictEqual([{ artist: 'Bls', other: 'Rigor Mortis' }]);
+        expect(applyCleaning(album, NO_CLEANING, []).artist).toBe('Bls aka Rigor Mortis');
+        // What somebody writes stays
+        expect(applyCleaning({ ...album, artist: 'Otro' }, NO_CLEANING, []).artist).toBe('Otro');
+    });
+
+    it('should only keep what somebody confirms', () => {
+        const song = (key: string, artists: string[]): ISongDraft => ({
+            ...{ key, fileName: `${key}.mp3`, title: key, artists, disc: 1, genres: [], moods: [], tags: [] },
+        });
+        const album = applyCleaning(
+            {
+                ...{ title: 'X', artist: 'Kami', type: 'single', released: '', license: '', credits: '' },
+                songs: [song('a', ['Kami aka Kiki Sound']), song('b', ['Kami aka Kiki Sound']), song('c', ['Yin aka Tiger'])],
+            },
+            { ...NO_CLEANING, ...ONLY },
+            [],
+        );
+        const [kami, yin] = findAliases(album);
+
+        expect([kami, yin]).toStrictEqual([
+            { artist: 'Kami', other: 'Kiki Sound' },
+            { artist: 'Yin', other: 'Tiger' },
+        ]);
+        expect(confirmedAliases(album)).toStrictEqual([]);
+        const chosen = { ...album, aliases: toggleAlias(album, kami) };
+        expect(confirmedAliases(chosen)).toStrictEqual([kami]);
+        expect(toggleAlias(chosen, kami)).toStrictEqual([]);
+        // It does not play there anymore, or it was cleaned another way
+        expect(confirmedAliases({ ...chosen, songs: [song('a', ['Otro'])] })).toStrictEqual([]);
+        expect(confirmedAliases(applyCleaning(chosen, NO_CLEANING, []))).toStrictEqual([]);
+    });
+
+    it('should not give a folder of many to the first one that is known', () => {
+        const facts = { artists: [], genres: [], album: 'Youtube', compilation: false };
+        const read = ['Uno - A', 'Dos - B', 'nadie'].map((name) => ({
+            ...{ key: name, name: `${name}.mp3`, path: 'Youtube' },
+            facts: { ...facts, title: name.split(' - ').at(-1)! },
+        }));
+
+        expect(toAlbums(read)[0].artist).toBe('Varios artistas');
+        expect(toAlbums(read.slice(0, 1))[0]).toMatchObject({ artist: 'Uno', songs: [{ title: 'A', artists: ['Uno'] }] });
     });
 });

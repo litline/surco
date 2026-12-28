@@ -8,6 +8,7 @@ export const SONGS_QUERY = {
     type: 'object',
     properties: {
         artists: some(UUID, 10),
+        everyName: { type: 'string', enum: ['true', 'false'] },
         types: some({ type: 'string', enum: ['album', 'ep', 'single', 'compilation'] }),
         genres: some(WORD),
         decades: some({ type: 'string', pattern: '^[12]\\d\\d0$' }),

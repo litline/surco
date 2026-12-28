@@ -1,6 +1,6 @@
 import { AlbumType } from '../package';
 
-import { ICleanedText, ICleaning, ISongText } from './cleaning.interface';
+import { IAlias, ICleanedText, ICleaning, ISongText } from './cleaning.interface';
 
 export interface ISongDraft {
     /** Of the file, for who made the draft */
@@ -31,4 +31,6 @@ export interface IAlbumDraft {
     songs: ISongDraft[];
     /** How its songs are cleaned. It is not saved: only what comes out of it */
     cleaning?: ICleaning;
+    /** Of what its songs say about who is who, what somebody has confirmed */
+    aliases?: IAlias[];
 }

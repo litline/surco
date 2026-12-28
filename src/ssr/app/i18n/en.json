@@ -121,7 +121,9 @@
                 "guests": "Guests to Artists",
                 "credits": "Producers to Credits",
                 "capitals": "Capitals",
-                "names": "Artists of the catalogue"
+                "names": "Artists of the catalogue",
+                "aliases": "Another name (aka)",
+                "split": "Split artists"
             },
             "count": "{{name}} · {{count}}",
             "was": "Before: {{text}}",
@@ -144,7 +146,11 @@
             "read": "Read {{count}}",
             "replaced": "“{{find}}” to “{{by}}”",
             "removed": "Without “{{find}}”"
-        }
+        },
+        "choose": "Type to search",
+        "aliases": "Are they the same person?",
+        "aliasesHint": "The songs say so. What you check is linked when it is saved.",
+        "alias": "{{artist}} is also {{other}}"
     },
     "uploads": {
         "title": "Upload music",
@@ -308,7 +314,24 @@
         "appearsOn": "Appears on",
         "with": "Songs together with",
         "addPhoto": "Add photo",
-        "changePhoto": "Change photo"
+        "changePhoto": "Change photo",
+        "also": "Also is",
+        "alsoHint": "Other artists of the catalogue that are the same person. Each one signs its own records.",
+        "as": "As {{name}}",
+        "everything": "All their songs together",
+        "groups": "Is part of",
+        "groupsHint": "Groups of the catalogue where they are, or have been.",
+        "members": "Members",
+        "membersHint": "If it is a group, who is in it, or has been.",
+        "called": "Also written {{names}}",
+        "change": "Names and groups",
+        "edit": "Names and groups of {{name}}",
+        "names": "Other ways to write it",
+        "namesHint": "Whatever is uploaded with any of them will be of this artist.",
+        "join": "Already an artist: {{names}}. Their records and songs will go to {{name}}, and it can not be undone.",
+        "joinAndSave": "Join and save",
+        "nameInUse": "That name is already of another artist.",
+        "exists": "One of those names is already an artist. Open it again to join them."
     },
     "search": {
         "title": "Search",
@@ -343,7 +366,9 @@
             "released": "Most recent",
             "title": "By title",
             "plays": "Most played"
-        }
+        },
+        "also": "Also as {{names}}",
+        "everyName": "With all their names"
     },
     "song": {
         "menu": "Options of {{title}}",

@@ -19,6 +19,14 @@
                 "description": "All of them play in the song, or the record is theirs"
             },
             {
+                "name": "everyName",
+                "in": "query",
+                "schema": {
+                    "type": "boolean"
+                },
+                "description": "Each artist also with the other names that the same person signs with"
+            },
+            {
                 "name": "types",
                 "in": "query",
                 "schema": {

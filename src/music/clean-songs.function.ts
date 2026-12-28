@@ -1,4 +1,5 @@
-import { CleanRule, ICleanedText, ICleaning, IReplacement, ISongText } from './cleaning.interface';
+import { CatalogName } from './catalog-name.interface';
+import { CleanRule, IAlias, ICleanedText, ICleaning, IReplacement, ISongText } from './cleaning.interface';
 import { looseKeyOf } from './key-of.function';
 import { toReader } from './read-pattern.function';
 import { splitArtists, uniqueNames } from './split-artists.function';
@@ -18,6 +19,7 @@ interface IWork extends ICleanedText {
     raw: string;
     file: string;
     credits: string[];
+    aliases: IAlias[];
     hits: Set<CleanRule>;
 }
 
@@ -46,6 +48,9 @@ const AND = /\s*[,;/]+\s*|\s+(?:y|e|and|&)\s+|\s+-\s+(?:colaboran?\s+)?/i;
 const MAKERS =
     /\s*[([]\s*((?:prod|compuest|compos|mezclad|mixed by|masteri[sz]ad|mastered by|i\w*trumental (?:cedida|por|by))[^()[\]]*)[)\]]/i;
 const JOINED = /\s+(?:&|y|e|and|x|con|vs\.?)\s+/i;
+/** `Kami aka Kiki Sound`, `Bls (a.k.a. Rigor Mortis)`. What is in brackets behind is not a name */
+const ALIAS = /^(.+?)\s*[([]?\s*\b(?:aka|a\.k\.a\.?)\s+([^()[\]]+?)\s*[)\]]?(?:\s*[([].*)?$/i;
+const TOGETHER = /\s+(?:&|y|e|and|x|vs\.?)\s+|\s*[,/]\s*/i;
 /** As it is cut by the oldest tags, which only have room for this. A space at the end is not seen */
 const ROOM = [28, 30];
 const ALWAYS = /^(?:II|III|IV|VII|VIII|IX|XI|XII|DJ|MC|EP|LP|TV|USA|EEUU|(?:\p{L}\.){2,}\p{L}?)$/iu;
@@ -130,6 +135,24 @@ function takeNumbers({ works }: IContext) {
     }
 }
 
+/** `Fiesta Veraniega (con Kase.O) - Kami.mp3`: the song only says how it is called, and the file also who plays it */
+function askFiles({ works, known }: IContext) {
+    for (const work of works) {
+        const pieces = work.artists.length ? [] : splitTitleByDash(work.file.replace(NUMBER, ''));
+        const place = pieces.findIndex((piece) => {
+            const keys = [piece, piece.replace(inBrackets, '')].map(looseKeyOf);
+
+            return keys.includes(looseKeyOf(work.title));
+        });
+        const name = tidy((pieces[1 - place] ?? '').replace(inBrackets, ''));
+
+        if (pieces.length === 2 && place >= 0 && name && !VERSION.test(name)) {
+            work.artists = splitArtists([name]).map((one) => known.get(looseKeyOf(one)) ?? one);
+            work.hits.add('artist');
+        }
+    }
+}
+
 /** What the whole record does tells apart who plays from what it is called. Without anything clear, it stays */
 function takeArtists({ works, artist, album, known }: IContext) {
     const ownOf = ({ artists }: IWork) =>
@@ -173,7 +196,7 @@ function takeArtists({ works, artist, album, known }: IContext) {
         }
     }
 
-    const isKnown = (name: string) => known.has(looseKeyOf(name));
+    const isKnown = (name: string) => [name, ...(ALIAS.exec(name)?.slice(1) ?? [])].some((one) => known.has(looseKeyOf(one)));
     const one = (side: 'left' | 'right') => new Set(pairs.map((pair) => looseKeyOf(pair[side]))).size === 1;
     const count = (side: 'left' | 'right') => pairs.filter((pair) => isKnown(pair[side])).length;
 
@@ -254,6 +277,53 @@ function takeGuests({ works, known }: IContext) {
 
             write(work, 'guests', title);
             work.artists = uniqueNames([...own, ...guests].map((name) => known.get(looseKeyOf(name)) ?? name));
+        }
+    }
+}
+
+/** Two names of the same artist are not one name. Whether it is true, somebody has to say it */
+function takeAliases({ works, known }: IContext) {
+    for (const work of works) {
+        const artists = work.artists.map((name) => {
+            const [, artist, other] = ALIAS.exec(name) ?? [];
+
+            if (!artist) {
+                return name;
+            }
+
+            const [one, another] = [artist, other].map((written) => known.get(looseKeyOf(written)) ?? written);
+
+            work.hits.add('aliases');
+
+            // The catalogue may already know it
+            if (looseKeyOf(one) !== looseKeyOf(another)) {
+                work.aliases.push({ artist: one, other: another });
+            }
+
+            return one;
+        });
+
+        work.artists = work.hits.has('aliases') ? uniqueNames(artists) : work.artists;
+    }
+}
+
+/** `Kami` of `Kami aka Kiki Sound` */
+export const withoutAlias = (name: string) => ALIAS.exec(name)?.[1] ?? name;
+
+/** `Green Valley & Kamikaze`: with one of them known, they are two. Unless both together are somebody */
+function splitTogether({ works, catalog, known }: IContext) {
+    for (const work of works) {
+        const artists = work.artists.flatMap((name) => {
+            const names = name.split(TOGETHER).map((one) => one.trim());
+
+            return !catalog.has(looseKeyOf(name)) && names.every(Boolean) && names.some((one) => known.has(looseKeyOf(one)))
+                ? names.map((one) => known.get(looseKeyOf(one)) ?? one)
+                : [name];
+        });
+
+        if (artists.length > work.artists.length) {
+            work.artists = uniqueNames(artists);
+            work.hits.add('split');
         }
     }
 }
@@ -354,19 +424,28 @@ const STEPS: [CleanRule, (context: IContext) => void][] = [
             works.forEach((work) => /^\S*_\S*$/.test(work.title) && write(work, 'underscores', work.title.replace(/_+/g, ' '))),
     ],
     ['number', takeNumbers],
+    ['artist', askFiles],
     ['artist', takeArtists],
     // `Triana - 04 - Sé de un lugar`: it was behind the artist
     ['number', takeNumbers],
     ['cut', completeTitles],
     ['guests', takeGuests],
+    ['aliases', takeAliases],
+    ['split', splitTogether],
     ['credits', takeCredits],
     ['capitals', calmTitles],
     ['names', nameArtists],
 ];
 
-const toNames = (names: string[]) =>
+/** How each name is written, by its loose key */
+export const toNames = (names: CatalogName[]) =>
     // The first one stays: the catalogue goes before
-    new Map(names.map((name): [string, string] => [looseKeyOf(name), name]).filter(([key]) => key).reverse());
+    new Map(
+        names
+            .map((one): [string, string] => (typeof one === 'string' ? [looseKeyOf(one), one] : [looseKeyOf(one.name), one.artist]))
+            .filter(([key]) => key)
+            .reverse(),
+    );
 
 /**
  * Cleans the songs of a record together: what is a mistake in all of them can be the title of one alone.
@@ -375,7 +454,7 @@ const toNames = (names: string[]) =>
 export function cleanSongs(
     { artist, title, songs }: { artist: string; title: string; songs: ISongToClean[] },
     { rules, replacements, pattern, names }: ICleaning,
-    catalog: string[],
+    catalog: CatalogName[],
 ): ICleanedSong[] {
     const read = pattern && toReader(pattern);
     const works = songs.map(({ fileName, ...text }): IWork => {
@@ -387,7 +466,7 @@ export function cleanSongs(
         return {
             ...text,
             ...read?.(pattern!.from === 'file' ? file : text.title),
-            ...{ raw: text.title, file, credits: [], hits: new Set() },
+            ...{ raw: text.title, file, credits: [], aliases: [], hits: new Set() },
         };
     });
     const context: IContext = {
@@ -399,11 +478,15 @@ export function cleanSongs(
 
     const replacers = replacements.map(toReplacer);
 
-    return works.map(({ raw: _raw, file: _file, credits, hits, credit: _credit, ...text }) => {
+    return works.map(({ raw: _raw, file: _file, credits, aliases, hits, credit: _credit, ...text }) => {
         const name = replacers.reduce((now, replace) => replace?.(now) ?? now, text.title);
 
         return {
-            text: { ...text, title: name, ...(credits.length && { credit: `${name}: ${credits.join('; ')}` }) },
+            text: {
+                ...{ ...text, title: name },
+                ...(credits.length && { credit: `${name}: ${credits.join('; ')}` }),
+                ...(aliases.length && { aliases }),
+            },
             hits,
         };
     });

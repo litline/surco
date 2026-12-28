@@ -12,6 +12,11 @@
                         ] | join
                     }}
                 </p>
+                @if (artist.names.length) {
+                    <p class="ll-body-sm surco-muted">
+                        {{ 'artists.called' | transloco: { names: artist.names.join(', ') } }}
+                    </p>
+                }
             </div>
             <div>
                 <button ll-button="filled" type="button" [disabled]="working()" (click)="play(artist.id)">
@@ -25,11 +30,52 @@
                         <ll-icon>add_a_photo</ll-icon>
                         {{ (artist.photoId ? 'artists.changePhoto' : 'artists.addPhoto') | transloco }}
                     </button>
+                    <button ll-button="text" type="button" [disabled]="working()" (click)="changeNames(artist.id)">
+                        <ll-icon>badge</ll-icon> {{ 'artists.change' | transloco }}
+                    </button>
                 }
             </div>
         </header>
         @if (artist.records.length) {
             <app-album-shelf byYear [label]="'albums.title' | transloco" [albums]="artist.records" />
+        }
+        @if (artist.also.length) {
+            <ll-shelf [label]="'artists.also' | transloco">
+                <a llShelfAside routerLink="/explore" [queryParams]="{ artists: artist.id, everyName: true }">{{
+                    'artists.everything' | transloco
+                }}</a>
+                @for (other of artist.also; track other.id) {
+                    <a
+                        ll-cover-tile
+                        shape="round"
+                        [name]="other.name"
+                        [src]="coverUrl(other.photoId)"
+                        [routerLink]="['/artists', other.id]"
+                    ></a>
+                }
+            </ll-shelf>
+            @for (other of artist.also; track other.id) {
+                @if (other.records.length) {
+                    <app-album-shelf
+                        byYear
+                        [label]="'artists.as' | transloco: { name: other.name }"
+                        [albums]="other.records"
+                    />
+                }
+            }
+        }
+        @for (one of people(); track one.kind) {
+            <ll-shelf [label]="'artists.' + one.kind | transloco">
+                @for (other of one.artists; track other.id) {
+                    <a
+                        ll-cover-tile
+                        shape="round"
+                        [name]="other.name"
+                        [src]="coverUrl(other.photoId)"
+                        [routerLink]="['/artists', other.id]"
+                    ></a>
+                }
+            </ll-shelf>
         }
         @if (artist.appearsOn.length) {
             <app-album-shelf [label]="'artists.appearsOn' | transloco" [albums]="artist.appearsOn" />

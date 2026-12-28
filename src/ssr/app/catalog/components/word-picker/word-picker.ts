@@ -1,4 +1,4 @@
-import { Component, computed, input, model, signal } from '@angular/core';
+import { booleanAttribute, Component, computed, input, model, signal } from '@angular/core';
 
 import { TranslocoPipe } from '@jsverse/transloco';
 
@@ -23,8 +23,8 @@ const MOST = 50;
                 #input
                 llInput
                 autocomplete="off"
-                maxlength="50"
-                [placeholder]="'editor.words' | transloco"
+                [attr.maxlength]="longest()"
+                [placeholder]="(closed() ? 'editor.choose' : 'editor.words') | transloco"
                 [llAutocomplete]="options"
                 (input)="query.set(input.value)"
             />
@@ -60,6 +60,9 @@ const MOST = 50;
 export class WordPicker {
     public readonly label = input.required<string>();
     public readonly known = input<string[]>([]);
+    /** Only the ones that there are */
+    public readonly closed = input(false, { transform: booleanAttribute });
+    public readonly longest = input('50');
     public readonly words = model<string[]>([]);
 
     protected readonly query = signal('');
@@ -75,7 +78,7 @@ export class WordPicker {
     protected readonly fresh = computed(() => {
         const word = this.query().trim().replace(/\s+/g, ' ');
 
-        return [...this.known(), ...this.words()].some((one) => keyOf(one) === keyOf(word)) ? '' : word;
+        return this.closed() || [...this.known(), ...this.words()].some((one) => keyOf(one) === keyOf(word)) ? '' : word;
     });
 
     protected add(word: string) {

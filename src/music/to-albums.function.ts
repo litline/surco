@@ -1,5 +1,6 @@
 import { IAlbumDraft, ISongDraft } from './album-draft.interface';
 import { applyCleaning } from './apply-cleaning.function';
+import { CatalogName } from './catalog-name.interface';
 import { ICleaning, SAFE_RULES } from './cleaning.interface';
 import { readNames, splitDisc } from './file-names.function';
 import { inOrder } from './in-order.function';
@@ -114,7 +115,7 @@ function namesIn(songs: ISongDraft[], names: Map<string, string>) {
     return [...names].filter(([key]) => key.length > 2 && text.includes(key)).map(([, name]) => name);
 }
 
-function toAlbum(group: ISong[], names: Map<string, string>, catalog: string[]): IProposedAlbum {
+function toAlbum(group: ISong[], names: Map<string, string>, catalog: CatalogName[]): IProposedAlbum {
     const songs = readOwnNames(group);
     const artist = artistOf(songs);
     const various = artist === VARIOUS_ARTISTS;
@@ -149,13 +150,13 @@ function toAlbum(group: ISong[], names: Map<string, string>, catalog: string[]):
     };
     const clean = applyCleaning(album, cleaning, catalog);
     // Their titles may have said who they are
-    const [who, another] = new Set(clean.songs.map(({ artists }) => artists[0]));
+    const [who, another] = new Set(clean.songs.flatMap(({ artists }) => artists.slice(0, 1)));
 
     return {
         ...clean,
         // A song alone is a record with its name
         title: title || (drafts.length === 1 ? clean.songs[0].title : ''),
-        artist: artist || (another ? VARIOUS_ARTISTS : (who ?? '')),
+        artist: clean.artist || (another ? VARIOUS_ARTISTS : (who ?? '')),
         folders: [...new Set(songs.flatMap(({ path, names: { folder } }) => [folder, path]))],
     };
 }
@@ -164,7 +165,7 @@ function toAlbum(group: ISong[], names: Map<string, string>, catalog: string[]):
  * Puts the songs in records, with what they say and, when they do not, with where they were. `catalog` are the artists
  * that there are
  */
-export function toAlbums(read: IReadSong[], catalog: string[] = []): IProposedAlbum[] {
+export function toAlbums(read: IReadSong[], catalog: CatalogName[] = []): IProposedAlbum[] {
     const songs = read.map((song): ISong => {
         const names = readNames(song.name, song.path);
         const { album, disc } = splitDisc(song.facts.album ?? names.album ?? '');

@@ -6,6 +6,7 @@ import { provideAppTesting } from '@mocks/app-testing.mock';
 import { getScreen } from '@mocks/screen.mock';
 
 import { toDraft } from '../../functions/album-form.function';
+import { toCreate, toUpdate } from '../../functions/album-form.function';
 import { CatalogStore } from '../../stores/catalog.store';
 
 import { AlbumEditor } from './album-editor';
@@ -19,7 +20,7 @@ describe('AlbumEditor', () => {
     const render = async () => {
         const api = getApi();
         api.catalog.vocabulary.mockResolvedValue({
-            ...{ artists: ['Triana', 'Smash'], genres: ['Rock', 'Flamenco'], moods: [], tags: [] },
+            ...{ artists: ['Triana', 'Smash'], aliases: [], genres: ['Rock', 'Flamenco'], moods: [], tags: [] },
         });
         TestBed.configureTestingModule({ providers: provideAppTesting(api) });
         await TestBed.inject(CatalogStore).loadVocabulary();
@@ -89,6 +90,24 @@ describe('AlbumEditor', () => {
 
         await screen.change('Título de la canción', 0, '');
         expect(screen.text()).toContain('Hay canciones sin título');
+    });
+
+    it('should ask whether two names are the same person', async () => {
+        const screen = await render();
+        await screen.change('Artistas de la canción', 0, 'Kami aka Kiki Sound');
+        expect(screen.text()).not.toContain('¿Son la misma persona?');
+        const { songs } = screen.album();
+        screen.album.update((album) => ({ ...album, songs: songs.map(({ raw: _raw, auto: _auto, ...song }) => song) }));
+        await screen.settle();
+        await screen.press('Otro nombre (aka)');
+
+        const check = screen.all<HTMLInputElement>('.aliases input')[0];
+        expect(screen.text()).toContain('Kami también es Kiki Sound');
+        expect(toUpdate(screen.album())).not.toHaveProperty('aliases');
+        check.click();
+        await screen.settle();
+        expect(toUpdate(screen.album()).aliases).toStrictEqual([{ artist: 'Kami', other: 'Kiki Sound' }]);
+        expect(toCreate(screen.album(), ['1', '2']).aliases).toHaveLength(1);
     });
 
     it('should put the songs in order with the keyboard', async () => {

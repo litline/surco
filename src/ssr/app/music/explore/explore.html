@@ -35,6 +35,15 @@
                         <ll-option [value]="artist.id">{{ artist.name }}</ll-option>
                     }
                 </ll-autocomplete>
+                @if (others().length || filter().everyName) {
+                    <button ll-tag type="button" hue="blue" [selected]="!!filter().everyName" (click)="toggleNames()">
+                        {{
+                            others().length
+                                ? ('explore.also' | transloco: { names: others().join(', ') })
+                                : ('explore.everyName' | transloco)
+                        }}
+                    </button>
+                }
             </div>
         </div>
         @for (one of kinds(); track one.kind) {

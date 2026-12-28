@@ -7,6 +7,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { LlAlert } from '@litline/design/alert';
 import { LL_AUTOCOMPLETE } from '@litline/design/autocomplete';
 import { LlIconButton } from '@litline/design/button';
+import { LlCheckbox } from '@litline/design/checkbox';
 import { LlOption } from '@litline/design/core';
 import { LL_FORM_FIELD_DIRECTIVES } from '@litline/design/form-field';
 import { LlIcon } from '@litline/design/icon';
@@ -17,9 +18,9 @@ import { LlSelect } from '@litline/design/select';
 import { AlbumType } from '@package';
 
 import { IAlbumDraft, ISongDraft } from '../../../../../music/album-draft.interface';
-import { wasBefore } from '../../../../../music/apply-cleaning.function';
+import { confirmedAliases, findAliases, toggleAlias, wasBefore } from '../../../../../music/apply-cleaning.function';
 import { moveSong, setWordsOfAll, wordsOfAll } from '../../../../../music/change-songs.function';
-import { ICleaning } from '../../../../../music/cleaning.interface';
+import { IAlias, ICleaning } from '../../../../../music/cleaning.interface';
 import { findWarnings } from '../../../../../music/find-warnings.function';
 import { inOrder } from '../../../../../music/in-order.function';
 import { keyOf } from '../../../../../music/key-of.function';
@@ -44,6 +45,7 @@ const KINDS = ['genres', 'moods', 'tags'] as const;
         DurationPipe,
         FormsModule,
         LlAlert,
+        LlCheckbox,
         LlIcon,
         LlIconButton,
         LlInput,
@@ -94,6 +96,12 @@ export class AlbumEditor {
         );
     });
     protected readonly warnings = computed(() => findWarnings(this.album()));
+    /** Who is who, as the songs say, and whether it is true */
+    protected readonly aliases = computed(() => {
+        const confirmed = confirmedAliases(this.album());
+
+        return findAliases(this.album()).map((alias) => ({ alias, on: confirmed.includes(alias) }));
+    });
     protected readonly mistakes = computed(() => (this.checked() ? findMistakes(this.album()) : []));
     protected readonly artists = computed(() => {
         const query = keyOf(this.album().artist);
@@ -113,6 +121,10 @@ export class AlbumEditor {
 
     protected set(changes: Partial<IAlbumDraft>) {
         this.album.update((album) => ({ ...album, ...changes }));
+    }
+
+    protected confirmAlias(alias: IAlias) {
+        this.set({ aliases: toggleAlias(this.album(), alias) });
     }
 
     protected setCommon(kind: (typeof KINDS)[number], words: string[]) {

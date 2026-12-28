@@ -1,5 +1,6 @@
 import { AlbumCreate, TrackWrite } from '../src/package';
 import { AlbumService } from '../src/server/catalog/services/album.service';
+import { ArtistNamesService } from '../src/server/catalog/services/artist-names.service';
 import { CatalogService } from '../src/server/catalog/services/catalog.service';
 import { CheckService } from '../src/server/catalog/services/check.service';
 import { FileService } from '../src/server/catalog/services/file.service';
@@ -19,7 +20,7 @@ import { ADA } from './database.mock';
 import { getLoggerService } from './logger-service.mock';
 import { getVitral } from './vitral.mock';
 
-const TABLES = 'activity, albums, artists, covers, favorites, files, playlist_tracks, playlists, plays, prints, sharing, tracks, views';
+const TABLES = 'activity, albums, artist_names, artists, covers, favorites, files, memberships, playlist_tracks, playlists, plays, prints, sharing, tracks, views';
 
 /** Everything that Surco does with the music, over a database of the test and a Vitral in memory */
 export async function getSurco(database: IDatabase) {
@@ -80,6 +81,8 @@ export async function getSurco(database: IDatabase) {
         return { id, songs, ids: songs.map((one) => one.id) };
     };
 
+    const views = new ViewService(database, vitral.service);
+
     return {
         albums,
         artists,
@@ -99,7 +102,8 @@ export async function getSurco(database: IDatabase) {
         sync,
         upload,
         uploads,
-        views: new ViewService(database, vitral.service),
+        names: new ArtistNamesService(database, sync, views, logger),
+        views,
         vitral,
     };
 }

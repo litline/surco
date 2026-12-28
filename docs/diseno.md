@@ -227,7 +227,8 @@ Una carpeta es un nombre y una regla. No tiene carátula, ni fecha, ni foto, y n
 | Tabla | Qué guarda |
 |---|---|
 | `users`, `sessions` | Quién ha entrado y sus sesiones, como en Vitral |
-| `artists` | Nombre, carpeta de Vitral y foto |
+| `artists` | Nombre, carpeta de Vitral, foto y qué persona es |
+| `artist_names`, `memberships` | Las otras formas de escribir cada artista, y quién está en cada grupo |
 | `albums` | Carpeta de Vitral, tipo (álbum, EP, sencillo, recopilatorio), fecha de salida, carátula, créditos, licencia, estado y lo que le falta por escribir en Vitral |
 | `files` | Todo lo que Surco tiene en Vitral, desde antes de su primer byte, y las etiquetas que le ha puesto |
 | `tracks` | La ficha de cada canción, en su disco |
@@ -285,11 +286,14 @@ Muchos ficheros llevan en el título lo que no es el título. Medido con 2.123 c
 | Número delante | `01. Caramelo` | Sí |
 | Artista en el título | `Zarman - En la ciudad`, `Los 400 golpes - Nega`, `Tosko "Sonar"` | Sí |
 | Títulos cortados a 30 letras | `…de jacques me`, con el resto en el nombre del fichero | Sí |
+| Otro nombre (aka) | `Kami aka Kiki Sound`: la canción, o el disco, es de Kami, y [pregunta si son la misma persona](#quién-es-quién) | Sí |
 | Invitados a Artistas | `(con Zatu y Shotta)` | No |
+| Separar artistas | `Green Valley & Kamikaze`, si ya se conoce a uno. Si los dos juntos son un artista del catálogo, no | No |
 | Productores a Créditos | `[prod. Acción Sánchez]` | No |
 | Mayúsculas | `LAS PIEDRAS DEL CAMINO`, y como se escribe en español | No |
 | Artistas del catálogo | `Kase O` es `Kase.O` | No |
 
+- **Si la canción no dice quién la canta, se mira el nombre del fichero:** `Puedo - El Chojin.mp3`. En una carpeta de 69 canciones sueltas, 41 lo sacaron de ahí.
 - **Mira el disco entero.** Lo que en una canción puede ser su título, repetido en casi todas es un error. `4 minutos` y `Sevilla - Parte 2` se quedan como están.
 - **Lo dudoso no se toca:** se dice, para que alguien lo mire.
 - **Todo se puede deshacer.** Cada canción recuerda cómo venía (`raw`) y cómo la dejó la limpieza (`auto`). Lo que ya no es como `auto` lo ha escrito alguien a mano, y ninguna limpieza lo cambia.
@@ -299,6 +303,27 @@ Muchos ficheros llevan en el título lo que no es el título. Medido con 2.123 c
 Las reglas están en `src/music/clean-songs.function.ts`. No se pregunta a ninguna web: los discos que se suben no salen de Surco.
 
 El fichero no se toca: lo corregido vive en las etiquetas y en la ficha, no dentro del audio.
+
+### Quién es quién
+
+Un artista puede tener varios nombres, y son dos casos distintos:
+
+| Caso | Ejemplo | Cómo queda |
+|---|---|---|
+| Otra forma de escribir el mismo nombre | `Kami` es `Kamikaze` | Un solo artista. Lo que se sube como `Kami` es de Kamikaze |
+| Otro proyecto de la misma persona | Kamikaze, cuando pincha, es `Kiki Sound` | Dos artistas enlazados. Cada disco lo firma quien lo firma |
+
+Además, un artista **forma parte de** grupos: Kamikaze, de CPV. Todo se escribe en su ficha, en "Nombres y grupos".
+
+- **Enlazar no toca Vitral.** Solo está en Surco, y se quita igual que se pone.
+- **La misma persona es un conjunto**, no parejas: si A es B y B es C, los tres lo son. A quien se quita sigue enlazado con los demás que se quitan.
+- **Lo que se confirma al subir siempre enlaza.** Si el segundo nombre no estaba en el catálogo, se crea sin música: sus discos los firmará él.
+- **Quien tiene enlaces, grupos u otros nombres no se borra** al quedarse sin música. Si vuelve, sigue siendo quien era.
+- **Buscar uno encuentra a los otros**, detrás. En Explorar se elige si cuentan todos sus nombres (`everyName`), y también sirve para una vista de Inicio o una lista. Cuando cambia quién es quién, esas vistas se vuelven a escribir en Vitral.
+- **Un grupo no suma las canciones de sus componentes**, ni al revés: solo lleva de una ficha a otra.
+- **Juntar dos artistas no se puede deshacer.** Pasa cuando el otro nombre ya era un artista: sus discos, canciones, foto, enlaces, vistas y listas pasan a este, y sus canciones se vuelven a etiquetar. Se avisa antes. La dirección de su ficha lleva a la nueva.
+- **La carpeta del que desaparece** se borra en la limpieza de la noche, cuando ya no queda ningún disco por escribir: hasta entonces puede tener los suyos dentro.
+- **Los oyentes no ven a quien no tiene nada publicado**, tampoco como otro nombre o como grupo.
 
 ### Que no se pierda nada
 
@@ -555,7 +580,7 @@ A la izquierda, un menú; en el móvil, abajo. El reproductor está siempre a la
 | Pantalla | Qué tiene |
 |---|---|
 | Inicio | [Las vistas de los curadores](#las-vistas-de-los-curadores), lo último publicado y lo último que escuchaste |
-| Artistas | Su foto y sus discos, por fecha de salida |
+| Artistas | Su foto y sus discos, por fecha de salida. También [los que firma con otros nombres, y sus grupos](#quién-es-quién) |
 | Álbum | Carátula, artista, fecha y canciones en orden |
 | Buscar | Canciones, discos y artistas, sin acentos ni mayúsculas |
 | Explorar | Filtrar por artistas, género, época y lo que haya etiquetado. Un curador lo guarda como vista de Inicio, y cualquiera como lista suya que se llena sola |

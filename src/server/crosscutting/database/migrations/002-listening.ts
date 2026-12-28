@@ -1,11 +1,11 @@
 /** How something is looked for: without capitals nor accents. `searchKey` does the same with what is written */
-const key = (column: string) =>
+export const searchColumn = (column: string) =>
     `text generated always as (lower(regexp_replace(normalize(${column}, NFD), '[\\u0300-\\u036f]', '', 'g'))) stored`;
 
 export const LISTENING = [
-    `alter table artists add photo_id uuid references covers, add search ${key('name')}`,
-    `alter table albums add search ${key('title')}`,
-    `alter table tracks add search ${key('title')}`,
+    `alter table artists add photo_id uuid references covers, add search ${searchColumn('name')}`,
+    `alter table albums add search ${searchColumn('title')}`,
+    `alter table tracks add search ${searchColumn('title')}`,
     // Songs chosen with a filter, for the first screen. Vitral keeps the filter in a folder, and says which ones they are
     `create table views (
         id uuid primary key,
