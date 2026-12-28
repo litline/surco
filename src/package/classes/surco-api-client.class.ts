@@ -230,7 +230,7 @@ export class SurcoApiClient {
         setSongs: (id: string, songs: string[]): Promise<void> =>
             this.answer(this.client.PUT('/api/sharing/devices/{id}', { params: { path: { id } }, body: { songs } })),
         /** Gives an offer of WebRTC, and takes the answer of a device that has the song */
-        connect: (song: string, sdp: string): Promise<{ sdp: string }> =>
+        connect: (song: string, sdp: string): Promise<{ sdp: string; near: boolean }> =>
             this.answer(this.client.POST('/api/sharing/offers', { body: { song, sdp } })),
         /** Without `sdp`, this device can not now */
         answer: (id: string, sdp?: string): Promise<void> =>

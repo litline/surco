@@ -12,4 +12,6 @@ export interface ISongOffer {
     id: string;
     song: string;
     sdp: string;
+    /** It seems to be in the same network */
+    near: boolean;
 }

@@ -4,7 +4,7 @@
             "Sharing"
         ],
         "operationId": "offerSong",
-        "summary": "Takes an offer of WebRTC and gives the answer of a device that has the song",
+        "summary": "Takes an offer of WebRTC and gives the answer of a device that has the song, first of the same network",
         "requestBody": {
             "required": true,
             "content": {
@@ -25,10 +25,15 @@
                             "properties": {
                                 "sdp": {
                                     "type": "string"
+                                },
+                                "near": {
+                                    "type": "boolean",
+                                    "description": "It seems to be in the same network, so the song does not go out to the internet"
                                 }
                             },
                             "required": [
-                                "sdp"
+                                "sdp",
+                                "near"
                             ]
                         }
                     }

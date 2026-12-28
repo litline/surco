@@ -10,6 +10,7 @@ import { EHTTPMethod } from '../../crosscutting/http-server/enums/http-method.en
 import { IHTTPController, IHTTPRoute } from '../../crosscutting/http-server/interfaces';
 
 import { DEVICE_QUERY, DEVICE_SONGS, REPORT, SONG_ANSWER, SONG_OFFER, SONG_PRINT } from '../consts/schemas.const';
+import { networkOf } from '../functions/network-of.function';
 import { IDeviceService, ISharingService } from '../interfaces/sharing.service.interface';
 import { SharingTokens } from '../sharing.tokens';
 
@@ -64,8 +65,9 @@ export class SharingController implements IHTTPController {
     }
 
     /** While it is open, this device gives what it has. It is told who wants something (server-sent events) */
-    public async events({ query }: Request, response: Response) {
-        const close = this.devices.open(String(query['device']), currentUser(response).id, (offer) =>
+    public async events(request: Request, response: Response) {
+        const device = String(request.query['device']);
+        const close = this.devices.open(device, currentUser(response).id, networkOf(request), (offer) =>
             response.write(`event: offer\ndata: ${JSON.stringify(offer)}\n\n`),
         );
         const alive = setInterval(() => response.write(':\n\n'), ALIVE);
@@ -89,9 +91,11 @@ export class SharingController implements IHTTPController {
         await new NoContentHTTPResponse().reply(response);
     }
 
-    public async offer({ body }: Request, response: Response) {
-        await this.sharing.check(body.song);
-        await new HTTPResponse({ sdp: await this.devices.connect(body.song, body.sdp) }, {}).reply(response);
+    public async offer(request: Request, response: Response) {
+        const { song, sdp } = request.body;
+
+        await this.sharing.check(song);
+        await new HTTPResponse(await this.devices.connect(song, sdp, networkOf(request)), {}).reply(response);
     }
 
     public async answer({ params, body }: Request, response: Response) {

@@ -196,8 +196,15 @@ class AndroidPlugin(private val activity: Activity) : Plugin(activity) {
         return true
     }
 
-    /** In the same network as the phone, without any router in the middle */
+    /**
+     * In the same network as the phone, without any router in the middle. Another browser does not say its address, but a
+     * name that is only of use there: the web only asks for it when Surco believes that both are in the same one
+     */
     private fun isNear(address: String): Boolean {
+        if (address.endsWith(".local")) {
+            return true
+        }
+
         val networks = activity.getSystemService(ConnectivityManager::class.java)
         val routes = networks.getLinkProperties(networks.activeNetwork)?.routes.orEmpty()
 

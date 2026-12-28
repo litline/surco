@@ -371,6 +371,8 @@ sequenceDiagram
 ```
 
 - **Surco sabe quién tiene qué**, así que no hace falta Kademlia, que resuelve justo no tener a quién preguntar. Vive en memoria: es lo que hay abierto ahora.
+- **Primero, el de la misma casa.** Surco ve desde qué dirección sale a internet cada dispositivo, y pide antes a uno que salga por la misma. Entre ellos, WebRTC va por la red de dentro, sin salir a internet. La dirección solo está en memoria mientras el dispositivo sigue abierto. Hay operadoras que juntan muchas casas en una: solo cambia el orden. Si uno sale por IPv6 y el otro por IPv4, no se nota que están juntos.
+- **Android pide permiso** para llegar a la red local desde su versión 17. La aplicación solo lo pregunta cuando el otro parece estar en ella.
 - **Nadie espera por esto.** Mientras se busca un dispositivo, lo que se está oyendo sale del servidor. Si el otro se va, tarda, o da menos de 128 KB/s, sigue el servidor por donde iba.
 - **Nadie puede colar otro audio.** La huella de una canción es el SHA-256 de los de sus partes. La dice quien la ha traído entera del servidor, y vale si la dice un curador o coinciden dos personas. Hasta entonces, esa canción solo sale del servidor.
 - **Hace falta permiso igual.** Surco no pone en contacto a nadie por una canción que no pueda oír.

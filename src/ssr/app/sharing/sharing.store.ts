@@ -2,7 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 
-import { partCount, RtcConnection } from '@litline/vitral/transfer';
+import { RtcConnection } from '@litline/vitral/transfer';
 
 import { SharingReport, TrackDownload } from '@package';
 
@@ -13,6 +13,7 @@ import { SessionStore } from '@common/stores/session.store';
 
 import { DeviceStore } from '../device/device.store';
 import { Bytes } from '../device/interfaces/device.interface';
+import { Phone } from '../native/phone.service';
 
 import type { SongServer } from './classes/song-server.class';
 import { ISongGiver, ISongOffer } from './interfaces/sharing.interface';
@@ -47,6 +48,7 @@ export class SharingStore {
     private readonly connection = inject(ConnectionService);
     private readonly device = inject(DeviceStore);
     private readonly feedback = inject(FeedbackService);
+    private readonly phone = inject(Phone);
     private readonly router = inject(Router);
     private readonly session = inject(SessionStore);
     private readonly window = inject(DOCUMENT).defaultView;
@@ -141,7 +143,15 @@ export class SharingStore {
         const opening = this.connection
             .stunUrls()
             .then((urls) =>
-                RtcConnection.open(urls, async (sdp) => (await this.api.sharing.connect(song, sdp)).sdp),
+                RtcConnection.open(urls, async (offer) => {
+                    const { sdp, near } = await this.api.sharing.connect(song, offer);
+
+                    if (near) {
+                        await this.phone.reach(sdp);
+                    }
+
+                    return sdp;
+                }),
             )
             .then(async (connection) => {
                 const { SongTaker } = await import('./classes/song-taker.class');
@@ -183,8 +193,8 @@ export class SharingStore {
             return;
         }
 
-        const { hashesOf, hashOf, hexOf } = await import('./functions/hashes-of.function');
-        const mine = hexOf(await hashOf(await hashesOf(partCount(size, partSize), (part) => parts[part])));
+        const { printOf } = await import('./functions/hashes-of.function');
+        const mine = await printOf(size, partSize, parts);
 
         if (mine !== print) {
             await this.api.sharing.savePrint(song, mine).catch(() => {});
@@ -239,6 +249,11 @@ export class SharingStore {
     }
 
     private async answer(offer: ISongOffer) {
+        // Whoever asks does not wait for somebody to answer Android. The next one will find it answered
+        if (offer.near) {
+            void this.phone.reach(offer.sdp);
+        }
+
         this.server ??= import('./classes/song-server.class').then(
             ({ SongServer }) =>
                 new SongServer({

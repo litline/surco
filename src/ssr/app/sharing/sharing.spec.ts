@@ -15,7 +15,7 @@ import { Bytes, ILocalSong } from '../device/interfaces/device.interface';
 
 import { SongServer } from './classes/song-server.class';
 import { HASHES, SongTaker } from './classes/song-taker.class';
-import { hashesOf, hashOf, hexOf } from './functions/hashes-of.function';
+import { hashesOf, hashOf, hexOf, printOf as printOfSong } from './functions/hashes-of.function';
 import { SharingStore } from './sharing.store';
 
 const SIZE = 150_000;
@@ -23,7 +23,7 @@ const PART = 64 * 1024;
 const all = Uint8Array.from({ length: SIZE }, (_, index) => index % 251);
 const parts = [0, 1, 2].map((part) => all.slice(part * PART, (part + 1) * PART));
 const local: ILocalSong = { size: SIZE, type: 'audio/flac', partSize: PART, part: async (part) => parts[part] };
-const printOf = async (some: Bytes[]) => hexOf(await hashOf(await hashesOf(some.length, (part) => some[part])));
+const printOf = (some: Bytes[]) => printOfSong(SIZE, PART, some);
 
 /** One side of a channel, and a connection that opens at once */
 class FakeChannel extends EventTarget {
@@ -72,7 +72,7 @@ class FakePeer extends EventTarget {
 const until = (check: () => void) => vi.waitFor(check, { interval: 1 });
 
 describe('SongServer', () => {
-    const offer = { id: 'one', song: 'song', sdp: 'offer' };
+    const offer = { id: 'one', song: 'song', sdp: 'offer', near: false };
     let server: SongServer;
 
     beforeEach(() => {
@@ -218,15 +218,17 @@ describe('SharingStore', () => {
 
     it('should say what it has, and answer who wants it', async () => {
         const store = await start();
+        const reach = vi.spyOn(store['phone'], 'reach');
         const [events] = FakeEvents.all;
 
         expect(FakeEvents.all).toHaveLength(1);
         expect(store['feedback'].done).toHaveBeenCalledOnce();
         events.dispatchEvent(new Event('open'));
         await until(() => expect(api.sharing.setSongs).toHaveBeenCalledWith(expect.any(String), ['song']));
-        const data = JSON.stringify({ id: 'offer', song: 'song', sdp: 'sdp' });
+        const data = JSON.stringify({ id: 'offer', song: 'song', sdp: 'sdp', near: true });
         events.dispatchEvent(new MessageEvent('offer', { data }));
         await until(() => expect(api.sharing.answer).toHaveBeenCalledWith('offer', 'answer'));
+        expect(reach).toHaveBeenCalledExactlyOnceWith('sdp');
 
         // Neither gives nor takes
         store.set(false);
@@ -259,6 +261,7 @@ describe('SharingStore', () => {
 
     it('should take a song from another device, and count it', async () => {
         const store = await start();
+        const reach = vi.spyOn(store['phone'], 'reach');
         const pass = { size: SIZE, partSize: PART, print: await printOf(parts), devices: 1 } as TrackDownload;
         const close = vi.fn();
         const get = async ({ part }: { part: number }) =>
@@ -269,10 +272,12 @@ describe('SharingStore', () => {
 
             return { get, close } as never;
         });
-        api.sharing.connect.mockResolvedValue({ sdp: 'answer' });
+        api.sharing.connect.mockResolvedValueOnce({ sdp: 'answer', near: true });
 
         await expect(store.borrow('song', pass)).resolves.toBeDefined();
         expect(api.sharing.connect).toHaveBeenCalledWith('song', 'offer');
+        // Android asks before letting reach it
+        expect(reach).toHaveBeenCalledExactlyOnceWith('answer');
         open.mockRejectedValue(new Error('nobody'));
         await expect(store.borrow('song', pass)).resolves.toBeUndefined();
 

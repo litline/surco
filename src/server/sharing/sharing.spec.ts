@@ -24,9 +24,9 @@ describe('DeviceService', () => {
     });
 
     /** A device of Bob with the song, which answers like this */
-    const open = (id: string, answer?: (offer: IOffer) => void) => {
+    const open = (id: string, answer?: (offer: IOffer) => void, network = 'far') => {
         const offer = vi.fn(answer);
-        const close = devices.open(id, BOB, offer);
+        const close = devices.open(id, BOB, network, offer);
         devices.setSongs(id, BOB, [song]);
 
         return { offer, close };
@@ -36,12 +36,12 @@ describe('DeviceService', () => {
         const { offer, close } = open(one, ({ id, sdp }) => devices.answer(id, BOB, `answer to ${sdp}`));
 
         expect(devices.count(song)).toBe(1);
-        await expect(devices.connect(song, 'offer')).resolves.toBe('answer to offer');
-        expect(offer).toHaveBeenCalledWith({ id: expect.any(String), song, sdp: 'offer' });
+        await expect(devices.connect(song, 'offer', 'home')).resolves.toStrictEqual({ sdp: 'answer to offer', near: false });
+        expect(offer).toHaveBeenCalledWith({ id: expect.any(String), song, sdp: 'offer', near: false });
         expect(devices.now()).toStrictEqual({ devices: 1, people: 1, songs: 1 });
         close();
         expect(devices.count(song)).toBe(0);
-        await expect(devices.connect(song, 'offer')).rejects.toMatchObject({ status: 404 });
+        await expect(devices.connect(song, 'offer', 'home')).rejects.toMatchObject({ status: 404 });
     });
 
     it('should ask another one when the first can not, and share the work', async () => {
@@ -49,7 +49,7 @@ describe('DeviceService', () => {
         const free = open(other, ({ id }) => devices.answer(id, BOB, 'yes'));
 
         for (let time = 0; time < 4; time++) {
-            await expect(devices.connect(song, 'offer')).resolves.toBe('yes');
+            await expect(devices.connect(song, 'offer', 'home')).resolves.toMatchObject({ sdp: 'yes' });
         }
 
         expect(free.offer).toHaveBeenCalledTimes(4);
@@ -57,9 +57,26 @@ describe('DeviceService', () => {
         expect(busy.offer.mock.calls.length).toBeLessThanOrEqual(4);
     });
 
+    it('should ask first the one of the same network, and then the others', async () => {
+        const far = open(one, ({ id }) => devices.answer(id, BOB, 'far'));
+        const near = open(other, ({ id }) => devices.answer(id, BOB, 'near'), 'home');
+
+        for (let time = 0; time < 3; time++) {
+            await expect(devices.connect(song, 'offer', 'home')).resolves.toStrictEqual({ sdp: 'near', near: true });
+        }
+
+        expect(far.offer).not.toHaveBeenCalled();
+        near.close();
+        await expect(devices.connect(song, 'offer', 'home')).resolves.toStrictEqual({ sdp: 'far', near: false });
+        // Not knowing where two of them are does not put them together
+        open(other, ({ id }) => devices.answer(id, BOB, 'unknown'), '');
+        far.close();
+        await expect(devices.connect(song, 'offer', '')).resolves.toMatchObject({ near: false });
+    });
+
     it('should not wait for long for the ones that do not answer', async () => {
         const { offer } = open(one);
-        const connecting = expect(devices.connect(song, 'offer')).rejects.toMatchObject({ status: 404 });
+        const connecting = expect(devices.connect(song, 'offer', 'home')).rejects.toMatchObject({ status: 404 });
 
         await vi.advanceTimersByTimeAsync(4000);
         await connecting;
@@ -69,11 +86,11 @@ describe('DeviceService', () => {
 
     it('should not let anybody speak for another one', async () => {
         const { offer } = open(one);
-        const connecting = devices.connect(song, 'offer').catch(() => {});
+        const connecting = devices.connect(song, 'offer', 'home').catch(() => {});
 
         expect(() => devices.answer(offer.mock.calls[0][0].id, ADA, 'mine')).toThrow('Offer not found');
         expect(() => devices.setSongs(one, ADA, [])).toThrow('Device not found');
-        expect(() => devices.open(one, ADA, () => {})).toThrow('This device is of somebody else');
+        expect(() => devices.open(one, ADA, 'far', () => {})).toThrow('This device is of somebody else');
         await vi.runAllTimersAsync();
         await connecting;
     });
@@ -81,7 +98,7 @@ describe('DeviceService', () => {
     it('should not forget the one that came back before leaving', () => {
         const before = open(one);
 
-        devices.open(one, BOB, () => {});
+        devices.open(one, BOB, 'far', () => {});
         before.close();
         expect(devices.count(song)).toBe(1);
     });
@@ -134,7 +151,7 @@ describe('SharingService', () => {
 
         surco.curators.add(ADA);
         await surco.sharing.savePrint(ADA, song, PRINT);
-        surco.devices.open(song, BOB, () => {});
+        surco.devices.open(song, BOB, 'far', () => {});
         surco.devices.setSongs(song, BOB, [song]);
         await expect(surco.listen.download(ADA, song)).resolves.toMatchObject({ devices: 1, print: PRINT });
     });
@@ -170,11 +187,11 @@ describe('SharingService', () => {
             const { value } = await reader.read();
             const offer = JSON.parse(/data: (.*)/.exec(value!)![1]);
 
-            expect(offer).toMatchObject({ song, sdp: 'offer' });
+            expect(offer).toStrictEqual({ id: expect.any(String), song, sdp: 'offer', near: true });
             await expect(call('POST', `/sharing/offers/${offer.id}/answer`, { sdp: 'yes' })).resolves.toMatchObject({
                 status: 204,
             });
-            await expect(connecting).resolves.toMatchObject({ status: 200, body: { sdp: 'yes' } });
+            await expect(connecting).resolves.toMatchObject({ status: 200, body: { sdp: 'yes', near: true } });
 
             leaving.abort();
             await vi.waitFor(() => expect(surco.devices.count(song)).toBe(0));

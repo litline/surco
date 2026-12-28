@@ -1,3 +1,5 @@
+import { partCount } from '@litline/vitral/transfer';
+
 import { Bytes } from '../../device/interfaces/device.interface';
 
 /** SHA-256 */
@@ -26,3 +28,7 @@ export async function hashesOf(total: number, read: (part: number) => Bytes | Pr
 
     return hashes;
 }
+
+/** What a song is, once all of it is here */
+export const printOf = async (size: number, partSize: number, parts: Bytes[]) =>
+    hexOf(await hashOf(await hashesOf(partCount(size, partSize), (part) => parts[part])));

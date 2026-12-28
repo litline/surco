@@ -13,6 +13,8 @@ const ATTEMPTS = 2;
 
 interface IDevice {
     user: string;
+    /** Of `networkOf`. It goes away with the device: it is not written anywhere */
+    network: string;
     songs: ReadonlySet<string>;
     offer(offer: IOffer): void;
     /** How many times it has been asked: the work is shared too */
@@ -29,14 +31,17 @@ export class DeviceService implements IDeviceService {
     private readonly devices = new Map<string, IDevice>();
     private readonly waiting = new Map<string, IWaiting>();
 
-    public open(id: string, user: string, offer: IDevice['offer']) {
+    public open(id: string, user: string, network: string, offer: IDevice['offer']) {
         const before = this.devices.get(id);
 
         if (before && before.user !== user) {
             throw conflict('DEVICE_IN_USE', 'This device is of somebody else');
         }
 
-        const device: IDevice = { user, offer, songs: before?.songs ?? new Set(), asked: before?.asked ?? 0 };
+        const device: IDevice = {
+            ...{ user, network, offer },
+            ...{ songs: before?.songs ?? new Set(), asked: before?.asked ?? 0 },
+        };
 
         this.devices.set(id, device);
 
@@ -62,17 +67,23 @@ export class DeviceService implements IDeviceService {
         return this.with(song).length;
     }
 
-    public async connect(song: string, sdp: string) {
+    public async connect(song: string, sdp: string, network: string) {
         const devices = this.with(song)
-            .map((device) => ({ device, luck: Math.random() }))
-            .sort((one, other) => one.device.asked - other.device.asked || one.luck - other.luck)
+            .map((device) => ({ device, near: !!network && device.network === network, luck: Math.random() }))
+            // What does not go out of a house costs nothing to anybody. Among the others, the work is shared
+            .sort(
+                (one, other) =>
+                    Number(other.near) - Number(one.near) ||
+                    one.device.asked - other.device.asked ||
+                    one.luck - other.luck,
+            )
             .slice(0, ATTEMPTS);
 
-        for (const { device } of devices) {
-            const answer = await this.ask(device, song, sdp);
+        for (const { device, near } of devices) {
+            const answer = await this.ask(device, { song, sdp, near });
 
             if (answer) {
-                return answer;
+                return { sdp: answer, near };
             }
         }
 
@@ -104,7 +115,7 @@ export class DeviceService implements IDeviceService {
         return [...this.devices.values()].filter(({ songs }) => songs.has(song));
     }
 
-    private ask(device: IDevice, song: string, sdp: string) {
+    private ask(device: IDevice, offer: Omit<IOffer, 'id'>) {
         return new Promise<string | undefined>((resolve) => {
             const id = randomUUID();
             const finish = (answer?: string) => {
@@ -116,7 +127,7 @@ export class DeviceService implements IDeviceService {
 
             device.asked++;
             this.waiting.set(id, { user: device.user, finish });
-            device.offer({ id, song, sdp });
+            device.offer({ id, ...offer });
         });
     }
 }
