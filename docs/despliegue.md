@@ -81,16 +81,12 @@ Se puede repetir sin perder nada. Para cambiar la contraseña, cámbiala en los 
 
 ## 6. Darte permiso
 
-Solo para el primer administrador. En una terminal, y déjala abierta:
+Los primeros administradores están en `access/surco/administrators.json`, por su usuario de Bia. Una tarea les da su perfil cada 10 minutos, y nunca se lo quita a nadie: el resto de la gente se lleva desde Surco, en Administración.
+
+Para no esperar:
 
 ```bash
-kubectl -n identity port-forward svc/kratos-admin 4434:80 & kubectl -n identity port-forward svc/keto-read 4466:80 & kubectl -n identity port-forward svc/keto-write 4467:80 & wait
-```
-
-En otra, en la raíz de Surco, con tu usuario de Bia:
-
-```bash
-npm run grant-access -- xuty
+kubectl -n identity create job --from=cronjob/surco-administrators surco-administrators-manual
 ```
 
 ## 7. Las aplicaciones
