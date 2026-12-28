@@ -140,6 +140,35 @@
                                 />
                                 <ng-template #aside let-song>
                                     <app-upload-state [file]="song.key" />
+                                    @if (othersOf(draft).length) {
+                                        <button
+                                            ll-icon-button="text"
+                                            type="button"
+                                            [attr.aria-label]="'uploads.move.button' | transloco: { title: song.title }"
+                                            [title]="'uploads.move.title' | transloco"
+                                            [llMenuTriggerFor]="others"
+                                        >
+                                            <ll-icon>drive_file_move</ll-icon>
+                                        </button>
+                                        <ng-template #others>
+                                            <ll-menu>
+                                                @for (other of othersOf(draft); track other.key) {
+                                                    <button
+                                                        ll-menu-item
+                                                        type="button"
+                                                        (triggered)="moveSong(draft.key, song.key, other.key)"
+                                                    >
+                                                        {{
+                                                            [
+                                                                other.album.title || ('uploads.untitled' | transloco),
+                                                                other.album.artist,
+                                                            ] | join
+                                                        }}
+                                                    </button>
+                                                }
+                                            </ll-menu>
+                                        </ng-template>
+                                    }
                                     <button
                                         ll-icon-button="text"
                                         type="button"

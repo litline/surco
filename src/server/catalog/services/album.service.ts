@@ -11,7 +11,7 @@ import { DatabaseTokens, IDatabase } from '../../crosscutting/database';
 
 import { CatalogTokens } from '../catalog.tokens';
 import { freeLabel } from '../functions/free-label.function';
-import { toWebP } from '../functions/to-webp.function';
+import { toCover } from '../functions/to-cover.function';
 import { writeActivity } from '../functions/write-activity.function';
 import { IAlbumService, ISyncService } from '../interfaces/services.interface';
 
@@ -142,7 +142,7 @@ export class AlbumService implements IAlbumService {
     }
 
     public async setCover(userId: string, id: string, { small, large, fileId }: CoverWrite) {
-        const images = [toWebP(small), toWebP(large)];
+        const images = [toCover(small), toCover(large)];
 
         await this.database.transaction(async (transaction) => {
             const { artist, title } = await this.find(transaction, id);

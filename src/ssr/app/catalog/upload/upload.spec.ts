@@ -243,6 +243,43 @@ describe('UploadPage', () => {
         expect(api.catalog.deleteFile).toHaveBeenLastCalledWith('02 - Luminosa mañana.mp3');
     });
 
+    it('should move songs to another record, and forget the one that is left without them', async () => {
+        const screen = await render();
+        await screen.choose([...MUSIC, song('Otra', '03 - Sé de un lugar.mp3'), song('Otra', '04 - Diálogo.mp3')]);
+        const [patio, other] = store.drafts();
+        const titles = () => store.drafts().map(({ album }) => album.songs.map(({ title }) => title));
+
+        await screen.press('Revisar Otra');
+        await screen.press('Mover Diálogo a otro disco');
+        await screen.press('El patio');
+        expect(titles()).toStrictEqual([['Abre la puerta', 'Luminosa mañana', 'Diálogo'], ['Sé de un lugar']]);
+
+        // What was already sent stays as it is
+        store.change(patio.key, { savedAs: 'patio' });
+        store.moveSong(other.key, other.album.songs[0].key, patio.key);
+        await screen.settle();
+        expect(store.drafts()).toHaveLength(2);
+        expect(screen.all('[aria-label^="Mover "]')).toHaveLength(0);
+        store.change(patio.key, { savedAs: undefined });
+        await screen.settle();
+
+        await screen.press('Mover Sé de un lugar a otro disco');
+        await screen.press('El patio');
+        expect(titles()).toStrictEqual([['Abre la puerta', 'Luminosa mañana', 'Sé de un lugar', 'Diálogo']]);
+        expect(screen.field('Título').value).toBe('El patio');
+        expect(api.catalog.deleteFile).not.toHaveBeenCalled();
+        expect(api.uploads.cancel).not.toHaveBeenCalled();
+    });
+
+    it('should keep the cover of the record that goes away when the other one has none', async () => {
+        await store.add([song('Otra', '03 - Sé de un lugar.mp3'), ...MUSIC.slice(1, 3)]);
+        const [other, patio] = store.drafts();
+
+        store.moveSong(patio.key, patio.album.songs[0].key, other.key);
+        expect(store.drafts()).toMatchObject([{ key: other.key, cover: { url: 'blob:cover' } }]);
+        expect(URL.revokeObjectURL).not.toHaveBeenCalled();
+    });
+
     it('should stop what is halfway when it is discarded', async () => {
         const screen = await render();
         put.mockImplementation(() => new Promise(() => {}));

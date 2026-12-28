@@ -35,7 +35,9 @@ tauri-plugin-single-instance = "2"
 [target.'cfg(target_os = "linux")'.dependencies]
 surco-link = { path = "../link" }
 # The ones that Tauri uses. What is switched on in `webkit.rs` is only in the second one
-webkit2gtk = "3"
+gtk = "0.19"
+javascriptcore = { package = "javascriptcore-rs", version = "2" }
+webkit2gtk = { version = "3", features = ["v2_40"] }
 webkit2gtk-sys = { version = "3", features = ["v2_42"] }
 
 [target.'cfg(target_os = "android")'.dependencies]

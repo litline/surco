@@ -9,6 +9,7 @@ import { ID_PARAMS } from '../../crosscutting/common/schemas/id-params.schema';
 import { EHTTPMethod } from '../../crosscutting/http-server/enums/http-method.enum';
 import { IHTTPController, IHTTPMiddleware, IHTTPRoute } from '../../crosscutting/http-server/interfaces';
 
+import { coverType } from '../functions/cover-type.function';
 import { IMusicService } from '../interfaces/music.service.interface';
 import { MusicTokens } from '../music.tokens';
 
@@ -49,6 +50,6 @@ export class CoversController implements IHTTPController {
 
         // Another cover has another address. `private`: only the browser keeps it, and not who is in the middle
         response.header('Cache-Control', 'private, max-age=31536000, immutable');
-        response.type('image/webp').send(image);
+        response.type(coverType(image) ?? 'image/webp').send(image);
     }
 }

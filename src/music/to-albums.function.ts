@@ -74,6 +74,31 @@ function artistOf(songs: ISong[]) {
     return [...first.values()][0] ?? most(songs.map(({ names }) => names.artist)) ?? '';
 }
 
+const saysWho = ({ facts }: ISong) => !!facts.albumArtist || facts.artists.length > 0;
+
+/**
+ * Whose is a group. When none of its songs say it, what is around them is only a guess, and it is of who is said by the
+ * songs of the same record that were in the same folder
+ */
+function ownerOf(group: ISong[], groups: ISong[][]) {
+    if (!group.some(saysWho)) {
+        const folders = new Set(group.map(({ names }) => names.folder));
+        const near = groups.filter(
+            (other) =>
+                other.some(saysWho) &&
+                keyOf(other[0].album ?? '') === keyOf(group[0].album ?? '') &&
+                other.some(({ names }) => folders.has(names.folder)),
+        );
+        const [owner, another] = new Set(near.map((other) => keyOf(artistOf(other))));
+
+        if (owner && another === undefined) {
+            return owner;
+        }
+    }
+
+    return keyOf(artistOf(group));
+}
+
 function toAlbum(songs: ISong[]): IProposedAlbum {
     const artist = artistOf(songs);
     const various = artist === VARIOUS_ARTISTS;
@@ -95,7 +120,11 @@ function toAlbum(songs: ISong[]): IProposedAlbum {
 
     return {
         // A song alone is a record with its name
-        title: most(songs.map(({ album }) => album)) ?? (drafts.length === 1 ? drafts[0].title : ''),
+        title:
+            // A folder is not always written as the record is
+            most(songs.map(({ album, facts }) => (facts.album ? album : undefined))) ??
+            most(songs.map(({ album }) => album)) ??
+            (drafts.length === 1 ? drafts[0].title : ''),
         artist,
         type: typeOf(drafts, various),
         released: most(songs.map(({ facts, names }) => facts.released ?? names.released)) ?? '',
@@ -127,10 +156,11 @@ export function toAlbums(read: IReadSong[]): IProposedAlbum[] {
 
     // Some songs of a record may not say whose it is
     const whole = new Map<string, ISong[]>();
+    const all = [...groups.values()];
 
     for (const [key, group] of groups) {
         const [{ album }] = group;
-        const name = album ? JSON.stringify([keyOf(album), keyOf(artistOf(group))]) : key;
+        const name = album ? JSON.stringify([keyOf(album), ownerOf(group, all)]) : key;
 
         whole.set(name, [...(whole.get(name) ?? []), ...group]);
     }

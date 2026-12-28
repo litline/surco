@@ -38,7 +38,10 @@ pub fn open(window: WebviewWindowBuilder<'_, Wry, tauri::App>) -> tauri::Result<
         .build()?;
 
     #[cfg(target_os = "linux")]
-    window.with_webview(|webview| crate::webkit::keep_files(&webview.inner()))?;
+    window.with_webview(|webview| {
+        crate::webkit::keep_files(&webview.inner());
+        crate::webkit::choose_folders(&webview.inner());
+    })?;
     #[cfg(not(target_os = "linux"))]
     let _ = window;
 

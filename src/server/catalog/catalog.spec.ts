@@ -385,8 +385,10 @@ describe('The catalogue', () => {
             expect(surco.vitral.files.get(ids[0])!.trashedAt).toBeUndefined();
         });
 
-        it('should be a WebP, with an original that exists', async () => {
+        it('should be a WebP or a JPEG, with an original that exists', async () => {
             const { id, ids } = await surco.record(['One']);
+            const jpeg = Buffer.from('\xff\xd8\xff\xe0', 'latin1').toString('base64');
+            await surco.albums.setCover(ADA, id, { small: jpeg, large: jpeg });
             const other = Buffer.from('it is not').toString('base64');
 
             await expect(surco.albums.setCover(ADA, id, { small: other, large: WEBP })).rejects.toMatchObject({ status: 400 });

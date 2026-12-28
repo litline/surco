@@ -9,6 +9,7 @@ import { LlCheckbox } from '@litline/design/checkbox';
 import { LlDroppedFile, LlDropTarget } from '@litline/design/dropzone';
 import { LlGlyph } from '@litline/design/glyph';
 import { LlIcon } from '@litline/design/icon';
+import { LL_MENU } from '@litline/design/menu';
 import { LlProgressBar } from '@litline/design/progress-bar';
 
 import { AlbumCover } from '@common/components/album-cover/album-cover';
@@ -22,7 +23,7 @@ import { AlbumEditor } from '../components/album-editor/album-editor';
 import { UploadState } from '../components/upload-state/upload-state';
 import { folderOf, IPicked, pickFiles } from '../functions/pick-files.function';
 import { CatalogStore } from '../stores/catalog.store';
-import { IDraft, UploadsStore } from '../stores/uploads.store';
+import { canChange, IDraft, UploadsStore } from '../stores/uploads.store';
 
 /** The ones that the user can solve, or has to know */
 const FAILURES = ['mistakes', 'QUOTA_EXCEEDED', 'STORAGE_FULL', 'FILE_TOO_LARGE', 'SONG_IN_USE', 'IN_TRASH'];
@@ -31,6 +32,7 @@ const FAILURES = ['mistakes', 'QUOTA_EXCEEDED', 'STORAGE_FULL', 'FILE_TOO_LARGE'
 @Component({
     selector: 'app-upload',
     imports: [
+        ...LL_MENU,
         AlbumCover,
         AlbumEditor,
         BytesPipe,
@@ -83,6 +85,20 @@ export class UploadPage {
 
         if (image) {
             await this.uploads.setCover(key, image.file);
+        }
+    }
+
+    /** The other records where a song of this one can go */
+    protected othersOf(draft: IDraft) {
+        return canChange(draft) ? this.uploads.drafts().filter((one) => one.key !== draft.key && canChange(one)) : [];
+    }
+
+    protected moveSong(from: string, song: string, to: string) {
+        this.uploads.moveSong(from, song, to);
+
+        // It was the last one: what there is to look at is where it went
+        if (!this.uploads.drafts().some(({ key }) => key === from)) {
+            this.open.set(to);
         }
     }
 

@@ -38,7 +38,6 @@ export function showInLockScreen(session: MediaSession | undefined, { title, art
                 ? (['small', 'large'] as const).map((size) => ({
                       src: `${origin}${coverUrl(album.coverId, size)}`,
                       sizes: size === 'small' ? '96x96' : '512x512',
-                      type: 'image/webp',
                   }))
                 : [],
         });

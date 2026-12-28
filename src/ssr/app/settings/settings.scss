@@ -38,6 +38,17 @@
     }
 }
 
+.versions {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px var(--ll-space-lg);
+    margin: 0;
+
+    dd {
+        margin: 0;
+    }
+}
+
 @media (max-width: 767px) {
     .part__fields ll-form-field {
         width: 100%;

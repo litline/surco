@@ -266,6 +266,7 @@ Vitral ya usa esa librería, pero se queda con cuatro datos: título, artista, �
 ### Lo que Surco sabe por ser de música
 
 - **Agrupa por álbum y artista del álbum**, no por artista: un disco con invitados no se parte en cinco, y los recopilatorios quedan en "Varios artistas".
+- **Las canciones sin etiquetas van con las de su carpeta** que sí dicen de quién es el disco, si se llama igual. Si aun así algo queda partido, cada canción se puede mover a otro de los discos por revisar.
 - **Reconoce lo que ya existe.** "los planetas" es "Los Planetas", y tres canciones de un disco a medias se suman a él.
 - **Avisa de lo raro:** falta la pista 4, hay dos pistas 7, no hay carátula, o dos años distintos.
 - **Avisa de lo repetido:** el mismo fichero, o la misma canción en otro formato.
@@ -284,7 +285,7 @@ Las subidas son las de Vitral: por partes, varias a la vez, y siguen tras un cor
 
 ### Carátulas
 
-La original se guarda en Vitral, como un fichero más. El navegador del curador la reduce a dos tamaños (96 y 512 px, WebP), y esas van a PostgreSQL. Son pocos KB cada una y así no hay otro volumen que copiar. Llegan por HTTP, detrás de la sesión.
+La original se guarda en Vitral, como un fichero más. El navegador del curador la reduce a dos tamaños (96 y 512 px, WebP; o JPEG donde el navegador no sabe hacerlo, como Safari y la aplicación de Linux), y esas van a PostgreSQL. Son pocos KB cada una y así no hay otro volumen que copiar. Llegan por HTTP, detrás de la sesión.
 
 ### Retirar y borrar
 
@@ -410,6 +411,8 @@ Para Linux, Windows y Android, en `native/`, copiadas de Vitral. Son una ventana
 - **La ventana solo abre Surco.** Los demás enlaces van al navegador, y la página solo puede usar una lista corta de cosas del equipo.
 - **Los instaladores están en GitHub.** Surco pregunta cuáles hay y los enlaza en la portada y en el menú de la cuenta, si `INSTALLERS_REPOSITORY` dice dónde. Nunca los sirve él.
 - **No se actualizan solos.** Con la web dentro, casi nunca hace falta.
+- **Ajustes dice las versiones** de la web que está abierta, del servidor y de la aplicación. Si las dos primeras no coinciden, ofrece recargar.
+- **El AppImage se apunta solo en el menú** cada vez que se abre, con su icono: es un fichero suelto y nadie más lo hace. Si se borra, desaparece del menú. Si se mueve, basta con abrirlo una vez.
 
 ### En el coche, con Android Auto
 
@@ -718,6 +721,9 @@ La de Linux, en Ubuntu 24.04 con una pantalla virtual, y el AppImage en uno sin 
 - **El AppImage habría salido mudo.** Ahora lleva los descodificadores dentro, y por eso pesa 144 MB; el deb, 10 MB, porque usa los del sistema.
 - **La cabecera desaparecía** al cambiar de pantalla con movimiento. En ella se cambia sin él.
 - **Saltar muy lejos espera** a que baje lo de en medio: 3 s en local con un FLAC de 38 MB. En MP3 apenas se nota.
+- **No se podía publicar un disco con portada.** WebKitGTK no sabe hacer WebP: da un PNG sin avisar, y el servidor lo rechazaba. Ahora la hace en JPEG, y el servidor admite los dos. A Safari le pasaba igual.
+- **«Elegir carpeta» solo dejaba elegir ficheros.** WebKitGTK no distingue. Ahora pregunta la aplicación, y él recorre la carpeta que le den.
+- **En la aplicación de Linux no se puede arrastrar música a la ventana.** A WebKitGTK le llega como texto, sin los ficheros. Hay que usar los botones.
 
 ### Resultados de Android Auto
 

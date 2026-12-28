@@ -16,7 +16,7 @@ import { IAlbumDraft } from '../../../../music/album-draft.interface';
 import { keyOf } from '../../../../music/key-of.function';
 import { readCover, readFacts } from '../../../../music/read-facts.function';
 import { ISongFacts, NO_FACTS } from '../../../../music/song-facts.interface';
-import { IProposedAlbum, pickCover, toAlbums } from '../../../../music/to-albums.function';
+import { inOrder, IProposedAlbum, pickCover, toAlbums } from '../../../../music/to-albums.function';
 
 import { CommonTokens } from '@common/common.tokens';
 import { ConnectionService } from '@common/services/connection.service';
@@ -217,6 +217,35 @@ export class UploadsStore {
                 await this.discard(key);
             }
         }
+    }
+
+    /** One of its songs was of another record. Without songs left, there is nothing to save */
+    public moveSong(from: string, song: string, to: string) {
+        const [source, target] = [this.find(from), this.find(to)];
+        const moved = source?.album.songs.find((one) => one.key === song);
+
+        if (!moved || !target || source === target || !canChange(source!) || !canChange(target)) {
+            return;
+        }
+
+        const left = source!.album.songs.filter((one) => one !== moved);
+        const songs = [...target.album.songs, moved].sort(inOrder);
+
+        this.change(to, { album: { ...target.album, songs } });
+
+        if (left.length) {
+            this.change(from, { album: { ...source!.album, songs: left } });
+
+            return;
+        }
+
+        if (target.cover) {
+            this.forgetCover(from);
+        } else {
+            this.change(to, { cover: source!.cover });
+        }
+
+        this.proposed.update((drafts) => drafts.filter(({ key }) => key !== from));
     }
 
     public async discard(key: string) {
@@ -567,6 +596,8 @@ export class UploadsStore {
     }
 }
 
+/** What was already sent does not change with what is written here */
+export const canChange = ({ saving, savedAs }: IDraft) => !saving && !savedAs;
 const isAudio = ({ type, name }: File) => type.startsWith('audio/') || AUDIO.test(name);
 const isImage = ({ type, name }: File) => type.startsWith('image/') || IMAGE.test(name);
 /** The same file, chosen twice, has the same key */

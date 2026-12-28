@@ -9,7 +9,7 @@ import { DatabaseTokens, IDatabase } from '../../crosscutting/database';
 import { IVitralService, VitralTokens } from '../../vitral';
 
 import { PUBLISHED, songRule } from '../functions/song-rule.function';
-import { toWebP } from '../functions/to-webp.function';
+import { toCover } from '../functions/to-cover.function';
 import { withoutNulls } from '../functions/without-nulls.function';
 import { writeActivity } from '../functions/write-activity.function';
 import { IViewService } from '../interfaces/services.interface';
@@ -95,7 +95,7 @@ export class ViewService implements IViewService {
 
     public async setCover(userId: string, id: string, { small, large }: PhotoWrite) {
         const cover = randomUUID();
-        const images = [toWebP(small), toWebP(large)];
+        const images = [toCover(small), toCover(large)];
         const [row] = await this.find('id = $1', [id]);
 
         if (!row) {
@@ -109,7 +109,7 @@ export class ViewService implements IViewService {
 
     public async setPhoto(userId: string, id: string, { small, large }: PhotoWrite) {
         const cover = randomUUID();
-        const images = [toWebP(small), toWebP(large)];
+        const images = [toCover(small), toCover(large)];
         const [artist] = await this.database.query<Artist>('select id, name from artists where id = $1', [id]);
 
         if (!artist) {

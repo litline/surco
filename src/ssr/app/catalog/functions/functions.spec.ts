@@ -75,7 +75,7 @@ describe('shrinkCover', () => {
     beforeEach(() => {
         vi.stubGlobal('createImageBitmap', async () => ({ width: 300, height: 200, close }));
         vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ drawImage } as never);
-        toBlob.mockImplementation((done) => done(new Blob(['drawn'])));
+        toBlob.mockImplementation((done, type) => done(new Blob(['drawn'], { type })));
     });
     afterEach(() => vi.unstubAllGlobals());
 
@@ -86,6 +86,14 @@ describe('shrinkCover', () => {
             [50, 0, 200, 200, 0, 0, 512, 512],
         ]);
         expect(close).toHaveBeenCalledOnce();
+    });
+
+    it('should be a JPEG where there is no WebP', async () => {
+        toBlob.mockImplementation((done, type) =>
+            done(type === 'image/webp' ? new Blob(['png'], { type: 'image/png' }) : new Blob([type!], { type })),
+        );
+
+        await expect(shrinkCover(new Blob())).resolves.toStrictEqual({ small: btoa('image/jpeg'), large: btoa('image/jpeg') });
     });
 
     it('should fail when it can not be drawn', async () => {

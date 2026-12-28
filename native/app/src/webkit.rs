@@ -1,9 +1,12 @@
 //! What WebKit has in Linux, but switched off
 
+use std::cell::RefCell;
 use std::ffi::CStr;
 
+use gtk::prelude::*;
+use javascriptcore::ValueExt;
 use webkit2gtk::glib::translate::ToGlibPtr;
-use webkit2gtk::{WebView, WebViewExt};
+use webkit2gtk::{FileChooserRequest, FileChooserRequestExt, WebView, WebViewExt};
 use webkit2gtk_sys as ffi;
 
 /// The private files of a page, where the downloaded songs are. Without them, the page says that it can not keep music
@@ -16,7 +19,9 @@ const FILES: [&CStr; 5] = [
 ];
 
 pub fn keep_files(view: &WebView) {
-    let Some(settings) = view.settings() else { return };
+    let Some(settings) = WebViewExt::settings(view) else {
+        return;
+    };
 
     // SAFETY: the list is ours until `unref`, and what it has inside lives as much as it. The crate has no safe way
     unsafe {
@@ -32,4 +37,54 @@ pub fn keep_files(view: &WebView) {
 
         ffi::webkit_feature_list_unref(features);
     }
+}
+
+/// WebKit does not say whether the page wants a folder. The one that is choosing is the last one of the page
+const WANTS_FOLDER: &str = "[...document.querySelectorAll('input[type=file]')].at(-1)?.webkitdirectory === true";
+
+/// By itself, it only lets choose files, also when the page asks for a folder. When it is given one, it does know how to
+/// go through it
+pub fn choose_folders(view: &WebView) {
+    view.connect_run_file_chooser(|view, request| {
+        let parent = view.toplevel().and_downcast::<gtk::Window>();
+        let request = request.clone();
+
+        view.evaluate_javascript(WANTS_FOLDER, None, None, gtk::gio::Cancellable::NONE, move |wants| {
+            choose(parent.as_ref(), request, wants.is_ok_and(|wants| wants.to_boolean()));
+        });
+
+        true
+    });
+}
+
+fn choose(parent: Option<&gtk::Window>, request: FileChooserRequest, folder: bool) {
+    let action = if folder {
+        gtk::FileChooserAction::SelectFolder
+    } else {
+        gtk::FileChooserAction::Open
+    };
+    let dialog = gtk::FileChooserNative::new(Some("Surco"), parent, action, None, None);
+
+    dialog.set_select_multiple(request.selects_multiple());
+
+    if let Some(filter) = request.mime_types_filter().filter(|_| !folder) {
+        dialog.set_filter(&filter);
+    }
+
+    // Nobody else keeps it while it is open
+    let kept = RefCell::new(Some(dialog.clone()));
+
+    dialog.connect_response(move |dialog, response| {
+        let chosen = dialog.filenames();
+        let chosen: Vec<&str> = chosen.iter().filter_map(|path| path.to_str()).collect();
+
+        if response == gtk::ResponseType::Accept && !chosen.is_empty() {
+            request.select_files(&chosen);
+        } else {
+            request.cancel();
+        }
+
+        kept.take();
+    });
+    dialog.show();
 }

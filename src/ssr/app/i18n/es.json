@@ -122,6 +122,10 @@
         "save": "Guardar borrador",
         "review": "Revisar {{title}}",
         "remove": "Quitar {{title}}",
+        "move": {
+            "title": "Mover a otro disco",
+            "button": "Mover {{title}} a otro disco"
+        },
         "join": {
             "text": "«{{title}}» ya está en el catálogo.",
             "label": "Añadirle estas canciones"
@@ -550,6 +554,16 @@
             "privacy": "Los dos dispositivos se conectan entre sí, así que cada uno puede ver la dirección IP del otro, pero no su nombre. Si lo apagas, ni das ni recibes de otros: todo te llega del servidor.",
             "unable": "Esta aplicación no puede conectarse con otros dispositivos: todo te llega del servidor.",
             "notice": "Tu dispositivo comparte canciones con otros oyentes, y ellos contigo."
+        },
+        "versions": {
+            "title": "Versiones",
+            "page": "Web",
+            "server": "Servidor",
+            "app": "Aplicación",
+            "silent": "No responde",
+            "unknown": "Es antigua y no dice cuál: instala la última",
+            "old": "Esta página es de otra versión que el servidor.",
+            "reload": "Recargar"
         }
     },
     "ll": {

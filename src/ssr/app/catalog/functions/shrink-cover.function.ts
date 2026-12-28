@@ -11,7 +11,13 @@ function toBase64(image: Blob): Promise<string> {
     });
 }
 
-function draw(image: ImageBitmap, size: number): Promise<Blob> {
+function encode(canvas: HTMLCanvasElement, type: string): Promise<Blob> {
+    return new Promise((resolve, reject) =>
+        canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('It can not be drawn'))), type, 0.85),
+    );
+}
+
+async function draw(image: ImageBitmap, size: number): Promise<Blob> {
     const canvas = document.createElement('canvas');
     const side = Math.min(image.width, image.height);
     const context = canvas.getContext('2d')!;
@@ -22,9 +28,10 @@ function draw(image: ImageBitmap, size: number): Promise<Blob> {
     // The center of it: the screens only have squares
     context.drawImage(image, (image.width - side) / 2, (image.height - side) / 2, side, side, 0, 0, size, size);
 
-    return new Promise((resolve, reject) =>
-        canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('It can not be drawn'))), 'image/webp', 0.85),
-    );
+    const small = await encode(canvas, 'image/webp');
+
+    // Safari and the app of Linux can not write it, and give a PNG without saying anything
+    return small.type === 'image/webp' ? small : encode(canvas, 'image/jpeg');
 }
 
 /** The two sizes that the screens use, in base64. The original goes to Vitral */

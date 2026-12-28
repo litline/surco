@@ -50,4 +50,27 @@
             }
         </ul>
     </section>
+    <section class="part">
+        <h2 class="ll-title-md">{{ 'settings.versions.title' | transloco }}</h2>
+        <dl class="versions ll-body-md">
+            <dt class="surco-muted">{{ 'settings.versions.page' | transloco }}</dt>
+            <dd class="ll-tabular">{{ version }}</dd>
+            @if (server() !== '') {
+                <dt class="surco-muted">{{ 'settings.versions.server' | transloco }}</dt>
+                <dd class="ll-tabular">{{ server() ?? ('settings.versions.silent' | transloco) }}</dd>
+            }
+            @if (app() !== undefined) {
+                <dt class="surco-muted">{{ 'settings.versions.app' | transloco }}</dt>
+                <dd class="ll-tabular">{{ app() || ('settings.versions.unknown' | transloco) }}</dd>
+            }
+        </dl>
+        @if (old()) {
+            <ll-alert color="warning" icon="sync">
+                {{ 'settings.versions.old' | transloco }}
+                <button llAlertAction ll-button="text" size="sm" type="button" (click)="reload()">
+                    {{ 'settings.versions.reload' | transloco }}
+                </button>
+            </ll-alert>
+        }
+    </section>
 </main>

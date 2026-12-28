@@ -10,12 +10,20 @@ import { SessionStore } from '@common/stores/session.store';
 
 import { SharingStore } from '../sharing/sharing.store';
 
+import { version } from '../../../../package.json';
+
 import { SettingsPage } from './settings';
 
+const { getVersion } = vi.hoisted(() => ({ getVersion: vi.fn<() => Promise<string>>() }));
+
+vi.mock('@tauri-apps/api/app', () => ({ getVersion }));
+
 describe('SettingsPage', () => {
-    const render = async () => {
+    const HEALTH = { code: 200, timestamp: '', uptime: 1 };
+    const render = async (server: () => Promise<{ version?: string }> = async () => ({})) => {
         const api = getApi();
         api.me.mockResolvedValue(ADA_ME);
+        api.healthCheck.mockImplementation(async () => ({ ...HEALTH, ...(await server()) }));
         TestBed.configureTestingModule({ providers: [provideAppTesting(api)] });
         await TestBed.inject(SessionStore).load();
         const screen = getScreen(TestBed.createComponent(SettingsPage));
@@ -61,5 +69,38 @@ describe('SettingsPage', () => {
         await settle();
         expect(all('ll-slide-toggle')).toHaveLength(0);
         expect(text()).toContain('todo te llega del servidor');
+    });
+
+    describe('The versions', () => {
+        const shown = (all: (query: string) => HTMLElement[]) => all('.versions dd').map((one) => one.textContent!.trim());
+        afterEach(() => vi.unstubAllGlobals());
+
+        it('should say the ones of the page and the server, and warn when they are not the same', async () => {
+            const same = await render(async () => ({ version }));
+            expect(shown(same.all)).toStrictEqual([version, version]);
+            expect(same.all('ll-alert')).toHaveLength(0);
+            TestBed.resetTestingModule();
+
+            const other = await render(async () => ({ version: '9.0.0' }));
+            expect(shown(other.all)).toStrictEqual([version, '9.0.0']);
+            expect(other.text()).toContain('de otra versión que el servidor');
+        });
+
+        it('should say that the server does not answer', async () => {
+            const { all } = await render(() => Promise.reject(new Error('Any')));
+
+            expect(shown(all)).toStrictEqual([version, 'No responde']);
+            expect(all('ll-alert')).toHaveLength(0);
+        });
+
+        it('should say the one of the app, also when it is too old to know it', async () => {
+            vi.stubGlobal('isTauri', true);
+            getVersion.mockResolvedValue('1.5.0');
+            expect(shown((await render()).all)).toStrictEqual([version, '1.5.0']);
+            TestBed.resetTestingModule();
+
+            getVersion.mockRejectedValue('not allowed');
+            expect(shown((await render()).all)[1]).toContain('Es antigua');
+        });
     });
 });

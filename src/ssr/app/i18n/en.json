@@ -122,6 +122,10 @@
         "save": "Save draft",
         "review": "Review {{title}}",
         "remove": "Remove {{title}}",
+        "move": {
+            "title": "Move to another record",
+            "button": "Move {{title}} to another record"
+        },
         "join": {
             "text": "“{{title}}” is already in the catalogue.",
             "label": "Add these songs to it"
@@ -550,6 +554,16 @@
             "privacy": "The two devices connect to each other, so each one can see the IP address of the other, but not their name. If you turn it off, you neither give nor take from others: everything comes from the server.",
             "unable": "This app cannot connect to other devices: everything comes from the server.",
             "notice": "Your device shares songs with other listeners, and they share with you."
+        },
+        "versions": {
+            "title": "Versions",
+            "page": "Web",
+            "server": "Server",
+            "app": "App",
+            "silent": "It does not answer",
+            "unknown": "It is old and does not say which: install the last one",
+            "old": "This page is not of the version that the server has.",
+            "reload": "Reload"
         }
     },
     "ll": {

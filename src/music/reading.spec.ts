@@ -148,6 +148,36 @@ describe('toAlbums', () => {
         expect(said).toMatchObject({ artist: 'Varios artistas', type: 'compilation' });
     });
 
+    it.each(['antiheroe', 'surco/antiheroe'])('should put with the rest the only song that says something, in %s', (path) => {
+        const tagged = { title: 'Antihéroe', album: 'Antihéroe', artists: ['Jarfaiter'], albumArtist: 'Jarfaiter', track: 9 };
+
+        expect(
+            toAlbums([
+                read('1 - intro.mp3', path),
+                read('10. Libertad.mp3', path),
+                read('8.Destornilladores.mp3', path),
+                read('9. Antihéroe.mp3', path, { ...tagged, released: '2015' }),
+            ]),
+        ).toMatchObject([
+            {
+                ...{ title: 'Antihéroe', artist: 'Jarfaiter', released: '2015' },
+                songs: [
+                    { title: 'intro', track: 1, artists: ['Jarfaiter'] },
+                    { title: 'Destornilladores', track: 8 },
+                    { title: 'Antihéroe', track: 9 },
+                    { title: 'Libertad', track: 10 },
+                ],
+            },
+        ]);
+    });
+
+    it('should leave apart the songs that say nothing when they could be of two records', () => {
+        const one = (artist: string) => read(`${artist}.mp3`, 'Directo', { album: 'Directo', albumArtist: artist });
+
+        expect(toAlbums([read('1. Uno.mp3', 'Directo'), one('A'), one('B')])).toHaveLength(3);
+        expect(toAlbums([read('1. Uno.mp3', 'Otra/Directo'), one('A')])).toHaveLength(2);
+    });
+
     it('should not mix two records with the same title', () => {
         expect(
             toAlbums([
