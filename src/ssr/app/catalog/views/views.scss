@@ -36,6 +36,19 @@
     }
 }
 
+.ready {
+    display: grid;
+    gap: 6px;
+    margin-top: var(--ll-space-lg);
+}
+
+.ready__buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 8px;
+}
+
 .failed {
     margin-top: var(--ll-space-lg);
 }

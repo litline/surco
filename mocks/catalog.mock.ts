@@ -9,6 +9,7 @@ import { ViewService } from '../src/server/catalog/services/view.service';
 import { IDatabase } from '../src/server/crosscutting/database/interfaces';
 import { ListService } from '../src/server/lists/services/list.service';
 import { ArtistService } from '../src/server/music/services/artist.service';
+import { HabitService } from '../src/server/music/services/habit.service';
 import { ListenService } from '../src/server/music/services/listen.service';
 import { MusicService } from '../src/server/music/services/music.service';
 import { SongService } from '../src/server/music/services/song.service';
@@ -31,7 +32,8 @@ export async function getSurco(database: IDatabase) {
     const sync = new SyncService(database, vitral.service, logger);
     const albums = new AlbumService(database, sync);
     const uploads = new UploadService(database, vitral.service, sync);
-    const music = new MusicService(database, vitral.service);
+    const habits = new HabitService(database);
+    const music = new MusicService(database, vitral.service, habits);
     const artists = new ArtistService(database, music);
     const songs = new SongService(database, vitral.service, music, artists);
     const devices = new DeviceService();
@@ -90,6 +92,7 @@ export async function getSurco(database: IDatabase) {
         check: new CheckService(database, vitral.service, sync, logger),
         curators,
         devices,
+        habits,
         files: new FileService(database, vitral.service, sync),
         lists: new ListService(database, songs),
         logger,

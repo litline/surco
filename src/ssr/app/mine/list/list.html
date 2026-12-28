@@ -7,8 +7,11 @@
                 <app-album-cover [coverId]="list.songs[0]?.album?.coverId" [name]="list.name" />
             }
             <div>
-                <p class="ll-caption surco-muted">{{ (list.filter ? 'mine.smart' : 'mine.only') | transloco }}</p>
+                <p class="ll-caption surco-muted">{{ (list.filter || habit() ? 'mine.smart' : 'mine.only') | transloco }}</p>
                 <h1 class="ll-headline-lg">{{ list.name }}</h1>
+                @if (habit(); as habit) {
+                    <p class="ll-body-md">{{ 'mine.habits.' + habit + 'Text' | transloco }}</p>
+                }
                 <p class="ll-body-sm surco-muted ll-tabular">
                     {{ (list.songs.length === 1 ? 'albums.song' : 'albums.songs') | transloco: { count: list.songs.length } }}
                 </p>
@@ -17,7 +20,7 @@
                 @if (list.songs.length) {
                     <app-download-button [what]="{ kind: 'list', detail: list }" />
                 }
-                @if (!isFavorites() && !session.offline()) {
+                @if (!isFavorites() && !habit() && !session.offline()) {
                     @if (list.songs.length && !list.filter) {
                         <button ll-button="text" type="button" [attr.aria-pressed]="ordering()" (click)="ordering.set(!ordering())">
                             <ll-icon>{{ ordering() ? 'check' : 'swap_vert' }}</ll-icon>
@@ -56,9 +59,9 @@
         </header>
         @if (!list.songs.length) {
             <div class="surco-empty">
-                <ll-glyph [name]="list.filter ? 'smart-list' : 'playlist'" size="32" />
+                <ll-glyph [name]="list.filter || habit() ? 'smart-list' : 'playlist'" size="32" />
                 <p class="ll-body-md surco-muted">
-                    {{ (isFavorites() ? 'mine.noFavorites' : list.filter ? 'explore.none' : 'mine.empty') | transloco }}
+                    {{ (isFavorites() ? 'mine.noFavorites' : habit() ? 'mine.habits.none' : list.filter ? 'explore.none' : 'mine.empty') | transloco }}
                 </p>
                 <a ll-button routerLink="/explore">{{ 'explore.title' | transloco }}</a>
             </div>

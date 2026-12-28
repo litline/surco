@@ -1,17 +1,22 @@
 import { inject, injectable } from 'inversify';
 
-import { AlbumDetail, AlbumType, Track, View } from '../../../package';
+import { AlbumDetail, AlbumType, SongFilter, SongOrder, Track, View } from '../../../package';
 
 import { withoutNulls } from '../../catalog/functions/without-nulls.function';
 import { notFound } from '../../crosscutting/common/errors/http-error';
 import { DatabaseTokens, IDatabase } from '../../crosscutting/database';
 import { IVitralService, VitralTokens } from '../../vitral';
 
+import { rankingOf } from '../consts/rankings.const';
 import { ALBUM_SEEN, SEEN_TRACKS, TRACK_COLUMNS, TRACK_SEEN } from '../consts/seen.const';
-import { IMusicService } from '../interfaces/music.service.interface';
+import { viewSizes } from '../functions/view-sizes.function';
+import { IHabitService, IMusicService } from '../interfaces/music.service.interface';
+import { MusicTokens } from '../music.tokens';
 
 /** How many there are in a row of the first screen */
 const ROW = 20;
+/** With fewer songs, a ranking says nothing yet */
+const ENOUGH = 10;
 
 interface IAlbumRow {
     id: string;
@@ -31,12 +36,14 @@ export class MusicService implements IMusicService {
     constructor(
         @inject(DatabaseTokens.IDatabase) private readonly database: IDatabase,
         @inject(VitralTokens.IVitralService) private readonly vitral: Pick<IVitralService, 'counts' | 'filesIn'>,
+        @inject(MusicTokens.IHabitService) private readonly habits: Pick<IHabitService, 'all'>,
     ) {}
 
     public async home(userId: string) {
-        const [albums, views, plays] = await Promise.all([
+        const [albums, views, habits, plays] = await Promise.all([
             this.albums(),
             this.views(),
+            this.habits.all(userId),
             this.database.query<{ id: string }>(
                 `select album_id as id from plays join tracks using (file_id) where user_id = $1
                  group by album_id order by max(last_at) desc limit $2`,
@@ -45,7 +52,12 @@ export class MusicService implements IMusicService {
         ]);
         const byId = new Map(albums.map((album) => [album.id, album]));
 
-        return { views, recent: plays.flatMap(({ id }) => byId.get(id) ?? []), latest: albums.slice(0, ROW) };
+        return {
+            views,
+            habits,
+            recent: plays.flatMap(({ id }) => byId.get(id) ?? []),
+            latest: albums.slice(0, ROW),
+        };
     }
 
     public async albums() {
@@ -103,17 +115,27 @@ export class MusicService implements IMusicService {
     }
 
     private async views(): Promise<View[]> {
-        const [rows, counts] = await Promise.all([
-            this.database.query<{ id: string; name: string; text: string; coverId: string | null; folder: string }>(
-                'select id, name, text, cover_id as "coverId", folder_id as folder from views order by position, id',
-            ),
-            this.vitral.counts(),
-        ]);
+        const rows = await this.database.query<{
+            id: string;
+            name: string;
+            text: string;
+            coverId: string | null;
+            folder: string;
+            filter: SongFilter;
+            order: SongOrder;
+            limit: number;
+        }>(
+            `select id, name, text, cover_id as "coverId", folder_id as folder, filter, sort as order, top as "limit"
+             from views order by position, id`,
+        );
+        const sizes = await viewSizes(this.database, this.vitral, rows);
 
-        return rows.flatMap(({ folder, text, ...view }) => {
-            const tracks = counts.get(folder);
+        return rows.flatMap(({ id, name, text, coverId, order, limit }) => {
+            const tracks = sizes.get(id)!;
 
-            return tracks ? [withoutNulls({ ...view, text: text || null, tracks })] : [];
+            return tracks >= (rankingOf(order, limit) ? ENOUGH : 1)
+                ? [withoutNulls({ id, name, text: text || null, coverId, tracks })]
+                : [];
         });
     }
 

@@ -15,6 +15,12 @@
         },
         "order": {
             "$ref": "../../music/models/song-order.model.json"
+        },
+        "limit": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 500,
+            "description": "How many songs it shows. Without it, or with zero, all of them. With it, `plays` is one more ranking"
         }
     },
     "required": [

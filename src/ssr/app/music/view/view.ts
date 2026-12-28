@@ -44,6 +44,9 @@ import { MusicStore } from '../music.store';
                     </app-play-buttons>
                 </header>
                 <app-song-list class="songs" [songs]="view.songs" />
+                @if (!view.songs.length) {
+                    <p class="surco-empty ll-body-md surco-muted">{{ 'explore.unheard' | transloco }}</p>
+                }
                 @if (view.more) {
                     <p class="ll-body-sm surco-muted">{{ 'explore.more' | transloco: { count: view.songs.length } }}</p>
                 }

@@ -69,7 +69,7 @@ describe('ViewsPage', () => {
         await choose(0);
         await write('Nombre', 'Popular');
         await press('Guardar');
-        expect(api.views.update).toHaveBeenCalledWith('pop', { name: 'Popular', text: '', order: 'title' });
+        expect(api.views.update).toHaveBeenCalledWith('pop', { name: 'Popular', text: '', order: 'title', limit: 0 });
         expect(names()).toStrictEqual(['Popular', 'Noche']);
 
         api.views.delete.mockResolvedValue();
@@ -80,6 +80,29 @@ describe('ViewsPage', () => {
         await press('Borrar');
         expect(api.views.delete).toHaveBeenCalledWith('pop');
         expect(names()).toStrictEqual(['Noche']);
+    });
+
+    it('should offer the rankings that are not there yet', async () => {
+        const popular: CatalogView = { ...POP, id: 'popular', name: 'Populares', filter: {}, order: 'popular', limit: 50 };
+        const { all, press, text, names } = await render([popular, { ...POP, order: 'month' }]);
+        const offered = () => all('.ready button').map((one) => one.textContent!.replace('add', '').trim());
+
+        expect(text()).toContain('2 canciones · Lo que escucha más gente');
+        // The one that is there has a filter: it is another one
+        expect(offered()).toStrictEqual(['Más escuchadas', 'En subida', 'Favoritas de todos']);
+        api.views.create.mockRejectedValueOnce(Object.assign(new Error(), { code: 'VIEW_EXISTS' }));
+        await press('En subida');
+        expect(text()).toContain('Ya hay una vista con ese nombre');
+        const rising: CatalogView = { ...popular, id: 'rising', name: 'En subida', order: 'rising', limit: 25 };
+        api.views.create.mockResolvedValue(rising);
+        api.views.list.mockResolvedValue([popular, rising]);
+        await press('En subida');
+        expect(api.views.create).toHaveBeenLastCalledWith({
+            ...{ name: 'En subida', text: 'Cada vez las escucha más gente' },
+            ...{ filter: {}, order: 'rising', limit: 25 },
+        });
+        expect(names()).toStrictEqual(['Populares', 'En subida']);
+        expect(offered()).toStrictEqual(['Más escuchadas', 'Favoritas de todos']);
     });
 
     it('should say that there is none', async () => {

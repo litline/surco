@@ -93,11 +93,18 @@ export const FILTER = closed(
     },
     [],
 );
+/** The same as in `src/openapi/music/models/song-order.model.json` */
+export const ORDER = {
+    type: 'string',
+    enum: ['published', 'released', 'title', 'plays', 'month', 'popular', 'rising', 'favorites'],
+};
+
 const VIEW = {
     name: { type: 'string', minLength: 1, maxLength: 100 },
     text: { type: 'string', maxLength: 500 },
     filter: FILTER,
-    order: { type: 'string', enum: ['published', 'released', 'title', 'plays'] },
+    order: ORDER,
+    limit: { type: 'integer', minimum: 0, maximum: 500 },
 };
 
 export const VIEW_CREATE = closed(VIEW, ['name', 'filter']);

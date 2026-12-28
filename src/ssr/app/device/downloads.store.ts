@@ -11,6 +11,7 @@ import { SessionStore } from '@common/stores/session.store';
 
 import { askList } from '../mine/ask-list.function';
 import { FAVORITES } from '../mine/favorites.const';
+import { isHabit } from '../mine/habits.const';
 import { Phone } from '../native/phone.service';
 import { LoaderService } from '../player/loader.service';
 
@@ -148,6 +149,10 @@ export class DownloadsStore {
     }
 
     public nameOf({ kind, detail }: Downloadable) {
+        if (kind === 'list' && isHabit(detail.id)) {
+            return this.words.translate<string>(`mine.habits.${detail.id}`);
+        }
+
         return kind === 'list' && detail.id === FAVORITES
             ? this.words.translate<string>('mine.favorites')
             : kind === 'album' || kind === 'song'

@@ -19,6 +19,7 @@ export function getApi() {
         mine: {
             get: vi.fn().mockResolvedValue({ favorites: [], lists: [] }),
             favorites: no(),
+            habit: no(),
             setFavorite: no(),
             list: no(),
             create: no(),

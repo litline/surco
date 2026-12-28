@@ -1,0 +1,8 @@
+{
+    "type": "string",
+    "enum": [
+        "repeat",
+        "forgotten"
+    ],
+    "description": "What this person listens to the most in the last 30 days, or used to listen to and has not for 60"
+}

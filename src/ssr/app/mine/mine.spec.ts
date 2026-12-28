@@ -273,6 +273,25 @@ describe('mine', () => {
             expect(() => button('Ordenar y quitar')).toThrow();
         });
 
+        it('should show what comes from what this person listens to, with nothing to change', async () => {
+            api.mine.habit.mockResolvedValue({ songs: [ONE, TWO], more: false });
+            const { text, all, settle } = await open('/mine/forgotten');
+            expect(api.mine.habit).toHaveBeenCalledWith('forgotten');
+            expect(text()).toContain('Olvidadas');
+            expect(text()).toContain('hace tiempo que no suenan');
+            expect(text()).toContain('Se llena sola');
+            expect(text()).toContain('2 canciones');
+            expect(all('[aria-label^="Opciones de Olvidadas"]')).toHaveLength(0);
+            expect(TestBed.inject(DownloadsStore).nameOf({ kind: 'list', detail: { id: 'repeat' } as never })).toBe(
+                'Lo que más pones',
+            );
+
+            api.mine.habit.mockResolvedValue({ songs: [], more: false });
+            await TestBed.inject(Router).navigateByUrl('/mine/repeat');
+            await settle();
+            expect(text()).toContain('se llenará sola');
+        });
+
         it('should say that one of somebody else does not exist', async () => {
             api.mine.list.mockRejectedValue(Object.assign(new Error('no'), { status: 404 }));
             const { all } = await open('/mine/other');

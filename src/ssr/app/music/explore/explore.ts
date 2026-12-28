@@ -30,7 +30,7 @@ import { Nothing } from '../components/nothing/nothing';
 import { PlayButtons } from '../components/play-buttons/play-buttons';
 import { SongList } from '../components/song-list/song-list';
 import { MusicStore } from '../music.store';
-import { ORDERS } from '../orders.const';
+import { ORDERS, RANKINGS } from '../orders.const';
 
 const KINDS = ['types', 'decades', 'genres', 'moods', 'tags', 'without'] as const;
 /** Of each kind, until somebody asks for more */
@@ -83,6 +83,8 @@ export class Explore {
     protected readonly filter = computed(() => toFilter(this.address()));
     protected readonly order = computed(() => (this.address()['order'] as SongOrder | undefined) ?? 'published');
     protected readonly chosen = computed(() => Object.keys(this.filter()).length > 0);
+    /** It has something to say without choosing anything */
+    protected readonly ranked = computed(() => RANKINGS.includes(this.order()));
     /** The one of the first screen whose songs are being chosen again */
     protected readonly view = computed(() => this.address()['view'] as string | undefined);
 

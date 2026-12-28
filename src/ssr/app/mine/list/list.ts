@@ -25,6 +25,7 @@ import { MusicStore } from '../../music/music.store';
 
 import { ListDialog } from '../components/list-dialog/list-dialog';
 import { FAVORITES } from '../favorites.const';
+import { isHabit } from '../habits.const';
 import { MineStore } from '../mine.store';
 
 /** The favourites, a list with the songs that were put in it, or one that fills by itself */
@@ -79,9 +80,20 @@ export class ListPage {
             return { ...list, name: this.transloco.translate<string>('mine.favorites'), songs: liked };
         }
 
+        if (isHabit(list.id)) {
+            return { ...list, name: this.transloco.translate<string>(`mine.habits.${list.id}`), songs };
+        }
+
         return { ...list, name: this.mine.find(list.id)?.name ?? list.name, songs };
     });
     protected readonly isFavorites = computed(() => this.list()?.id === FAVORITES);
+
+    /** It comes from what this person listens to: there is nothing to change */
+    protected readonly habit = computed(() => {
+        const id = this.list()?.id;
+
+        return id && isHabit(id) ? id : undefined;
+    });
 
     protected artistsOf({ artists }: Song) {
         return artists.map(({ name }) => name).join(', ');

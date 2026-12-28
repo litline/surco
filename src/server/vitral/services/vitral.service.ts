@@ -174,7 +174,7 @@ export class VitralService implements IVitralService {
         return (await this.pages({ folder })).map(({ id }) => id);
     }
 
-    public async search({ all, none = [] }: IRule) {
+    public async search({ all, none = [] }: IRule, whole = false) {
         const known = await this.knownTags();
         const items = (names: string[]) =>
             names.flatMap((name) => {
@@ -193,7 +193,7 @@ export class VitralService implements IVitralService {
         const files: VitralFile[] = [];
         let after: string | undefined;
 
-        for (let page = 0; page < SEARCHED && (after || !page); page++) {
+        for (let page = 0; (whole || page < SEARCHED) && (after || !page); page++) {
             const { data, next } = await this.ask((client) => client.files.search({ rule, after, limit: PAGE }));
 
             files.push(...data);

@@ -78,6 +78,7 @@ describe('music', () => {
         it('should show what was chosen, what was heard and what is new', async () => {
             api.home.mockResolvedValue({
                 views: [{ id: 'pop', name: 'Pop', tracks: 1 }],
+                habits: [{ id: 'repeat', tracks: 6 }],
                 recent: [record],
                 latest: [record, { ...record, id: 'two', title: 'Hijos del agobio' }],
             });
@@ -85,19 +86,22 @@ describe('music', () => {
             const screen = await render(Home);
 
             expect(screen.all('ll-shelf h2').map((one) => one.textContent)).toStrictEqual([
+                'Destacado',
                 'Para ti',
                 'Lo último que has escuchado',
                 'Recién publicado',
             ]);
             expect(screen.text()).toContain('1 canción');
-            const [view, album] = screen.all<HTMLAnchorElement>('a[ll-cover-tile]');
+            const [view, habit, album] = screen.all<HTMLAnchorElement>('a[ll-cover-tile]');
             expect(view.pathname).toBe('/views/pop');
+            expect(habit.pathname).toBe('/mine/repeat');
+            expect(habit.textContent).toContain('Lo que más pones');
             expect(album.pathname).toBe('/albums/patio');
             expect(screen.all<HTMLImageElement>('img')[0].src).toContain('/api/covers/cover/large');
         });
 
         it('should say why there is nothing', async () => {
-            api.home.mockResolvedValue({ views: [], recent: [], latest: [] });
+            api.home.mockResolvedValue({ views: [], habits: [], recent: [], latest: [] });
             await music.home.load();
             const screen = await render(Home);
             expect(screen.text()).toContain('aparecerá aquí');
@@ -118,7 +122,7 @@ describe('music', () => {
         vi.spyOn(TestBed.inject(DeviceStore), 'find').mockImplementation((id) => (id === kept.id ? kept : undefined));
         const go = () =>
             TestBed.runInInjectionContext(() => homeResolver({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot));
-        api.home.mockResolvedValue({ views: [], recent: [], latest: [] });
+        api.home.mockResolvedValue({ views: [], habits: [], recent: [], latest: [] });
         await expect(go()).resolves.toBe(true);
 
         // Surco is down, and nobody has noticed it yet
@@ -476,7 +480,7 @@ describe('music', () => {
             await screen.press('Guardar');
             expect(screen.text()).toContain('Ya hay una vista con ese nombre');
             expect(api.views.create).toHaveBeenCalledWith({
-                ...{ name: 'Pop', text: '', order: 'title' },
+                ...{ name: 'Pop', text: '', order: 'title', limit: 0 },
                 filter: { genres: ['Género 1'] },
             });
             api.views.create.mockResolvedValue({} as never);
@@ -503,6 +507,23 @@ describe('music', () => {
             await TestBed.inject(Router).navigateByUrl('/explore?types=ep');
             await screen.settle();
             expect(screen.text()).toContain('Ninguna canción cumple todo eso');
+        });
+
+        it('should let a curator keep a ranking without choosing anything', async () => {
+            const screen = await open('/explore', ADA_ME);
+            expect(screen.text()).not.toContain('Guardar en Inicio');
+            api.songs.list.mockResolvedValue({ songs: [], more: false });
+            await TestBed.inject(Router).navigateByUrl('/explore?order=popular');
+            await screen.settle();
+            expect(api.songs.list).toHaveBeenLastCalledWith({}, 'popular');
+            expect(screen.text()).toContain('Todavía no lo ha escuchado bastante gente');
+            await screen.press('Guardar en Inicio');
+            await screen.write('Nombre', 'Populares');
+            api.views.create.mockResolvedValue({} as never);
+            api.views.list.mockResolvedValue([]);
+            await screen.press('Guardar');
+            const view = { name: 'Populares', text: '', filter: {}, order: 'popular', limit: 50 };
+            expect(api.views.create).toHaveBeenLastCalledWith(view);
         });
     });
 });

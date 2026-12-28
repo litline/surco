@@ -4,7 +4,11 @@
         "published",
         "released",
         "title",
-        "plays"
+        "plays",
+        "month",
+        "popular",
+        "rising",
+        "favorites"
     ],
-    "description": "The last ones to be published or to come out, by their title, or the most listened to"
+    "description": "The last ones to be published or to come out, by their title, or the most listened to. From `month` on they are rankings: the most listened to in 30 days, by the most people in 30 days, by more people than in the weeks before, and the favourite ones of the most people. Those only have songs that two people have listened to, or like"
 }

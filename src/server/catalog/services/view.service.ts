@@ -6,6 +6,7 @@ import { Artist, CatalogView, PhotoWrite, SongFilter, SongOrder, ViewCreate, Vie
 import { conflict, notFound } from '../../crosscutting/common/errors/http-error';
 import { toName } from '../../crosscutting/common/functions/to-name.function';
 import { DatabaseTokens, IDatabase } from '../../crosscutting/database';
+import { viewSizes } from '../../music/functions/view-sizes.function';
 import { IVitralService, VitralTokens } from '../../vitral';
 
 import { PUBLISHED, songRule } from '../functions/song-rule.function';
@@ -21,6 +22,8 @@ interface IViewRow {
     text: string;
     filter: SongFilter;
     order: SongOrder;
+    /** Zero: all of them */
+    limit: number;
     coverId: string | null;
     folder: string;
 }
@@ -34,14 +37,15 @@ export class ViewService implements IViewService {
     constructor(
         @inject(DatabaseTokens.IDatabase) private readonly database: IDatabase,
         @inject(VitralTokens.IVitralService)
-        private readonly vitral: Pick<IVitralService, 'counts' | 'deleteFolder' | 'folder'>,
+        private readonly vitral: Pick<IVitralService, 'counts' | 'deleteFolder' | 'filesIn' | 'folder'>,
     ) {}
 
     public async all(): Promise<CatalogView[]> {
-        const [rows, counts] = await Promise.all([this.find('true'), this.vitral.counts()]);
+        const rows = await this.find('true');
+        const sizes = await viewSizes(this.database, this.vitral, rows);
 
-        return rows.map(({ folder, text, ...view }) =>
-            withoutNulls({ ...view, text: text || null, tracks: counts.get(folder) ?? 0 }),
+        return rows.map(({ folder: _folder, text, limit, ...view }) =>
+            withoutNulls({ ...view, text: text || null, limit: limit || null, tracks: sizes.get(view.id)! }),
         );
     }
 
@@ -55,7 +59,8 @@ export class ViewService implements IViewService {
         return view;
     }
 
-    public async create(userId: string, { name: written, text = '', filter, order = 'published' }: ViewCreate) {
+    public async create(userId: string, view: ViewCreate) {
+        const { name: written, text = '', filter, order = 'published', limit = 0 } = view;
         const id = randomUUID();
         const name = toName(written);
 
@@ -65,9 +70,9 @@ export class ViewService implements IViewService {
         const folder = await this.write({ name, filter });
 
         await this.database.query(
-            `insert into views (id, name, text, filter, sort, folder_id, position)
-             values ($1, $2, $3, $4::jsonb, $5, $6, (select coalesce(max(position), 0) + 1 from views))`,
-            [id, name, text.trim(), JSON.stringify(filter), order, folder],
+            `insert into views (id, name, text, filter, sort, folder_id, top, position)
+             values ($1, $2, $3, $4::jsonb, $5, $6, $7, (select coalesce(max(position), 0) + 1 from views))`,
+            [id, name, text.trim(), JSON.stringify(filter), order, folder, limit],
         );
         await writeActivity(this.database, userId, 'created', name);
 
@@ -88,8 +93,9 @@ export class ViewService implements IViewService {
         const folder = await this.write(view);
 
         await this.database.query(
-            `update views set name = $2, text = $3, filter = $4::jsonb, sort = $5, folder_id = $6, dirty = false where id = $1`,
-            [id, view.name, view.text.trim(), JSON.stringify(view.filter), view.order, folder],
+            `update views set name = $2, text = $3, filter = $4::jsonb, sort = $5, folder_id = $6, top = $7, dirty = false
+             where id = $1`,
+            [id, view.name, view.text.trim(), JSON.stringify(view.filter), view.order, folder, view.limit],
         );
         await writeActivity(this.database, userId, 'changed', view.name);
     }
@@ -156,7 +162,8 @@ export class ViewService implements IViewService {
 
     private find(condition: string, params: unknown[] = []) {
         return this.database.query<IViewRow>(
-            `select id, name, text, filter, sort as order, cover_id as "coverId", folder_id as folder from views
+            `select id, name, text, filter, sort as order, top as "limit", cover_id as "coverId", folder_id as folder
+             from views
              where ${condition} order by position, id`,
             params,
         );

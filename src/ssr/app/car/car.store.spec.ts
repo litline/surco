@@ -86,6 +86,7 @@ describe('CarStore', () => {
     it('should show the first screen, and play a record from one of its songs', async () => {
         api.home.mockResolvedValue({
             views: [{ id: 'calm', name: 'Calma', text: 'Para el atasco', tracks: 3 }],
+            habits: [{ id: 'repeat', tracks: 6, coverId: 'cover' }],
             recent: [PATIO],
             latest: [PATIO],
         } satisfies Home);
@@ -95,7 +96,11 @@ describe('CarStore', () => {
 
         const record = { id: 'album:patio', title: 'El patio', text: 'Triana', cover: 'cover', opens: true };
         expect(await browse('home')).toStrictEqual([
-            { id: 'view:calm', title: 'Calma', text: 'Para el atasco', opens: true, group: 'Para ti' },
+            { id: 'view:calm', title: 'Calma', text: 'Para el atasco', opens: true, group: 'Destacado' },
+            {
+                ...{ id: 'list:repeat', title: 'Lo que más pones', text: 'Tus canciones de los últimos 30 días' },
+                ...{ cover: 'cover', opens: true, group: 'Para ti' },
+            },
             { ...record, group: 'Lo último que has escuchado' },
             { ...record, group: 'Recién publicado' },
         ]);
@@ -129,6 +134,9 @@ describe('CarStore', () => {
         const titles = async (place: string) => (await browse(place)).map(({ id }) => id);
         expect(await titles('list:car')).toStrictEqual(['list:car/one']);
         expect(await titles('list:favorites')).toStrictEqual(['list:favorites/two']);
+        api.mine.habit.mockResolvedValue({ songs: [ONE], more: false });
+        expect(await titles('list:repeat')).toStrictEqual(['list:repeat/one']);
+        expect(api.mine.habit).toHaveBeenCalledWith('repeat');
         expect(await titles('view:calm')).toStrictEqual(['view:calm/one']);
         expect(await titles('artist:triana')).toStrictEqual(['artist:triana/two']);
         expect((await ask({ type: 'browse', place: 'nowhere' })).error).toBe('nothing');
@@ -203,7 +211,7 @@ describe('CarStore', () => {
     });
 
     it('should play anything when nobody says what', async () => {
-        api.home.mockResolvedValue({ views: [], recent: [], latest: [PATIO] });
+        api.home.mockResolvedValue({ views: [], habits: [], recent: [], latest: [PATIO] });
         await begin();
         await ask({ type: 'say', text: ' ' });
         expect(playing.play).toHaveBeenLastCalledWith([expect.anything(), expect.anything()], 0, false);

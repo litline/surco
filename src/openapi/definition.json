@@ -108,6 +108,9 @@
         "/api/mine/favorites/{id}": {
             "$ref": "./lists/paths/favorite.path.json"
         },
+        "/api/mine/habits/{habit}": {
+            "$ref": "./lists/paths/habit.path.json"
+        },
         "/api/mine/lists": {
             "$ref": "./lists/paths/lists.path.json"
         },

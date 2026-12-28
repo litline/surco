@@ -1,0 +1,20 @@
+{
+    "type": "object",
+    "properties": {
+        "id": {
+            "$ref": "./habit.model.json"
+        },
+        "tracks": {
+            "type": "integer"
+        },
+        "coverId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Of its first song that has one"
+        }
+    },
+    "required": [
+        "id",
+        "tracks"
+    ]
+}

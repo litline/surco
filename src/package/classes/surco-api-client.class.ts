@@ -19,6 +19,7 @@ import { CatalogView } from '../types/catalog-view.type';
 import { ConnectionSettings } from '../types/connection-settings.type';
 import { CoverWrite } from '../types/cover-write.type';
 import { Filters } from '../types/filters.type';
+import { Habit } from '../types/habit.type';
 import { HealthCheck } from '../types/health-check.type';
 import { Home } from '../types/home.type';
 import { Installer } from '../types/installer.type';
@@ -116,6 +117,9 @@ export class SurcoApiClient {
         /** Without the songs of the lists */
         get: (): Promise<Mine> => this.answer(this.client.GET('/api/mine')),
         favorites: (): Promise<Songs> => this.answer(this.client.GET('/api/mine/favorites')),
+        /** What comes from what this person listens to */
+        habit: (habit: Habit): Promise<Songs> =>
+            this.answer(this.client.GET('/api/mine/habits/{habit}', { params: { path: { habit } } })),
         setFavorite: (id: string, favorite: boolean): Promise<void> => {
             const options = { params: { path: { id } } };
 

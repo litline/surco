@@ -9,8 +9,10 @@ import { notFound } from '../../crosscutting/common/errors/http-error';
 import { DatabaseTokens, IDatabase } from '../../crosscutting/database';
 import { IVitralService, VitralTokens } from '../../vitral';
 
+import { IN_RECORD, RANKED, rankingOf } from '../consts/rankings.const';
 import { artistWords, SEEN_TRACKS, SONG_COLUMNS, TRACK_SEEN } from '../consts/seen.const';
 import { searchKey, searchWords } from '../functions/search-words.function';
+import { filesOf, isEverything } from '../functions/view-sizes.function';
 import { IArtistService, IMusicService, ISongService } from '../interfaces/music.service.interface';
 import { MusicTokens } from '../music.tokens';
 
@@ -19,8 +21,8 @@ const MOST = 500;
 /** Of each thing, when something is looked for */
 const FOUND = 30;
 
-const IN_RECORD = 'published_at desc, albums.id, disc, track nulls last, tracks.title, file_id';
-const ORDERS: Record<SongOrder, string> = {
+/** The rankings have their own */
+const ORDERS: Partial<Record<SongOrder, string>> = {
     published: IN_RECORD,
     released: `released desc nulls last, ${IN_RECORD}`,
     title: 'tracks.search, file_id',
@@ -41,9 +43,17 @@ export class SongService implements ISongService {
         const artists = await wantedArtists(this.database, filter);
 
         // Nobody knows one of them: nothing is of all of them
-        return artists
-            ? this.show(await this.vitral.search(songRule(filter, artists)), order)
-            : { songs: [], more: false };
+        if (!artists) {
+            return { songs: [], more: false };
+        }
+
+        const ranked = !!rankingOf(order);
+
+        // The first one of a ranking can be the last one that Vitral says
+        const ids =
+            ranked && isEverything(filter) ? null : await this.vitral.search(songRule(filter, artists), ranked);
+
+        return this.show(ids, order);
     }
 
     public async view(id: string): Promise<ViewDetail> {
@@ -52,17 +62,25 @@ export class SongService implements ISongService {
             text: string;
             coverId: string | null;
             folder: string;
+            filter: SongFilter;
             order: SongOrder;
-        }>('select name, text, cover_id as "coverId", folder_id as folder, sort as order from views where id = $1', [id]);
+            limit: number;
+        }>(
+            `select name, text, cover_id as "coverId", folder_id as folder, filter, sort as order, top as "limit"
+             from views where id = $1`,
+            [id],
+        );
 
         if (!row) {
             throw notFound('View');
         }
 
-        const { folder, order, text, ...view } = row;
-        const ids = await this.vitral.filesIn(folder);
+        const { name, text, coverId, order, limit } = row;
+        const ids = await filesOf(this.vitral, row);
+        const shown = await this.show(ids, order, limit);
+        const tracks = ids && !limit && !rankingOf(order, limit) ? ids.length : shown.songs.length;
 
-        return withoutNulls({ id, ...view, text: text || null, tracks: ids.length, ...(await this.show(ids, order)) });
+        return withoutNulls({ id, name, text: text || null, coverId, tracks, ...shown });
     }
 
     public async available(ids: string[]) {
@@ -150,11 +168,15 @@ export class SongService implements ISongService {
         };
     }
 
-    private async show(ids: string[], order: SongOrder) {
+    /** Without ids, of everything that is published */
+    private async show(ids: string[] | null, order: SongOrder, limit = 0) {
+        const ranking = rankingOf(order, limit);
         const songs = await this.database.query<Song>(
-            `select ${SONG_COLUMNS} from ${SEEN_TRACKS}
-             where file_id = any($1::uuid[]) and ${TRACK_SEEN} order by ${ORDERS[order]} limit $2`,
-            [ids, MOST + 1],
+            `select ${SONG_COLUMNS} from ${SEEN_TRACKS} ${ranking ? `join (${ranking}) as ranking using (file_id)` : ''}
+             where ($1::uuid[] is null or file_id = any($1::uuid[])) and ${TRACK_SEEN}
+             order by ${ranking ? RANKED : ORDERS[order]} limit $2`,
+            // With a limit of its own, the others are not missing
+            [ids, limit || MOST + 1],
         );
 
         return { songs: songs.slice(0, MOST).map((song) => withoutNulls(song)), more: songs.length > MOST };

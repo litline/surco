@@ -14,6 +14,19 @@
                 }
             </ll-shelf>
         }
+        @if (home.habits.length) {
+            <ll-shelf [label]="'home.habits' | transloco">
+                @for (habit of home.habits; track habit.id) {
+                    <a
+                        ll-cover-tile
+                        [name]="'mine.habits.' + habit.id | transloco"
+                        [line]="'mine.habits.' + habit.id + 'Text' | transloco"
+                        [src]="coverUrl(habit.coverId)"
+                        [routerLink]="['/mine', habit.id]"
+                    ></a>
+                }
+            </ll-shelf>
+        }
         @if (home.recent.length) {
             <app-album-shelf [label]="'home.recent' | transloco" [albums]="home.recent" />
         }

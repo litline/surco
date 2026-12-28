@@ -176,18 +176,37 @@ Con todo etiquetado, una carpeta más unas etiquetas responden a casi cualquier 
 | Vista | Regla | Orden |
 |---|---|---|
 | Lo último publicado | Las semanas recientes: `week:2026-52` **o** `week:2026-51`... | Fecha de publicación |
-| Lo más escuchado, de todo o de "Pop de los 60" | La que toque, o ninguna | Escuchas en Surco |
+| Lo más escuchado, de todo o de "Pop de los 60" | La que toque, o ninguna | Uno de los [rankings](#los-rankings) |
 
 - **La semana va con su año en una sola etiqueta.** `year:` ya es el de la grabación, y las semanas no encajan con los años: el 1 de enero de 2027 es de la semana 53 de 2026.
 - **Se piden varias semanas**, porque la actual empieza vacía cada lunes. Esta regla la mueve Surco, porque es siempre la misma.
 - **No se acumulan.** Solo se preguntan las recientes, así que Surco borra las de hace más de 8 semanas: nunca hay más de 9 etiquetas `week:`. La fecha exacta sigue en la ficha.
 - Las que dicen "de este año" las mantienen los curadores.
 
+#### Los rankings
+
+Una vista puede tener **tope** (hasta 500 canciones) y ordenarse por lo que hace la gente. Con la regla vacía son de toda la música, y con un filtro, de lo que cumpla:
+
+| Orden | Qué cuenta |
+|---|---|
+| Lo más escuchado del mes | Escuchas de los últimos 30 días |
+| Lo que escucha más gente | Personas distintas en 30 días, no veces: una sola no puede subir una canción |
+| Lo que está subiendo | Oyentes de los últimos 7 días, menos los de una semana normal de las 4 anteriores |
+| Las favoritas de todos | Cuánta gente la tiene en Favoritos |
+
+- **Solo cuentan las canciones de dos personas o más.** Con pocos usuarios, una lista que ven todos diría qué escucha cada uno.
+- **Salen en Inicio con 10 canciones o más.** Con menos no dicen nada. Los curadores las ven siempre en "Vistas de Inicio".
+- **"Lo más escuchado", el de siempre, solo es un ranking si tiene tope.** Sin él ordena todas las canciones, también las que nadie ha puesto, como antes de que hubiera rankings.
+- **Los cuatro de toda la música se ponen con un botón** en "Vistas de Inicio". No aparecen solos: decide un curador.
+- **Descargadas, cambian solas**, porque se ponen al día como cualquier vista.
+
 **Lo que no puede ser una carpeta:**
 
 | Vista | Por qué | De dónde sale |
 |---|---|---|
 | Seguir escuchando | Depende de cada oyente | Surco |
+| Lo que más pones: tus 30 canciones de los últimos 30 días, puestas dos veces o más | Lo mismo | Surco |
+| Olvidadas: hasta 30 que pusiste cuatro veces o más, y llevan 60 días sin sonar | Lo mismo | Surco |
 | Diez canciones elegidas y en un orden | No tienen nada en común | Una lista normal |
 
 ### Preguntar sin guardar
@@ -471,7 +490,7 @@ La aplicación de Android sale entre las de música del coche. Android Auto dibu
 
 | Pestaña | Qué lleva |
 |---|---|
-| Inicio | Las vistas, lo último escuchado y lo recién publicado |
+| Inicio | Las vistas, lo que sale de tus escuchas, lo último escuchado y lo recién publicado |
 | Favoritos | Las canciones marcadas |
 | Listas | Las propias |
 | Descargado | Lo que suena sin red |
@@ -579,7 +598,7 @@ A la izquierda, un menú; en el móvil, abajo. El reproductor está siempre a la
 
 | Pantalla | Qué tiene |
 |---|---|
-| Inicio | [Las vistas de los curadores](#las-vistas-de-los-curadores), lo último publicado y lo último que escuchaste |
+| Inicio | Destacado, con [las vistas de los curadores](#las-vistas-de-los-curadores); Para ti, con lo que más pones y las olvidadas si llegan a 5 canciones; lo último que escuchaste y lo último publicado |
 | Artistas | Su foto y sus discos, por fecha de salida. También [los que firma con otros nombres, y sus grupos](#quién-es-quién) |
 | Álbum | Carátula, artista, fecha y canciones en orden |
 | Buscar | Canciones, discos y artistas, sin acentos ni mayúsculas |

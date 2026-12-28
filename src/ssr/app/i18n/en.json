@@ -300,7 +300,8 @@
     },
     "home": {
         "title": "Home",
-        "views": "For you",
+        "views": "Featured",
+        "habits": "For you",
         "recent": "Your latest listens",
         "latest": "Just published",
         "all": "See every record"
@@ -349,6 +350,7 @@
         "others": "{{count}} more",
         "decade": "{{year}}s",
         "none": "No song meets all of that. Take something away.",
+        "unheard": "Not enough people have listened to it yet. It will show up by itself.",
         "more": "These are the first {{count}}. Choose something else to reach the rest.",
         "save": "Save to Home",
         "change": "Save these songs",
@@ -365,7 +367,11 @@
             "published": "Last added",
             "released": "Most recent",
             "title": "By title",
-            "plays": "Most played"
+            "plays": "Most played",
+            "month": "Most played this month",
+            "popular": "What more people listen to",
+            "rising": "On the rise",
+            "favorites": "Everybody's favourites"
         },
         "also": "Also as {{names}}",
         "everyName": "With all their names"
@@ -456,6 +462,7 @@
         "about": "They fill by themselves with whatever meets what you chose. Empty ones are not shown.",
         "new": "New view",
         "edit": "Change name and order",
+        "change": "Change name, order and limit",
         "songs": "Choose other songs",
         "addImage": "Add image",
         "changeImage": "Change image",
@@ -465,6 +472,21 @@
         "move": "Move {{name}}",
         "none": "Choose songs in Explore and save them to Home.",
         "exists": "There is already a view with that name.",
+        "limit": "How many songs",
+        "first": "The first {{count}}",
+        "everything": "All of them",
+        "ready": {
+            "title": "Lists of what is listened to",
+            "text": "They fill by themselves from all the music. Only songs that at least two people have listened to, or marked as favourites, count, and they are shown in Home once there are ten.",
+            "month": "Most played",
+            "monthText": "What has played the most in 30 days",
+            "popular": "Popular",
+            "popularText": "What more people listen to",
+            "rising": "On the rise",
+            "risingText": "More and more people listen to them",
+            "favorites": "Everybody's favourites",
+            "favoritesText": "The ones that more people keep"
+        },
         "delete": {
             "title": "Delete “{{name}}”?",
             "text": "It is not shown in Home anymore. The songs stay as they are.",
@@ -594,6 +616,13 @@
         "more": "These are the first {{count}}.",
         "full": "A list can not have more than 1000 songs.",
         "tooMany": "You can not have more lists. Delete one.",
+        "habits": {
+            "repeat": "On repeat",
+            "repeatText": "Your songs of the last 30 days",
+            "forgotten": "Forgotten",
+            "forgottenText": "You used to play them a lot, and have not for a while",
+            "none": "Listen to music for some days and it will fill by itself."
+        },
         "delete": {
             "title": "Delete “{{name}}”?",
             "text": "Only your list is deleted. The songs stay in the catalogue.",

@@ -136,12 +136,17 @@ describe('What each person has', () => {
 
     it('should be asked for through the API', async () => {
         const [one, two] = await publish(['Uno', 'Dos']);
-        const { call } = await serve(new ListsController(getGuard(['catalog:manage', 'members']), surco.lists));
+        const { call } = await serve(new ListsController(getGuard(['catalog:manage', 'members']), surco.lists, surco.habits));
 
         await expect(call('PUT', `/mine/favorites/${one}`)).resolves.toMatchObject({ status: 204 });
         await expect(call('GET', '/mine/favorites')).resolves.toMatchObject({ body: { songs: [{ id: one }] } });
         await expect(call('DELETE', `/mine/favorites/${one}`)).resolves.toMatchObject({ status: 204 });
         await expect(call('PUT', '/mine/favorites/no')).resolves.toMatchObject({ status: 400 });
+
+        await surco.listen.play(ADA, one);
+        await surco.listen.play(ADA, one);
+        await expect(call('GET', '/mine/habits/repeat')).resolves.toMatchObject({ status: 200 });
+        await expect(call('GET', '/mine/habits/others')).resolves.toMatchObject({ status: 400 });
 
         const { status, body } = await call('POST', '/mine/lists', { name: 'Una' });
         expect(status).toBe(201);

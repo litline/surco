@@ -67,8 +67,8 @@ export interface IVitralService {
     counts(): Promise<Map<string, number>>;
     /** Ids of the files that are in a folder now */
     filesIn(folderId: string): Promise<string[]>;
-    /** The ones that would be in a folder like this, without creating it. The newest first, and 1000 at most */
-    search(rule: IRule): Promise<string[]>;
+    /** The ones that would be in a folder like this, without creating it. The newest first, and 1000 at most unless it is `whole` */
+    search(rule: IRule, whole?: boolean): Promise<string[]>;
 
     change(ids: string[], change: IFileChange): Promise<void>;
     trash(ids: string[]): Promise<void>;

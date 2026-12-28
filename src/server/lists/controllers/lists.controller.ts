@@ -1,6 +1,8 @@
 import { Request, Response } from 'express';
 import { inject, injectable } from 'inversify';
 
+import { Habit } from '../../../package';
+
 import { AuthTokens, IGuard } from '../../auth';
 import { currentUser } from '../../auth/functions/current-user.function';
 import { ValidateBody, ValidateParams } from '../../crosscutting/common/middlewares';
@@ -12,8 +14,10 @@ import {
 } from '../../crosscutting/http-server/classes/responses';
 import { EHTTPMethod } from '../../crosscutting/http-server/enums/http-method.enum';
 import { IHTTPController, IHTTPRoute } from '../../crosscutting/http-server/interfaces';
+import { MusicTokens } from '../../music';
+import { IHabitService } from '../../music/interfaces/music.service.interface';
 
-import { LIST_CREATE, LIST_SONG_PARAMS, LIST_SONGS, LIST_UPDATE } from '../consts/schemas.const';
+import { HABIT_PARAMS, LIST_CREATE, LIST_SONG_PARAMS, LIST_SONGS, LIST_UPDATE } from '../consts/schemas.const';
 import { IListService } from '../interfaces/list.service.interface';
 import { ListsTokens } from '../lists.tokens';
 
@@ -26,6 +30,7 @@ export class ListsController implements IHTTPController {
     constructor(
         @inject(AuthTokens.IGuard) private readonly guard: Pick<IGuard, 'use'>,
         @inject(ListsTokens.IListService) lists: IListService,
+        @inject(MusicTokens.IHabitService) habits: Pick<IHabitService, 'one'>,
     ) {
         const { GET, POST, PUT, PATCH, DELETE } = EHTTPMethod;
         const id = ({ params }: Request) => String(params['id']);
@@ -35,6 +40,7 @@ export class ListsController implements IHTTPController {
             this.route(GET, '/favorites', (who) => lists.favorites(who)),
             this.route(PUT, '/favorites/:id', (who, request) => lists.setFavorite(who, id(request), true)),
             this.route(DELETE, '/favorites/:id', (who, request) => lists.setFavorite(who, id(request), false)),
+            this.route(GET, '/habits/:habit', (who, { params }) => habits.one(who, params['habit'] as Habit)),
             this.route(POST, '/lists', (who, { body }) => lists.create(who, body), LIST_CREATE),
             this.route(GET, '/lists/:id', (who, request) => lists.one(who, id(request))),
             this.route(PATCH, '/lists/:id', (who, request) => lists.update(who, id(request), request.body), LIST_UPDATE),
@@ -53,7 +59,13 @@ export class ListsController implements IHTTPController {
         work: (who: string, request: Request) => Promise<unknown>,
         body?: object,
     ): IHTTPRoute {
-        const params = path.includes(':song') ? LIST_SONG_PARAMS : path.includes(':id') ? ID_PARAMS : undefined;
+        const params = path.includes(':habit')
+            ? HABIT_PARAMS
+            : path.includes(':song')
+              ? LIST_SONG_PARAMS
+              : path.includes(':id')
+                ? ID_PARAMS
+                : undefined;
 
         return {
             method,

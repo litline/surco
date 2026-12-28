@@ -4,6 +4,8 @@ import {
     ArtistDetail,
     ArtistSummary,
     Filters,
+    Habit,
+    HabitSummary,
     Home,
     SearchResults,
     Song,
@@ -39,6 +41,13 @@ export interface ISongService {
     available(ids: string[]): Promise<Song[]>;
     filters(): Promise<Filters>;
     search(text: string): Promise<SearchResults>;
+}
+
+/** Lists of each person that come from what it listens to */
+export interface IHabitService {
+    /** The ones with enough songs */
+    all(userId: string): Promise<HabitSummary[]>;
+    one(userId: string, habit: Habit): Promise<Songs>;
 }
 
 export interface IListenService {

@@ -1,3 +1,4 @@
+import { ORDER } from '../../catalog/consts/schemas.const';
 import { UUID } from '../../crosscutting/common/schemas/id-params.schema';
 
 const WORD = { type: 'string', minLength: 1, maxLength: 50 };
@@ -15,7 +16,7 @@ export const SONGS_QUERY = {
         moods: some(WORD),
         tags: some(WORD),
         without: some(WORD),
-        order: { type: 'string', enum: ['published', 'released', 'title', 'plays'] },
+        order: ORDER,
     },
     additionalProperties: false,
 };

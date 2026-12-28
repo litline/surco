@@ -149,13 +149,18 @@ export class CarStore {
     }
 
     private async home(): Promise<ICarItem[]> {
-        const { views, recent, latest } = await this.api.home();
+        const { views, habits, recent, latest } = await this.api.home();
         const group = (key: string) => this.words.translate<string>(`home.${key}`);
 
         return [
             ...views.map(({ id, name, text, coverId }) => ({
                 ...{ id: `view:${id}`, title: name, text, cover: coverId, opens: true },
                 group: group('views'),
+            })),
+            ...habits.map(({ id, coverId }) => ({
+                ...{ id: `list:${id}`, title: this.words.translate<string>(`mine.habits.${id}`), cover: coverId },
+                ...{ text: this.words.translate<string>(`mine.habits.${id}Text`), opens: true },
+                group: group('habits'),
             })),
             ...recent.map((album) => ({ ...this.showAlbum(album), group: group('recent') })),
             ...latest.map((album) => ({ ...this.showAlbum(album), group: group('latest') })),

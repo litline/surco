@@ -1,0 +1,43 @@
+{
+    "parameters": [
+        {
+            "name": "habit",
+            "in": "path",
+            "required": true,
+            "schema": {
+                "$ref": "../../music/models/habit.model.json"
+            }
+        }
+    ],
+    "get": {
+        "tags": [
+            "Mine"
+        ],
+        "operationId": "getHabit",
+        "summary": "Songs that come from what this person listens to, 30 at most",
+        "responses": {
+            "200": {
+                "description": "Done",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "../../music/models/songs.model.json"
+                        }
+                    }
+                }
+            },
+            "400": {
+                "$ref": "../../common/responses/bad-request.response.json"
+            },
+            "401": {
+                "$ref": "../../common/responses/unauthorized.response.json"
+            },
+            "403": {
+                "$ref": "../../common/responses/forbidden.response.json"
+            },
+            "500": {
+                "$ref": "../../common/responses/internal-server-error.response.json"
+            }
+        }
+    }
+}

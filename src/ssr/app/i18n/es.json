@@ -300,7 +300,8 @@
     },
     "home": {
         "title": "Inicio",
-        "views": "Para ti",
+        "views": "Destacado",
+        "habits": "Para ti",
         "recent": "Lo último que has escuchado",
         "latest": "Recién publicado",
         "all": "Ver todos los discos"
@@ -349,6 +350,7 @@
         "others": "Otros {{count}}",
         "decade": "Años {{year}}",
         "none": "Ninguna canción cumple todo eso. Quita algo.",
+        "unheard": "Todavía no lo ha escuchado bastante gente. Aparecerá solo.",
         "more": "Se ven las {{count}} primeras. Elige algo más para llegar a las demás.",
         "save": "Guardar en Inicio",
         "change": "Guardar estas canciones",
@@ -365,7 +367,11 @@
             "published": "Lo último añadido",
             "released": "Lo más reciente",
             "title": "Por título",
-            "plays": "Lo más escuchado"
+            "plays": "Lo más escuchado",
+            "month": "Lo más escuchado del mes",
+            "popular": "Lo que escucha más gente",
+            "rising": "Lo que está subiendo",
+            "favorites": "Las favoritas de todos"
         },
         "also": "También como {{names}}",
         "everyName": "Con todos sus nombres"
@@ -456,6 +462,7 @@
         "about": "Se llenan solas con lo que cumple lo que has elegido. Las vacías no se ven.",
         "new": "Nueva vista",
         "edit": "Cambiar nombre y orden",
+        "change": "Cambiar nombre, orden y tope",
         "songs": "Elegir otras canciones",
         "addImage": "Poner imagen",
         "changeImage": "Cambiar imagen",
@@ -465,6 +472,21 @@
         "move": "Mover {{name}}",
         "none": "Elige canciones en Explorar y guárdalas en Inicio.",
         "exists": "Ya hay una vista con ese nombre.",
+        "limit": "Cuántas canciones",
+        "first": "Las {{count}} primeras",
+        "everything": "Todas",
+        "ready": {
+            "title": "Listas con lo que se escucha",
+            "text": "Se hacen solas con toda la música. Solo cuentan las canciones que han escuchado, o marcado como favoritas, al menos dos personas, y salen en Inicio cuando hay diez.",
+            "month": "Más escuchadas",
+            "monthText": "Lo que más ha sonado en 30 días",
+            "popular": "Populares",
+            "popularText": "Lo que escucha más gente",
+            "rising": "En subida",
+            "risingText": "Cada vez las escucha más gente",
+            "favorites": "Favoritas de todos",
+            "favoritesText": "Las que más gente guarda"
+        },
         "delete": {
             "title": "¿Borrar «{{name}}»?",
             "text": "Deja de verse en Inicio. Las canciones no se tocan.",
@@ -594,6 +616,13 @@
         "more": "Se ven las {{count}} primeras.",
         "full": "Una lista no puede tener más de 1000 canciones.",
         "tooMany": "No puedes tener más listas. Borra alguna.",
+        "habits": {
+            "repeat": "Lo que más pones",
+            "repeatText": "Tus canciones de los últimos 30 días",
+            "forgotten": "Olvidadas",
+            "forgottenText": "Las ponías mucho y hace tiempo que no suenan",
+            "none": "Escucha música unos días y se llenará sola."
+        },
         "delete": {
             "title": "¿Borrar «{{name}}»?",
             "text": "Solo se borra tu lista. Las canciones siguen en el catálogo.",

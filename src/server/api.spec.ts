@@ -174,6 +174,8 @@ describe('The API', () => {
         await expect(call('GET', `/catalog/artists/${kami}`)).resolves.toMatchObject({ body: { name: 'Kami', ...names } });
         await expect(call('PUT', `/catalog/artists/${kami}`, { names: [] })).resolves.toMatchObject({ status: 400 });
         await expect(call('GET', '/catalog/views')).resolves.toMatchObject({ body: [{ id: body.id }] });
+        await expect(call('PATCH', path, { limit: 25 })).resolves.toMatchObject({ body: { limit: 25 } });
+        await expect(call('PATCH', path, { limit: 501 })).resolves.toMatchObject({ status: 400 });
         await expect(call('PATCH', path, { filter: { genre: 'Pop' } })).resolves.toMatchObject({ status: 400 });
         await expect(call('DELETE', path)).resolves.toMatchObject({ status: 204 });
         await expect(call('PUT', `/catalog/artists/${ADA}/photo`, { small: WEBP, large: WEBP })).resolves.toMatchObject({

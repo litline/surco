@@ -28,7 +28,7 @@
                     <ng-template #menu>
                         <ll-menu>
                             <button ll-menu-item type="button" (triggered)="edit(view)">
-                                <ll-icon>edit</ll-icon> {{ 'views.edit' | transloco }}
+                                <ll-icon>edit</ll-icon> {{ 'views.change' | transloco }}
                             </button>
                             <a ll-menu-item routerLink="/explore" [queryParams]="toAddress(view)">
                                 <ll-glyph name="smart-list" /> {{ 'views.songs' | transloco }}
@@ -49,6 +49,19 @@
                 <ll-glyph name="smart-list" size="32" />
                 <p class="ll-body-md surco-muted">{{ 'views.none' | transloco }}</p>
             </div>
+        }
+        @if (ready().length) {
+            <section class="ready">
+                <h2 class="ll-title-md">{{ 'views.ready.title' | transloco }}</h2>
+                <p class="ll-body-sm surco-muted">{{ 'views.ready.text' | transloco }}</p>
+                <div class="ready__buttons">
+                    @for (one of ready(); track one.order) {
+                        <button ll-button type="button" [disabled]="working()" (click)="add(one)">
+                            <ll-icon>add</ll-icon> {{ 'views.ready.' + one.order | transloco }}
+                        </button>
+                    }
+                </div>
+            </section>
         }
     } @else {
         <ll-alert class="failed" color="error" icon="error">{{ 'broken.text' | transloco }}</ll-alert>

@@ -15,8 +15,12 @@ import { CatalogView, SongFilter, SongOrder } from '@package';
 
 import { FeedbackService } from '@common/services/feedback.service';
 
-import { ORDERS } from '../../../music/orders.const';
+import { ORDERS, RANKINGS } from '../../../music/orders.const';
 import { ViewsStore } from '../../stores/views.store';
+
+const LIMITS = [0, 25, 50, 100];
+/** Of what is the most of something, the end does not matter */
+const USUAL = 50;
 
 export interface IViewDialogData {
     /** The one that changes. Without it, a new one */
@@ -42,7 +46,7 @@ export interface IViewDialogData {
     template: `
         <form #form="ngForm" (ngSubmit)="save()">
             <ll-dialog-header>
-                <h2 llDialogTitle>{{ (data.view ? 'views.edit' : 'views.new') | transloco }}</h2>
+                <h2 llDialogTitle>{{ (data.view ? 'views.change' : 'views.new') | transloco }}</h2>
             </ll-dialog-header>
             <ll-dialog-content>
                 <ll-form-field>
@@ -58,6 +62,16 @@ export interface IViewDialogData {
                     <ll-select name="order" [(ngModel)]="order">
                         @for (one of orders; track one) {
                             <ll-option [value]="one">{{ 'explore.orders.' + one | transloco }}</ll-option>
+                        }
+                    </ll-select>
+                </ll-form-field>
+                <ll-form-field>
+                    <ll-label>{{ 'views.limit' | transloco }}</ll-label>
+                    <ll-select name="limit" [(ngModel)]="limit">
+                        @for (one of limits; track one) {
+                            <ll-option [value]="one">
+                                {{ (one ? 'views.first' : 'views.everything') | transloco: { count: one } }}
+                            </ll-option>
                         }
                     </ll-select>
                 </ll-form-field>
@@ -83,9 +97,13 @@ export class ViewDialog {
     protected readonly text = signal(this.data.view?.text ?? '');
     protected readonly order = signal<SongOrder>(this.data.view?.order ?? this.data.order ?? 'published');
 
+    protected readonly limit = signal(this.data.view ? (this.data.view.limit ?? 0) : isMost(this.order()) ? USUAL : 0);
+    /** Also the one that it has, if it was not chosen here */
+    protected readonly limits = [...new Set([...LIMITS, this.limit()])].sort((one, other) => one - other);
+
     protected async save() {
         const { view, filter = {} } = this.data;
-        const written = { name: this.name(), text: this.text(), order: this.order() };
+        const written = { name: this.name(), text: this.text(), order: this.order(), limit: this.limit() };
 
         this.working.set(true);
         const saved = await this.feedback.attempt(
@@ -98,4 +116,8 @@ export class ViewDialog {
             this.ref.close(true);
         }
     }
+}
+
+function isMost(order: SongOrder) {
+    return order === 'plays' || RANKINGS.includes(order);
 }

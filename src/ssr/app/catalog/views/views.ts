@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
@@ -11,14 +11,23 @@ import { LlIcon } from '@litline/design/icon';
 import { LL_MENU } from '@litline/design/menu';
 import { LL_REORDER, LlReorderEvent } from '@litline/design/reorder';
 
-import { CatalogView } from '@package';
+import { CatalogView, ViewCreate } from '@package';
 
 import { AlbumCover } from '@common/components/album-cover/album-cover';
 import { FeedbackService } from '@common/services/feedback.service';
 
+import { RANKINGS } from '../../music/orders.const';
 import { IViewDialogData, ViewDialog } from '../components/view-dialog/view-dialog';
 import { imageError, pickImage } from '../functions/pick-image.function';
 import { ViewsStore } from '../stores/views.store';
+
+/** Of all the music. The same ones with a filter are made in the screen where everybody explores */
+const READY = [
+    { order: 'month', limit: 50 },
+    { order: 'popular', limit: 50 },
+    { order: 'rising', limit: 25 },
+    { order: 'favorites', limit: 50 },
+] satisfies Partial<ViewCreate>[];
 
 /** The rows of the first screen, in their order. Their songs are chosen in the screen where everybody explores */
 @Component({
@@ -45,9 +54,16 @@ export class ViewsPage {
     private readonly transloco = inject(TranslocoService);
 
     protected readonly views = this.store.views;
+    protected readonly working = signal(false);
+    /** The rankings that are not there yet */
+    protected readonly ready = computed(() =>
+        READY.filter(
+            ({ order }) => !this.views()?.some((view) => view.order === order && !Object.keys(view.filter).length),
+        ),
+    );
 
     /** What it asks for. The artists are only known by their id */
-    protected lineOf({ tracks: count, filter, text }: CatalogView) {
+    protected lineOf({ tracks: count, filter, order, text }: CatalogView) {
         const say = (key: string, params = {}) => this.transloco.translate<string>(key, params);
 
         return [
@@ -57,6 +73,7 @@ export class ViewsPage {
             ...(filter.genres ?? []),
             ...(filter.moods ?? []),
             ...(filter.tags ?? []),
+            RANKINGS.includes(order) && say(`explore.orders.${order}`),
             text,
         ]
             .filter(Boolean)
@@ -66,6 +83,17 @@ export class ViewsPage {
     /** Where its songs are chosen again */
     protected toAddress({ id, filter, order }: CatalogView) {
         return { ...filter, order, view: id };
+    }
+
+    protected async add({ order, limit }: (typeof READY)[number]) {
+        const say = (key: string) => this.transloco.translate<string>(`views.ready.${order}${key}`);
+
+        this.working.set(true);
+        await this.feedback.attempt(
+            () => this.store.create({ name: say(''), text: say('Text'), filter: {}, order, limit }),
+            (error) => ((error as { code?: string }).code === 'VIEW_EXISTS' ? 'views.exists' : 'error'),
+        );
+        this.working.set(false);
     }
 
     protected edit(view: CatalogView) {

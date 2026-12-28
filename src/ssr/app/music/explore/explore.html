@@ -82,7 +82,7 @@
                         <ll-glyph name="smart-list" /> {{ (list() ? 'explore.change' : 'mine.saveSmart') | transloco }}
                     </button>
                 }
-                @if (session.curates() && !list() && (chosen() || view())) {
+                @if (session.curates() && !list() && (chosen() || ranked() || view())) {
                     <button ll-button type="button" [loading]="working()" (click)="save()">
                         <ll-glyph name="smart-list" /> {{ (view() ? 'explore.change' : 'explore.save') | transloco }}
                     </button>
@@ -110,7 +110,7 @@
         @if (found.songs.length) {
             <app-song-list [songs]="found.songs" />
         } @else {
-            <p class="surco-empty ll-body-md surco-muted">{{ 'explore.none' | transloco }}</p>
+            <p class="surco-empty ll-body-md surco-muted">{{ (ranked() ? 'explore.unheard' : 'explore.none') | transloco }}</p>
         }
     } @else {
         <app-nothing [problem]="problem()" />
