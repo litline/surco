@@ -17,7 +17,7 @@ import { WindowControls } from '../window-controls/window-controls';
     template: `
         <ll-toolbar maxWidth="none">
             <a llToolbarBrand class="app-header__brand" routerLink="/">
-                ><app-living-logo [size]="30" /> <span class="app-header__name">Surco</span></a
+                <app-living-logo [size]="30" /> <span class="app-header__name">Surco</span></a
             >
             <ng-content />
             @if (frame.ours()) {

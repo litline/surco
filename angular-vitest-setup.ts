@@ -14,6 +14,12 @@ beforeEach(() => {
     sessionStorage.clear();
 });
 
+// Neither has jsdom anything that is seen
+window.IntersectionObserver ??= class {
+    observe() {}
+    disconnect() {}
+} as unknown as typeof IntersectionObserver;
+
 // jsdom gaps used by @litline/design (theme and overlays)
 if (!window.matchMedia) {
     Object.defineProperty(window, 'matchMedia', {

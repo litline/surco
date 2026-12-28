@@ -105,6 +105,26 @@
                 "schema": {
                     "$ref": "../models/song-order.model.json"
                 }
+            },
+            {
+                "name": "limit",
+                "in": "query",
+                "schema": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 500
+                },
+                "description": "How many of them. Without it, all"
+            },
+            {
+                "name": "offset",
+                "in": "query",
+                "schema": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 999
+                },
+                "description": "How many are before the first one"
             }
         ],
         "responses": {

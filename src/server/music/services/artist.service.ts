@@ -7,7 +7,7 @@ import { notFound } from '../../crosscutting/common/errors/http-error';
 import { DatabaseTokens, IDatabase } from '../../crosscutting/database';
 
 import { artistWords, SEEN_TRACKS, TRACK_SEEN } from '../consts/seen.const';
-import { IArtistService, IMusicService } from '../interfaces/music.service.interface';
+import { IArtistService, IMemoryService, IMusicService } from '../interfaces/music.service.interface';
 import { MusicTokens } from '../music.tokens';
 
 /** Whoever has played with so many people does not need all of them */
@@ -18,9 +18,14 @@ export class ArtistService implements IArtistService {
     constructor(
         @inject(DatabaseTokens.IDatabase) private readonly database: IDatabase,
         @inject(MusicTokens.IMusicService) private readonly musicService: Pick<IMusicService, 'albums'>,
+        @inject(MusicTokens.IMemoryService) private readonly memory: Pick<IMemoryService, 'of'>,
     ) {}
 
-    public all(words: string[] = []) {
+    public async all(words: string[] = []) {
+        if (!words.length) {
+            return [...(await this.everybody()).values()];
+        }
+
         const own = `${artistWords('artists')} like all($1::text[])`;
 
         // Who looks for one finds the others that are the same person, behind
@@ -32,7 +37,11 @@ export class ArtistService implements IArtistService {
         );
     }
 
-    public async one(asked: string): Promise<ArtistDetail> {
+    public one(id: string) {
+        return this.memory.of(`artist ${id}`, () => this.findOne(id));
+    }
+
+    private async findOne(asked: string): Promise<ArtistDetail> {
         // It may have become another one
         const [now] = await this.database.query<{ id: string }>(
             'select artist_id as id from artist_names where former_id = $1',
@@ -86,8 +95,24 @@ export class ArtistService implements IArtistService {
         };
     }
 
-    /** Of each song, whoever plays in it and whoever the record is of */
     private async find(condition: string, param: string[], first = 'artists.search'): Promise<ArtistSummary[]> {
+        const [everybody, found] = await Promise.all([
+            this.everybody(),
+            this.database.query<{ id: string }>(
+                `select id from artists where ${condition} order by ${first}, artists.search, artists.id`,
+                [param],
+            ),
+        ]);
+
+        return found.flatMap(({ id }) => everybody.get(id) ?? []);
+    }
+
+    private everybody() {
+        return this.memory.of('artists', () => this.count());
+    }
+
+    /** Of each song, whoever plays in it and whoever the record is of. It looks at all of them */
+    private async count(): Promise<Map<string, ArtistSummary>> {
         const rows = await this.database.query<Omit<ArtistSummary, 'photoId'> & { photoId: string | null }>(
             `select artists.id, name, photo_id as "photoId", count(distinct file)::int as tracks,
                 (count(distinct album) filter (where owner = artists.id))::int as albums
@@ -96,10 +121,9 @@ export class ArtistService implements IArtistService {
                     artist_id as owner
                 from ${SEEN_TRACKS} where ${TRACK_SEEN}
              ) as playing join artists on artists.id = artist
-             where ${condition} group by artists.id order by ${first}, artists.search, artists.id`,
-            [param],
+             group by artists.id order by artists.search, artists.id`,
         );
 
-        return rows.map((row) => withoutNulls(row));
+        return new Map(rows.map((row) => [row.id, withoutNulls(row)]));
     }
 }

@@ -3,9 +3,26 @@
         <ll-alert color="warning" icon="wifi_off" role="status">{{ 'player.problems.' + problem | transloco }}</ll-alert>
     }
     <ll-player [attr.aria-label]="'player.title' | transloco">
-        <ll-cover [src]="coverUrl(song.album.coverId, 'small')" [name]="song.album.title" />
-        <a llPlayerTitle routerLink="/now">{{ song.title }}</a>
-        <span llPlayerLine>{{ artists() }}</span>
+        <ll-swipe
+            [previous]="player.previousOne()"
+            [current]="player.current()!"
+            [next]="player.nextOne()"
+            [key]="keyOf"
+            (swiped)="player.slide($event)"
+        >
+            <ng-template [llSwipePane]="player.current()!" let-one let-current="current">
+                <div llPlayerSong>
+                    <ll-cover
+                        loading="eager"
+                        [src]="coverUrl(one.song.album.coverId, 'small')"
+                        [name]="one.song.album.title"
+                        [style.view-transition-name]="current && !open() ? 'app-record' : null"
+                    />
+                    <a llPlayerTitle routerLink="/now">{{ one.song.title }}</a>
+                    <span llPlayerLine>{{ artistsOf(one) }}</span>
+                </div>
+            </ng-template>
+        </ll-swipe>
         <ng-container llPlayerControls>
             <app-mode-button llPlayerWide mode="shuffle" />
             <button

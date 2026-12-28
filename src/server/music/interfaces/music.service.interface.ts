@@ -11,6 +11,7 @@ import {
     Song,
     SongFilter,
     SongOrder,
+    SongPage,
     Songs,
     TrackDownload,
     ViewDetail,
@@ -35,11 +36,15 @@ export interface IArtistService {
 
 /** Songs of any record */
 export interface ISongService {
-    songs(filter: SongFilter, order?: SongOrder): Promise<Songs>;
+    /** With a page, only that part, and how many there are */
+    songs(filter: SongFilter, order?: SongOrder, page?: SongPage): Promise<Songs>;
     view(id: string): Promise<ViewDetail>;
     /** The ones of these that are still published, in any order */
     available(ids: string[]): Promise<Song[]>;
     filters(): Promise<Filters>;
+    /** The first ones to filter by that have what is written */
+    artistsLike(text: string): Promise<Filters['artists']>;
+    artistsOf(ids: string[]): Promise<Filters['artists']>;
     search(text: string): Promise<SearchResults>;
 }
 
@@ -55,4 +60,12 @@ export interface IListenService {
     download(userId: string, id: string): Promise<TrackDownload>;
     /** It has listened to it */
     play(userId: string, id: string): Promise<void>;
+}
+
+/** What everybody sees the same */
+export interface IMemoryService {
+    /** Begins to know when something changes */
+    start(): Promise<void>;
+    /** What `ask` said the last time, if nothing has changed. Nobody can change what it returns: others have it too */
+    of<T>(name: string, ask: () => Promise<T>): Promise<T>;
 }

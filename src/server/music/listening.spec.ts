@@ -101,12 +101,43 @@ describe('What listeners find', () => {
             moods: ['noche'],
             tags: ['directo'],
         });
+        // Without a filter there is nothing to ask Vitral
+        surco.vitral.requests.length = 0;
+        await expect(find({}, 'title')).resolves.toStrictEqual(['A', 'B', 'C']);
+        expect(surco.vitral.requests).toStrictEqual([]);
         await expect(find({ genres: ['pop'], decades: [1960] }, 'title')).resolves.toStrictEqual(['A', 'B']);
         await expect(find({ decades: [1960], without: ['directo'] })).resolves.toStrictEqual(['A']);
         await expect(find({ genres: ['Pop', 'Rock'] }, 'title')).resolves.toStrictEqual(['A', 'B', 'C']);
         await expect(find({ types: ['ep'], moods: ['noche'] })).resolves.toStrictEqual(['C']);
         await expect(find({ genres: ['Jazz'] })).resolves.toStrictEqual([]);
         await expect(find({ genres: ['Pop'], moods: ['noche'] })).resolves.toStrictEqual([]);
+    });
+
+    it('should give the songs by parts, and say how many there are', async () => {
+        await publish('Viejo', 'Ana', { A: ['Ana'], B: ['Ana'], C: ['Ana'] });
+        const part = async (limit: number, offset?: number) => {
+            const { songs, ...rest } = await surco.songs.songs({}, 'title', { limit, offset });
+
+            return { titles: titles(songs), ...rest };
+        };
+
+        await expect(part(2)).resolves.toStrictEqual({ titles: ['A', 'B'], total: 3, more: false });
+        await expect(part(2, 2)).resolves.toStrictEqual({ titles: ['C'], total: 3, more: false });
+        await expect(part(2, 4)).resolves.toStrictEqual({ titles: [], total: 3, more: false });
+        await expect(surco.songs.songs({}, 'title')).resolves.not.toHaveProperty('total');
+    });
+
+    it('should find the artists to filter by, as they are written', async () => {
+        await publish('Uno', 'Ángela', { A: ['Ángela', 'Los Ángeles'] });
+        await publish('Dos', 'Berta', { B: ['Berta'] });
+        const names = (artists: { name: string }[]) => artists.map(({ name }) => name);
+        const [berta] = await surco.songs.artistsLike('bert');
+
+        expect(berta.name).toBe('Berta');
+        expect(names(await surco.songs.artistsLike('ANGEL'))).toStrictEqual(['Ángela', 'Los Ángeles']);
+        expect(names(await surco.songs.artistsLike(''))).toHaveLength(3);
+        await expect(surco.songs.artistsLike('nadie')).resolves.toStrictEqual([]);
+        expect(names(await surco.songs.artistsOf([berta.id, ADA]))).toStrictEqual(['Berta']);
     });
 
     it('should find without capitals nor accents', async () => {

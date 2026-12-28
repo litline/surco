@@ -20,6 +20,23 @@ describe('VitralService', () => {
         vi.unstubAllGlobals();
     });
 
+    it('should not read more than somebody listens to, unless everything is needed', async () => {
+        await vitral.service.tags(['kind:audio', 'published', 'hidden']);
+        const pages = vi.mocked(fetch).mockClear();
+        pages.mockImplementation(async () => {
+            const page = pages.mock.calls.length;
+            const data = Array.from({ length: 600 }, (_, index) => ({ id: `${page}-${index}` }));
+
+            return Response.json({ data, ...(page < 4 && { next: `${page}` }) });
+        });
+
+        await expect(vitral.service.search(RULE)).resolves.toHaveLength(1200);
+        expect(pages).toHaveBeenCalledTimes(2);
+        pages.mockClear();
+        await expect(vitral.service.search(RULE, true)).resolves.toHaveLength(2400);
+        expect(pages).toHaveBeenCalledTimes(4);
+    });
+
     it('should create each tag once, whoever asks and whatever its capitals', async () => {
         const [one, other] = await Promise.all([
             vitral.service.tags(['genre:Rock', 'kind:audio']),

@@ -63,6 +63,46 @@ describe('the player', () => {
         expect(screen.button('Se repite esta canción').getAttribute('aria-pressed')).toBe('true');
     });
 
+    it('should have the next one and the one before at its sides, and go to them with a finger', async () => {
+        const screen = getScreen(TestBed.createComponent(PlayerBar));
+        const titles = () => screen.all('.ll-swipe__pane').map((one) => one.querySelector('a')!.textContent);
+        const drag = async (distance: number) => {
+            const swipe = screen.all('ll-swipe')[0];
+            vi.spyOn(swipe, 'clientWidth', 'get').mockReturnValue(200);
+            const point = (type: string, clientX: number) =>
+                swipe.dispatchEvent(new PointerEvent(type, { clientX, pointerId: 1, pointerType: 'touch' }));
+            point('pointerdown', 0);
+            point('pointermove', Math.sign(distance) * 10);
+            point('pointermove', distance);
+            point('pointerup', distance);
+            await screen.settle();
+        };
+        player.play(SONGS);
+        await screen.settle();
+        expect(titles()).toStrictEqual(['Song one', 'Song two']);
+
+        await drag(-150);
+        expect(player.song()).toBe(SONGS[1]);
+        expect(titles()).toStrictEqual(['Song one', 'Song two', 'Song three']);
+        // The button would go to the beginning of the same one
+        player.seek(60);
+        await drag(150);
+        expect(player.song()).toBe(SONGS[0]);
+        // There is nothing before the first one
+        await drag(150);
+        expect(player.song()).toBe(SONGS[0]);
+        expect(player.playing()).toBe(true);
+
+        // Unless it is a ring
+        player.toggleRepeat();
+        await screen.settle();
+        expect(titles()).toStrictEqual(['Song three', 'Song one', 'Song two']);
+        player.slide('previous');
+        expect(player.song()).toBe(SONGS[2]);
+        player.play([SONGS[0]]);
+        expect(player.nextOne()).toBeUndefined();
+    });
+
     it('should show the queue, and let change it', async () => {
         const screen = getScreen(TestBed.createComponent(Now));
         await screen.settle();

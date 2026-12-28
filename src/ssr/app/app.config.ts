@@ -13,6 +13,7 @@ import { provideTransloco } from '@jsverse/transloco';
 
 import { provideLlTheme } from '@litline/design/core';
 
+import { shareCover } from '@common/functions/share-cover.function';
 import { DEFAULT_LANGUAGE, LANGUAGES } from '@common/i18n/language.const';
 import { provideLanguage } from '@common/i18n/language.provider';
 import { provideLlIntlTranslations } from '@common/i18n/ll-intl.provider';
@@ -39,6 +40,8 @@ export const appConfig: ApplicationConfig = {
                 onViewTransitionCreated: ({ transition, from, to }) => {
                     if (pathOf(from) === pathOf(to) || isLinuxApp()) {
                         transition.skipTransition();
+                    } else {
+                        shareCover(document, `/${pathOf(to)}`, transition.finished);
                     }
                 },
             }),

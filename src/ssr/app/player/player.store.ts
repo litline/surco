@@ -86,6 +86,8 @@ export class PlayerStore {
     private changing = false;
     private before = 0;
     private failures = 0;
+    /** How many times something else has begun */
+    private begun = 0;
     private saved = 0;
 
     private readonly items = signal<IQueued[]>([]);
@@ -102,6 +104,9 @@ export class PlayerStore {
     public readonly index = this.place.asReadonly();
     public readonly current = computed(() => this.items()[this.place()] as IQueued | undefined);
     public readonly song = computed(() => this.current()?.song);
+    /** The ones at both sides of it, as the buttons find them. When everything repeats, the row is a ring */
+    public readonly previousOne = computed(() => this.beside(this.place() - 1, this.repeats() === 'all'));
+    public readonly nextOne = computed(() => this.beside(this.place() + 1, this.repeats() !== 'off'));
     /** Somebody pressed play. The sound may not have arrived yet */
     public readonly playing = this.wants.asReadonly();
     public readonly waiting = computed(() => this.wants() && this.silent());
@@ -184,7 +189,33 @@ export class PlayerStore {
         this.mixed.set(shuffle);
         this.items.set(shuffle ? [first, ...shuffled(items.filter((one) => one !== first))] : items);
         this.failures = 0;
+        this.begun++;
         this.go(shuffle ? 0 : from);
+    }
+
+    /** What has just begun was only a part. The others arrive later, so nobody waits for them to hear something */
+    public async complete(ask: () => Promise<Song[]>) {
+        const { begun } = this;
+        const songs = await ask();
+
+        // Something else plays now
+        if (begun !== this.begun) {
+            return;
+        }
+
+        const known = new Set(this.items().map(({ song }) => song.id));
+        const items = songs.filter(({ id }) => !known.has(id)).map((song) => ({ key: ++this.keys, song }));
+
+        this.items.update((queue) => {
+            const next = this.place() + 1;
+
+            // Mixed, any of them can be the next one
+            return this.mixed()
+                ? [...queue.slice(0, next), ...shuffled([...queue.slice(next), ...items])]
+                : [...queue, ...items];
+        });
+        this.prepare();
+        this.save();
     }
 
     /** All of them in any order, also the first one */
@@ -218,6 +249,16 @@ export class PlayerStore {
             this.seek(0);
         } else if (last >= 0) {
             this.go(this.place() ? this.place() - 1 : last);
+        }
+    }
+
+    /** With a finger, to the one that it has seen coming: never to the beginning of the same one */
+    public slide(side: 'next' | 'previous') {
+        const to = side === 'next' ? this.nextOne() : this.previousOne();
+
+        if (to) {
+            this.failures = 0;
+            this.jump(to.key);
         }
     }
 
@@ -318,6 +359,12 @@ export class PlayerStore {
         this.items.set([]);
         this.loader.want([]);
         this.save();
+    }
+
+    private beside(index: number, ring: boolean) {
+        const items = this.items();
+
+        return items[index] ?? (ring && items.length > 1 ? items.at(index < 0 ? -1 : 0) : undefined);
     }
 
     private resume() {

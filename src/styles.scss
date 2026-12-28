@@ -37,6 +37,13 @@
     animation-duration: 320ms;
 }
 
+/* A cover goes from its tile to its screen, and the one that plays, from the bar to its record */
+::view-transition-group(app-cover),
+::view-transition-group(app-record) {
+    animation-duration: 380ms;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 /* A line has nothing to fade: it only travels */
 ::view-transition-old(app-here) {
     display: none;
@@ -173,6 +180,7 @@ a:not([class]) {
 
     > :first-child {
         grid-area: image;
+        view-transition-name: app-cover;
     }
 
     > :nth-child(2) {

@@ -84,6 +84,9 @@
         "/api/filters": {
             "$ref": "./music/paths/filters.path.json"
         },
+        "/api/filters/artists": {
+            "$ref": "./music/paths/filters-artists.path.json"
+        },
         "/api/search": {
             "$ref": "./music/paths/search.path.json"
         },

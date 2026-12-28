@@ -19,6 +19,7 @@ import { CatalogView } from '../types/catalog-view.type';
 import { ConnectionSettings } from '../types/connection-settings.type';
 import { CoverWrite } from '../types/cover-write.type';
 import { Filters } from '../types/filters.type';
+import { SongPage } from '../types/song-page.type';
 import { Habit } from '../types/habit.type';
 import { HealthCheck } from '../types/health-check.type';
 import { Home } from '../types/home.type';
@@ -95,10 +96,15 @@ export class SurcoApiClient {
     };
 
     public readonly songs = {
-        /** The ones that meet a filter, 500 at most */
-        list: (filter: SongFilter, order?: SongOrder): Promise<Songs> =>
-            this.answer(this.client.GET('/api/songs', { params: { query: { ...filter, order } } })),
-        filters: (): Promise<Filters> => this.answer(this.client.GET('/api/filters')),
+        /** The ones that meet a filter, 500 at most. With a page, only some of them, and how many there are */
+        list: (filter: SongFilter, order?: SongOrder, page: SongPage = {}): Promise<Songs> =>
+            this.answer(this.client.GET('/api/songs', { params: { query: { ...filter, order, ...page } } })),
+        /** Without the artists, which can be thousands, it is always small */
+        filters: (artists = true): Promise<Filters> =>
+            this.answer(this.client.GET('/api/filters', { params: { query: artists ? {} : { artists } } })),
+        /** Artists to filter by: the first ones that have what is written, or the ones with these ids */
+        artists: (query: { q?: string; ids?: string[] }): Promise<Filters['artists']> =>
+            this.answer(this.client.GET('/api/filters/artists', { params: { query } })),
         view: (id: string): Promise<ViewDetail> =>
             this.answer(this.client.GET('/api/views/{id}', { params: { path: { id } } })),
         /** The ones that can still be listened to, 1000 at most. For who keeps them */

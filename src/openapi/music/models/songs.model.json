@@ -10,6 +10,10 @@
         "more": {
             "type": "boolean",
             "description": "There are others that are not here"
+        },
+        "total": {
+            "type": "integer",
+            "description": "How many there are, 500 at most. Only when a part of them is asked for"
         }
     },
     "required": [

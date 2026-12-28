@@ -40,6 +40,17 @@
     margin-block: 14px 6px !important;
 }
 
+.songs {
+    display: block;
+    transition: opacity var(--ll-motion-fast);
+}
+
+/* The ones of before. Most times the others arrive before anybody notices */
+.songs--waiting {
+    opacity: 0.5;
+    transition-delay: 150ms;
+}
+
 @media (max-width: 767px) {
     .kind {
         grid-template-columns: minmax(0, 1fr);

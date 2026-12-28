@@ -81,6 +81,7 @@ describe('SurcoApiClient', () => {
             [() => client.artists.get('triana'), 'GET /api/artists/triana'],
             [() => client.mine.habit('repeat'), 'GET /api/mine/habits/repeat'],
             [() => client.songs.filters(), 'GET /api/filters'],
+            [() => client.songs.artists({ q: 'tri' }), 'GET /api/filters/artists'],
             [() => client.songs.view('pop'), 'GET /api/views/pop'],
             [() => client.songs.available(['one']), 'POST /api/songs/available', { ids: ['one'] }],
             [() => client.songs.download('one'), 'GET /api/tracks/one/download'],
@@ -121,6 +122,10 @@ describe('SurcoApiClient', () => {
         await new SurcoApiClient(BASE_URL).songs.list({ genres: ['Pop', 'Rock & Roll'], decades: [1960] }, 'plays');
 
         expect(new URL(lastRequest().url).search).toBe('?genres=Pop&genres=Rock%20%26%20Roll&decades=1960&order=plays');
+
+        answer(200, {});
+        await new SurcoApiClient(BASE_URL).songs.list({}, undefined, { limit: 50, offset: 100 });
+        expect(new URL(lastRequest().url).search).toBe('?limit=50&offset=100');
     });
 
     it('should reject with the status, the code and the reason', async () => {

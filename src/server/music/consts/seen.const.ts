@@ -7,11 +7,14 @@ export const SEEN_TRACKS = `tracks join files on files.id = file_id join albums 
 export const TRACK_SEEN = `tracks.published and not withdrawn and files.trashed_at is null and missing_at is null
     and ${ALBUM_SEEN}`;
 
+/** Its artists, one by one: joined, PostgreSQL reads all of them for each song */
 export const TRACK_COLUMNS = `file_id as id, tracks.title, disc, track, year, genres,
     (metadata->>'duration')::float as duration,
-    (select json_agg(json_build_object('id', artists.id, 'name', artists.name) order by position)
-        from unnest(tracks.artists) with ordinality as playing (id, position)
-        join artists on artists.id = playing.id) as artists`;
+    (select json_agg(json_build_object('id', id, 'name', name) order by position) filter (where name is not null)
+        from (
+            select id, position, (select name from artists where artists.id = playing.id) as name
+            from unnest(tracks.artists) with ordinality as playing (id, position)
+        ) as named) as artists`;
 /** With what is needed to show it out of its record */
 export const SONG_COLUMNS = `${TRACK_COLUMNS},
     json_strip_nulls(json_build_object('id', albums.id, 'title', albums.title, 'coverId', cover_id)) as album`;

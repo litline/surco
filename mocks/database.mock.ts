@@ -13,12 +13,15 @@ const wrap = (lite: Pick<Transaction, 'query'>): IDatabase => {
 };
 
 /** PostgreSQL inside of the test, with every table and nothing in them. One connection: nothing runs at once */
-export async function getDatabase(): Promise<IDatabase & { close(): Promise<void> }> {
+export async function getDatabase(): Promise<
+    IDatabase & { listen(channel: string, told: () => void): Promise<unknown>; close(): Promise<void> }
+> {
     const lite = new PGlite();
     const database = {
         ...wrap(lite),
         transaction: <T>(work: (database: IDatabase) => Promise<T>) =>
             lite.transaction((transaction) => work(wrap(transaction))) as Promise<T>,
+        listen: (channel: string, told: () => void) => lite.listen(channel, told),
         close: () => lite.close(),
     };
 

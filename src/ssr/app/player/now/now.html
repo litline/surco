@@ -1,25 +1,43 @@
 <main class="now">
     @if (player.song(); as song) {
         <div class="record">
-            <ll-groove
-                [value]="player.time()"
-                [max]="player.duration()"
-                [buffer]="player.buffer()"
-                [playing]="player.playing() && !player.waiting()"
+            <ll-swipe
+                [previous]="player.previousOne()"
+                [current]="player.current()!"
+                [next]="player.nextOne()"
+                [key]="keyOf"
+                (swiped)="player.slide($event)"
             >
-                <ll-cover shape="round" [src]="coverUrl(song.album.coverId)" [name]="song.album.title" />
-            </ll-groove>
-            <div>
-                <h1 class="ll-headline-lg">{{ song.title }}</h1>
-                <p class="ll-body-md soft">
-                    @for (artist of song.artists; track artist.id) {
-                        <a [routerLink]="['/artists', artist.id]">{{ artist.name }}</a
-                        >{{ $last ? '' : ',' }}
-                    }
-                    · <a [routerLink]="['/albums', song.album.id]">{{ song.album.title }}</a>
-                </p>
-                <app-favorite-button [song]="song" />
-            </div>
+                <ng-template [llSwipePane]="player.current()!" let-one let-current="current">
+                    <ll-groove
+                        [value]="current ? player.time() : leftAt(one)"
+                        [max]="current ? player.duration() : (one.song.duration ?? 0)"
+                        [buffer]="current ? player.buffer() : 0"
+                        [playing]="current && player.playing() && !player.waiting()"
+                    >
+                        <ll-cover
+                            shape="round"
+                            loading="eager"
+                            [src]="coverUrl(one.song.album.coverId)"
+                            [name]="one.song.album.title"
+                            [style.view-transition-name]="current ? 'app-record' : null"
+                        />
+                    </ll-groove>
+                </ng-template>
+            </ll-swipe>
+            @for (key of [player.current()!.key]; track key) {
+                <div class="names">
+                    <h1 class="ll-headline-lg">{{ song.title }}</h1>
+                    <p class="ll-body-md soft">
+                        @for (artist of song.artists; track artist.id) {
+                            <a [routerLink]="['/artists', artist.id]">{{ artist.name }}</a
+                            >{{ $last ? '' : ',' }}
+                        }
+                        · <a [routerLink]="['/albums', song.album.id]">{{ song.album.title }}</a>
+                    </p>
+                    <app-favorite-button [song]="song" />
+                </div>
+            }
             <!-- The bar of a phone has no room for these -->
             <div class="controls">
                 <ll-seek
@@ -66,6 +84,7 @@
                         [name]="next.song.title"
                         [duration]="next.song.duration ?? null"
                         [state]="stateOf(next)"
+                        animate.leave="gone"
                         (toggled)="player.jump(next.key)"
                     >
                         <button llReorderHandle llTrackStart></button>

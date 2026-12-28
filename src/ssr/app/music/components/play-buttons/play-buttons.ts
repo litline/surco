@@ -26,7 +26,7 @@ import { PlayerStore } from '../../../player/player.store';
             type="button"
             [disabled]="!some()"
             [attr.aria-label]="'player.playShuffled' | transloco"
-            (click)="player.playShuffled(songs())"
+            (click)="playShuffled()"
         >
             <ll-icon>shuffle</ll-icon>
         </button>
@@ -43,6 +43,8 @@ import { PlayerStore } from '../../../player/player.store';
 })
 export class PlayButtons {
     public readonly songs = input.required<Song[]>();
+    /** How to have all of them, when these ones are only a part */
+    public readonly whole = input<() => Promise<Song[]>>();
 
     protected readonly player = inject(PlayerStore);
     private readonly device = inject(DeviceStore);
@@ -60,6 +62,20 @@ export class PlayButtons {
             this.player.toggle();
         } else {
             this.player.play(this.songs());
+            this.complete();
+        }
+    }
+
+    protected playShuffled() {
+        this.player.playShuffled(this.songs());
+        this.complete();
+    }
+
+    private complete() {
+        const whole = this.whole();
+
+        if (whole) {
+            void this.player.complete(whole);
         }
     }
 }

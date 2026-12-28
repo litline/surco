@@ -17,7 +17,22 @@ export const SONGS_QUERY = {
         tags: some(WORD),
         without: some(WORD),
         order: ORDER,
+        // They arrive as text: from 1 to 500
+        limit: { type: 'string', pattern: '^([1-9]\\d?|[1-4]\\d\\d|500)$' },
+        offset: { type: 'string', pattern: '^\\d{1,3}$' },
     },
+    additionalProperties: false,
+};
+
+export const FILTERS_QUERY = {
+    type: 'object',
+    properties: { artists: { type: 'string', enum: ['true', 'false'] } },
+    additionalProperties: false,
+};
+
+export const FILTER_ARTISTS_QUERY = {
+    type: 'object',
+    properties: { q: { type: 'string', maxLength: 100 }, ids: some(UUID, 10) },
     additionalProperties: false,
 };
 

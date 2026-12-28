@@ -4,6 +4,8 @@ import { ADA_ME, getApi, getSong } from '@mocks/api.mock';
 import { provideAppTesting } from '@mocks/app-testing.mock';
 import { FakeAudio } from '@mocks/audio.mock';
 
+import { Song } from '@package';
+
 import { FeedbackService } from '@common/services/feedback.service';
 import { SessionStore } from '@common/stores/session.store';
 
@@ -333,6 +335,40 @@ describe('PlayerStore', () => {
         player.play([ONE]);
         await settle();
         expect(player.playing()).toBe(false);
+    });
+
+    it('should begin with a part, and go on with the others when they arrive', async () => {
+        const songs = Array.from({ length: 30 }, (_, index) => getSong(`${index}`));
+        const queue = () => player.queue().map(({ song }) => song.id);
+        const ids = songs.map(({ id }) => id);
+        let arrive = (_songs: Song[]) => {};
+        const ask = () => new Promise<Song[]>((resolve) => (arrive = resolve));
+
+        player.play(songs.slice(0, 10), 5);
+        let all = player.complete(ask);
+        expect(player.song()!.id).toBe('5');
+        arrive(songs);
+        await all;
+        expect(queue()).toStrictEqual(ids);
+        expect(player.song()!.id).toBe('5');
+
+        // Mixed, they are mixed too
+        player.playShuffled(songs.slice(0, 10));
+        const [first] = queue();
+        all = player.complete(ask);
+        arrive(songs);
+        await all;
+        expect(queue()[0]).toBe(first);
+        expect(queue().slice(0, 10).sort()).not.toStrictEqual(ids.slice(0, 10));
+        expect(queue().sort()).toStrictEqual([...ids].sort());
+
+        // Meanwhile, somebody plays another thing
+        player.play(songs.slice(0, 10), 0, false);
+        all = player.complete(ask);
+        player.play([ONE]);
+        arrive(songs);
+        await all;
+        expect(queue()).toStrictEqual(['one']);
     });
 
     it('should remember the queue in the device, for each person', async () => {

@@ -11,10 +11,16 @@ import { HTTPResponse, NoContentHTTPResponse } from '../../crosscutting/http-ser
 import { EHTTPMethod } from '../../crosscutting/http-server/enums/http-method.enum';
 import { IHTTPController, IHTTPMiddleware, IHTTPRoute } from '../../crosscutting/http-server/interfaces';
 
-import { SEARCH_QUERY, SONGS_AVAILABLE, SONGS_QUERY } from '../consts/schemas.const';
+import { FILTER_ARTISTS_QUERY, FILTERS_QUERY, SEARCH_QUERY, SONGS_AVAILABLE, SONGS_QUERY } from '../consts/schemas.const';
 import { toFilter } from '../../../music/to-filter.function';
 import { IArtistService, IListenService, IMusicService, ISongService } from '../interfaces/music.service.interface';
 import { MusicTokens } from '../music.tokens';
+
+/** Whoever does not ask for a part of them has all of them */
+const toPage = ({ limit, offset }: Request['query']) =>
+    limit === undefined && offset === undefined
+        ? undefined
+        : { ...(limit !== undefined && { limit: Number(limit) }), offset: Number(offset ?? 0) };
 
 /** What listeners see and hear, except records and covers */
 @injectable()
@@ -40,11 +46,23 @@ export class MusicController implements IHTTPController {
             this.route(
                 GET,
                 '/songs',
-                ({ query }) => songs.songs(toFilter(query), query['order'] as SongOrder | undefined),
+                ({ query }) => songs.songs(toFilter(query), query['order'] as SongOrder | undefined, toPage(query)),
                 SONGS_QUERY,
             ),
             this.route(POST, '/songs/available', ({ body }) => songs.available(body.ids), undefined, SONGS_AVAILABLE),
-            this.route(GET, '/filters', () => songs.filters()),
+            this.route(
+                GET,
+                '/filters',
+                async ({ query }) => ({ ...(await songs.filters()), ...(query['artists'] === 'false' && { artists: [] }) }),
+                FILTERS_QUERY,
+            ),
+            this.route(
+                GET,
+                '/filters/artists',
+                ({ query: { q = '', ids } }) =>
+                    ids === undefined ? songs.artistsLike(String(q)) : songs.artistsOf([ids].flat() as string[]),
+                FILTER_ARTISTS_QUERY,
+            ),
             this.route(GET, '/search', ({ query }) => songs.search(String(query['q'])), SEARCH_QUERY),
             this.route(GET, '/views/:id', (request) => songs.view(id(request))),
             this.route(GET, '/tracks/:id/download', (request, response) => listen.download(who(response), id(request))),

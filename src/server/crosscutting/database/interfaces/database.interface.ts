@@ -8,5 +8,10 @@ export interface IDatabase {
 export interface IDatabaseService extends IDatabase {
     /** Brings the tables up to date */
     migrate(): Promise<void>;
+    /**
+     * Calls `told` each time that PostgreSQL says something in a channel. Also when something may have been missed: the
+     * connection was lost, or it is a new one
+     */
+    listen(channel: string, told: () => void): Promise<void>;
     close(): Promise<void>;
 }

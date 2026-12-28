@@ -86,5 +86,6 @@ export function getPlayer() {
         playShuffled: vi.fn((songs: Song[]) => start(songs)),
         toggle: vi.fn(() => playing.update((now) => !now)),
         add: vi.fn(),
+        complete: vi.fn(),
     };
 }

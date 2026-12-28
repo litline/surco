@@ -1,6 +1,6 @@
 import { inject, injectable } from 'inversify';
 
-import { AlbumDetail, AlbumType, SongFilter, SongOrder, Track, View } from '../../../package';
+import { Album, AlbumDetail, AlbumType, SongFilter, SongOrder, Track, View } from '../../../package';
 
 import { withoutNulls } from '../../catalog/functions/without-nulls.function';
 import { notFound } from '../../crosscutting/common/errors/http-error';
@@ -10,7 +10,7 @@ import { IVitralService, VitralTokens } from '../../vitral';
 import { rankingOf } from '../consts/rankings.const';
 import { ALBUM_SEEN, SEEN_TRACKS, TRACK_COLUMNS, TRACK_SEEN } from '../consts/seen.const';
 import { viewSizes } from '../functions/view-sizes.function';
-import { IHabitService, IMusicService } from '../interfaces/music.service.interface';
+import { IHabitService, IMemoryService, IMusicService } from '../interfaces/music.service.interface';
 import { MusicTokens } from '../music.tokens';
 
 /** How many there are in a row of the first screen */
@@ -37,12 +37,13 @@ export class MusicService implements IMusicService {
         @inject(DatabaseTokens.IDatabase) private readonly database: IDatabase,
         @inject(VitralTokens.IVitralService) private readonly vitral: Pick<IVitralService, 'counts' | 'filesIn'>,
         @inject(MusicTokens.IHabitService) private readonly habits: Pick<IHabitService, 'all'>,
+        @inject(MusicTokens.IMemoryService) private readonly memory: Pick<IMemoryService, 'of'>,
     ) {}
 
     public async home(userId: string) {
         const [albums, views, habits, plays] = await Promise.all([
             this.albums(),
-            this.views(),
+            this.memory.of('views', () => this.views()),
             this.habits.all(userId),
             this.database.query<{ id: string }>(
                 `select album_id as id from plays join tracks using (file_id) where user_id = $1
@@ -60,7 +61,15 @@ export class MusicService implements IMusicService {
         };
     }
 
-    public async albums() {
+    public albums() {
+        return this.memory.of('albums', () => this.findAll());
+    }
+
+    public album(id: string) {
+        return this.memory.of(`album ${id}`, () => this.findOne(id));
+    }
+
+    private async findAll(): Promise<Album[]> {
         const [rows, counts] = await Promise.all([this.find('true', []), this.vitral.counts()]);
 
         return rows.flatMap(({ folder, license: _license, credits: _credits, publishedAt, ...album }) => {
@@ -71,7 +80,7 @@ export class MusicService implements IMusicService {
         });
     }
 
-    public async album(id: string): Promise<AlbumDetail> {
+    private async findOne(id: string): Promise<AlbumDetail> {
         const [row] = await this.find('albums.id = $1', [id]);
 
         if (!row) {

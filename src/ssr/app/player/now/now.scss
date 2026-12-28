@@ -41,8 +41,46 @@
     text-align: center;
     overflow-wrap: anywhere;
 
+    ll-swipe {
+        width: 100%;
+    }
+
     ll-groove {
         max-width: min(460px, 56vh);
+        margin-inline: auto;
+    }
+}
+
+/* The ones of the next song, while its record arrives */
+.names {
+    animation: ll-appear var(--ll-motion-glide);
+}
+
+/* The others come up to its place */
+.gone {
+    overflow: hidden;
+    pointer-events: none;
+    animation: gone 200ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+@keyframes gone {
+    from {
+        height: 52px;
+        min-height: 0;
+    }
+
+    to {
+        height: 0;
+        min-height: 0;
+        padding-block: 0;
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .names,
+    .gone {
+        animation: none;
     }
 }
 
@@ -73,8 +111,14 @@
         position: static;
         gap: 20px;
 
+        /* A record leaves by the edge of the screen */
+        ll-swipe {
+            width: calc(100% + 40px);
+            margin-inline: -20px;
+        }
+
         ll-groove {
-            max-width: min(320px, 44vh);
+            max-width: min(320px, 44vh, 100% - 40px);
         }
     }
 

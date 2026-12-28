@@ -10,12 +10,12 @@
                 <ll-icon size="18">wifi_off</ll-icon> {{ 'offline.text' | transloco }}
             </p>
         }
-        <div class="layout__body">
+        <div class="layout__body" [class.layout__body--busy]="going()">
             <app-nav />
             <div #content class="layout__content"><router-outlet /></div>
         </div>
         @if (player.song()) {
-            <app-player-bar />
+            <app-player-bar animate.enter="layout__player--new" />
         }
     </div>
 } @else {

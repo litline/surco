@@ -33,9 +33,11 @@ export async function getSurco(database: IDatabase) {
     const albums = new AlbumService(database, sync);
     const uploads = new UploadService(database, vitral.service, sync);
     const habits = new HabitService(database);
-    const music = new MusicService(database, vitral.service, habits);
-    const artists = new ArtistService(database, music);
-    const songs = new SongService(database, vitral.service, music, artists);
+    // It has its own test: here everything is asked again
+    const memory = { of: <T>(_name: string, ask: () => Promise<T>) => ask() };
+    const music = new MusicService(database, vitral.service, habits, memory);
+    const artists = new ArtistService(database, music, memory);
+    const songs = new SongService(database, vitral.service, music, artists, memory);
     const devices = new DeviceService();
     /** Who keeps the catalogue */
     const curators = new Set<string>();

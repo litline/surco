@@ -1,6 +1,6 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, linkedSignal, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Params, Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -15,8 +15,9 @@ import { LlInput } from '@litline/design/input';
 import { LlSelect } from '@litline/design/select';
 import { LlTag, LlTagSet } from '@litline/design/tag';
 
-import { SongFilter, SongOrder } from '@package';
+import { Filters, Song, SongFilter, SongOrder, Songs } from '@package';
 
+import { CommonTokens } from '@common/common.tokens';
 import { FeedbackService } from '@common/services/feedback.service';
 import { SessionStore } from '@common/stores/session.store';
 
@@ -29,13 +30,14 @@ import { MineStore } from '../../mine/mine.store';
 import { Nothing } from '../components/nothing/nothing';
 import { PlayButtons } from '../components/play-buttons/play-buttons';
 import { SongList } from '../components/song-list/song-list';
-import { MusicStore } from '../music.store';
+import { MusicStore, SONGS_PAGE } from '../music.store';
 import { ORDERS, RANKINGS } from '../orders.const';
 
 const KINDS = ['types', 'decades', 'genres', 'moods', 'tags', 'without'] as const;
 /** Of each kind, until somebody asks for more */
 const FEW = 16;
-const SUGGESTED = 20;
+/** ms without writing */
+const DELAY = 200;
 
 type Kind = (typeof KINDS)[number];
 
@@ -64,21 +66,43 @@ type Kind = (typeof KINDS)[number];
     styleUrl: './explore.scss',
 })
 export class Explore {
+    private readonly api = inject(CommonTokens.API);
     private readonly dialog = inject(LlDialog);
     private readonly feedback = inject(FeedbackService);
     private readonly mine = inject(MineStore);
     private readonly music = inject(MusicStore);
     private readonly router = inject(Router);
     private readonly views = inject(ViewsStore);
-    private readonly address = toSignal(inject(ActivatedRoute).queryParams, { requireSync: true });
+    private readonly arrived = toSignal(inject(ActivatedRoute).queryParams, { requireSync: true });
+    /** Where it is going, before its songs arrive: what is pressed answers at once, and the next word adds to it */
+    private readonly going = computed(() => {
+        const url = this.router.currentNavigation()?.extractedUrl;
+
+        return url && this.router.serializeUrl(url).split('?')[0] === '/explore' ? url.queryParams : undefined;
+    });
+    private readonly address = computed<Params>(() => this.going() ?? this.arrived());
 
     protected readonly session = inject(SessionStore);
     protected readonly orders = ORDERS;
     protected readonly found = this.music.songs.data;
     protected readonly problem = this.music.songs.problem;
     protected readonly working = signal(false);
+    protected readonly waiting = computed(() => !!this.going());
     protected readonly query = signal('');
+    private readonly picked = signal<Filters['artists']>([]);
+    /** The songs whose next ones are on their way */
+    private asking?: Songs;
+    private writing?: ReturnType<typeof setTimeout>;
     private readonly open = signal<ReadonlySet<Kind>>(new Set());
+
+    /** The first ones, and the ones that were asked for after them. `next` is the place where the others begin */
+    private readonly pages = linkedSignal<{ songs: Song[]; next: number }>(() => ({
+        songs: this.found()?.songs ?? [],
+        next: SONGS_PAGE,
+    }));
+    protected readonly songs = computed(() => this.pages().songs);
+    protected readonly total = computed(() => this.found()?.total ?? this.songs().length);
+    protected readonly missing = computed(() => Math.max(0, (this.found()?.total ?? 0) - this.pages().next));
 
     protected readonly filter = computed(() => toFilter(this.address()));
     protected readonly order = computed(() => (this.address()['order'] as SongOrder | undefined) ?? 'published');
@@ -92,7 +116,7 @@ export class Explore {
     protected readonly list = computed(() => this.address()['list'] as string | undefined);
 
     protected readonly artists = computed(() => {
-        const known = this.music.filters.data()?.artists ?? [];
+        const known = [...(this.music.chosen.data() ?? []), ...this.picked()];
 
         return (this.filter().artists ?? []).map((id) => known.find((one) => one.id === id) ?? { id, name: '…' });
     });
@@ -101,13 +125,12 @@ export class Explore {
     protected readonly suggested = computed(() => {
         const chosen = this.filter().artists ?? [];
 
-        return (this.music.filters.data()?.artists ?? [])
-            .filter(
-                ({ id, name, names = [], also = [] }) =>
-                    !chosen.includes(id) &&
-                    [name, ...names, ...also].some((one) => keyOf(one).includes(keyOf(this.query()))),
-            )
-            .slice(0, SUGGESTED);
+        // The ones of the last letter arrive a moment later
+        return (this.music.suggested.data() ?? []).filter(
+            ({ id, name, names = [], also = [] }) =>
+                !chosen.includes(id) &&
+                [name, ...names, ...also].some((one) => keyOf(one).includes(keyOf(this.query()))),
+        );
     });
     protected readonly kinds = computed(() => {
         const known = this.music.filters.data();
@@ -129,6 +152,59 @@ export class Explore {
         }).filter(({ words }) => words.length);
     });
 
+    /** All of them, for who plays them */
+    protected readonly whole = async () => {
+        const { found, filter, order } = this.shown();
+        // Without an answer, the ones that are here are enough
+        const { songs } = await this.api.songs.list(filter, order).catch(() => ({ songs: [] }));
+
+        if (songs.length && found === this.found()) {
+            this.pages.set({ songs, next: this.total() });
+        }
+
+        return songs;
+    };
+
+    constructor() {
+        inject(DestroyRef).onDestroy(() => clearTimeout(this.writing));
+    }
+
+    /** The next ones, when the end of the list is near */
+    protected async more() {
+        const { found, filter, order } = this.shown();
+        const { next } = this.pages();
+
+        if (this.waiting() || this.asking === found) {
+            return;
+        }
+
+        this.asking = found;
+        const page = await this.api.songs
+            .list(filter, order, { limit: SONGS_PAGE, offset: next })
+            .catch(() => undefined);
+
+        if (this.asking === found) {
+            this.asking = undefined;
+        }
+
+        // Something else was chosen meanwhile, or all of them arrived to be played
+        if (page && found === this.found() && next === this.pages().next) {
+            this.pages.update(({ songs }) => {
+                // What is published meanwhile moves the others
+                const known = new Set(songs.map(({ id }) => id));
+
+                return { songs: [...songs, ...page.songs.filter(({ id }) => !known.has(id))], next: next + SONGS_PAGE };
+            });
+        }
+    }
+
+    /** What is looked for in the artists. The first time, any of them */
+    protected write(text: string, delay = DELAY) {
+        this.query.set(text);
+        clearTimeout(this.writing);
+        this.writing = setTimeout(() => void this.music.suggested.load(text.trim()), delay);
+    }
+
     protected toggle(kind: Kind, word: number | string) {
         const chosen: (number | string)[] = this.filter()[kind] ?? [];
 
@@ -138,7 +214,8 @@ export class Explore {
     }
 
     protected addArtist(id: string) {
-        this.query.set('');
+        this.picked.set([...this.artists(), ...this.suggested().filter((one) => one.id === id)]);
+        this.write('');
         this.go({ artists: [...(this.filter().artists ?? []), id] });
     }
 
@@ -206,6 +283,17 @@ export class Explore {
         if (id) {
             await this.router.navigate(['/mine', id]);
         }
+    }
+
+    /** What the songs that are seen were asked for with, which may not be what has just been pressed */
+    private shown() {
+        const address = this.arrived();
+
+        return {
+            found: this.found(),
+            filter: toFilter(address),
+            order: address['order'] as SongOrder | undefined,
+        };
     }
 
     private go(changes: Partial<SongFilter>, order = this.order()) {

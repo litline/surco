@@ -214,7 +214,21 @@ Una vista puede tener **tope** (hasta 500 canciones) y ordenarse por lo que hace
 Para lo que un oyente filtra en Explorar no se crea una carpeta: serían infinitas. Se **pregunta sin guardarla**: `POST /api/files/search` de Vitral, con la misma regla y el mismo traductor a SQL.
 
 - **Un oyente puede guardar su filtro** como lista inteligente. Vive en Surco, y no crea nada en Vitral.
+- **Sin ningún filtro no se pregunta a Vitral:** es todo lo publicado, y Surco ya lo sabe. Con filtro se piden 1000 de una vez, y ordenadas por algo que no sea la fecha, todas: la primera por título puede ser la última que diga Vitral.
+- **Las canciones llegan de 50 en 50,** al bajar, hasta 500. Al pulsar una suena al momento con las que hay, y las demás entran en la cola en cuanto llegan. Quien no pide una parte (`limit`, `offset`) las recibe todas, como antes.
+- **Los artistas se buscan al escribir** (`GET /api/filters/artists`), 20 como mucho: pueden ser miles, y solo se ven unos pocos. Los demás filtros llegan sin ellos (`artists=false`).
+- **Una lista larga se dibuja poco a poco,** 40 cada vez. Con 500 de golpe, un móvil se quedaba parado varios segundos.
 - **El buscador de texto** (`search`) es para la caja de buscar, dentro de "Catálogo". No vale para lo anterior: mira trozos, y `album:D` trae también *Discovery*.
+
+### Lo que se recuerda
+
+Los discos, los artistas, los filtros y lo que se busca en Explorar son iguales para todos. **Se preguntan una vez, y no una por persona:** el servidor los recuerda en memoria (`memory.service.ts`).
+
+- **Se olvida al cambiar algo, no al rato.** PostgreSQL avisa cuando el cambio ya está guardado (`008-catalog-news.ts`), así que publicar o retirar se ve en la siguiente petición. Subir un disco no avisa: nadie lo ve todavía.
+- **Los rankings pueden ir 5 minutos por detrás.** Lo que escucha la gente no avisa: no pararía.
+- **Lo de cada persona no se recuerda:** favoritos, listas y lo último escuchado se preguntan siempre.
+- **No es una vista materializada.** Con 30.000 canciones, refrescar una son 6 segundos en cada cambio, y cada petición seguiría yendo a la base de datos.
+- **Medido** con 30.000 canciones y 1000 personas navegando a la vez, una pantalla cada 10 segundos cada una: de 19 segundos y casi 1000 peticiones fallidas, a unos 10 ms y ninguna.
 
 ### Cuántas carpetas aguanta
 
@@ -625,6 +639,13 @@ Se instala como aplicación desde Chrome y Edge, además de [las propias](#las-a
 - **Lo que se retira del catálogo** desaparece de ellas. Si vuelve, vuelve a su sitio.
 - Se descargan como un disco. **Sin red se ven y suenan, pero no se cambian**, para no pisar lo que se haya cambiado en otro dispositivo.
 - Hasta 500 listas por persona y 1000 canciones en cada una.
+
+### Cómo se mueve
+
+- **Deslizar la canción que suena**, en la barra y en Sonando, pasa a la siguiente o a la de antes. Es `ll-swipe`, de `@litline/design`. Vale arrastrar un 30 % o un lanzamiento corto. Si el sistema se queda con el gesto, no cambia nada. Hacia atrás va siempre a la canción de antes: el botón, pasados unos segundos, vuelve al principio de la misma.
+- **La carátula viaja** de su sitio en la cuadrícula a la cabecera del disco, y de la barra al disco de Sonando. Solo una puede tener cada nombre (`app-cover`, `app-record`): dos iguales cancelan toda la transición.
+- **Una línea fina** arriba dice que la pantalla que se ha pedido está en camino, solo si tarda más de 200 ms.
+- Con movimiento reducido todo cambia sin moverse.
 
 ## 10. Código
 

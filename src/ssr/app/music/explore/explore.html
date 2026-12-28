@@ -23,7 +23,8 @@
                         [attr.aria-label]="'explore.addArtist' | transloco"
                         [placeholder]="(artists().length ? 'explore.andArtist' : 'explore.addArtist') | transloco"
                         [llAutocomplete]="options"
-                        (input)="query.set(input.value)"
+                        (focus)="write(input.value, 0)"
+                        (input)="write(input.value)"
                     />
                 </ll-form-field>
                 <ll-autocomplete
@@ -76,7 +77,7 @@
     </div>
     @if (found(); as found) {
         <div class="bar">
-            <app-play-buttons [songs]="found.songs">
+            <app-play-buttons [songs]="songs()" [whole]="missing() ? whole : undefined">
                 @if (!view() && (chosen() || list())) {
                     <button ll-button type="button" [disabled]="working()" (click)="saveList()">
                         <ll-glyph name="smart-list" /> {{ (list() ? 'explore.change' : 'mine.saveSmart') | transloco }}
@@ -102,13 +103,21 @@
         </div>
         <p class="count ll-body-sm surco-muted ll-tabular" aria-live="polite">
             @if (found.more) {
-                {{ 'explore.more' | transloco: { count: found.songs.length } }}
+                {{ 'explore.more' | transloco: { count: total() } }}
             } @else {
-                {{ (found.songs.length === 1 ? 'albums.song' : 'albums.songs') | transloco: { count: found.songs.length } }}
+                {{ (total() === 1 ? 'albums.song' : 'albums.songs') | transloco: { count: total() } }}
             }
         </p>
-        @if (found.songs.length) {
-            <app-song-list [songs]="found.songs" />
+        @if (songs().length) {
+            <app-song-list
+                class="songs"
+                [class.songs--waiting]="waiting()"
+                [attr.aria-busy]="waiting()"
+                [songs]="songs()"
+                [missing]="missing()"
+                [whole]="missing() ? whole : undefined"
+                (wanted)="more()"
+            />
         } @else {
             <p class="surco-empty ll-body-md surco-muted">{{ (ranked() ? 'explore.unheard' : 'explore.none') | transloco }}</p>
         }

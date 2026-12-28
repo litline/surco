@@ -97,7 +97,7 @@ export class ArtistPage {
             const { closed } = this.dialog.open<boolean>(ArtistDialog, { data });
 
             if (await firstValueFrom(closed, { defaultValue: undefined })) {
-                await Promise.all([this.music.artist.load(id), this.music.filters.load()]);
+                await this.music.artist.load(id);
             }
         });
     }

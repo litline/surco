@@ -25,6 +25,7 @@ export type { Catalog } from './types/catalog.type';
 export type { ConnectionSettings } from './types/connection-settings.type';
 export type { CoverWrite } from './types/cover-write.type';
 export type { Filters } from './types/filters.type';
+export type { SongPage } from './types/song-page.type';
 export type { HabitSummary } from './types/habit-summary.type';
 export type { Habit } from './types/habit.type';
 export type { HealthCheck } from './types/health-check.type';

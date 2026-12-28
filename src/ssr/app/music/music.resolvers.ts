@@ -34,10 +34,13 @@ export const artistsResolver = before((music) => music.artists.load());
 export const artistResolver = before((music, { params }) => music.artist.load(params['id']));
 export const viewResolver = before((music, { params }) => music.view.load(params['id']));
 export const searchResolver = before((music, { queryParams }) => music.found.load(`${queryParams['q'] ?? ''}`.trim()));
-export const exploreResolver = before((music, { queryParams }) =>
-    Promise.all([
+export const exploreResolver = before((music, { queryParams }) => {
+    const filter = toFilter(queryParams);
+
+    return Promise.all([
         // They do not change while somebody chooses
         music.filters.data() ? undefined : music.filters.load(),
-        music.songs.load(toFilter(queryParams), queryParams['order'] as SongOrder | undefined),
-    ]),
-);
+        music.chosen.load(filter.artists ?? []),
+        music.songs.load(filter, queryParams['order'] as SongOrder | undefined),
+    ]);
+});

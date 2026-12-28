@@ -118,7 +118,6 @@ describe('What people listen to', () => {
     });
 
     it('should look at every song to know which ones are first', async () => {
-        // More than what is read of a search
         const ids = await publish(numbered(12));
         await Promise.all(ids.flatMap((song, index) => [play(ADA, song, 1, index + 1), play(BOB, song, 1)]));
 

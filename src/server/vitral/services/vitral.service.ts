@@ -11,9 +11,8 @@ import { VitralTokens } from '../vitral.tokens';
 
 /** The most that Vitral takes, or gives, each time */
 const BATCH = 1000;
-const PAGE = 200;
-/** Pages of a search. Nobody listens to more at once */
-const SEARCHED = 5;
+/** Songs of a search. Nobody listens to more at once */
+const SEARCHED = 1000;
 /** Of a song: with a slow network it starts to play in a moment, and moves to any place of it */
 const SMALL_PART = 64 * 1024;
 /** How long a call can take, in ms. Without it, the screens would wait for ever */
@@ -193,12 +192,12 @@ export class VitralService implements IVitralService {
         const files: VitralFile[] = [];
         let after: string | undefined;
 
-        for (let page = 0; (whole || page < SEARCHED) && (after || !page); page++) {
-            const { data, next } = await this.ask((client) => client.files.search({ rule, after, limit: PAGE }));
+        do {
+            const { data, next } = await this.ask((client) => client.files.search({ rule, after, limit: BATCH }));
 
             files.push(...data);
             after = next;
-        }
+        } while (after && (whole || files.length < SEARCHED));
 
         return files.map(({ id }) => id);
     }
@@ -335,7 +334,7 @@ export class VitralService implements IVitralService {
         let after: string | undefined;
 
         do {
-            const page = await this.ask((client) => client.files.list({ ...query, after, limit: PAGE }));
+            const page = await this.ask((client) => client.files.list({ ...query, after, limit: BATCH }));
 
             files.push(...page.data);
             after = page.next;

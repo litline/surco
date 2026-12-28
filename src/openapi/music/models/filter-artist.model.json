@@ -1,0 +1,27 @@
+{
+    "description": "An artist, with what else it can be found by",
+    "allOf": [
+        {
+            "$ref": "./artist.model.json"
+        },
+        {
+            "type": "object",
+            "properties": {
+                "names": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "description": "Other ways to write its name"
+                },
+                "also": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "description": "Other artists that are the same person"
+                }
+            }
+        }
+    ]
+}

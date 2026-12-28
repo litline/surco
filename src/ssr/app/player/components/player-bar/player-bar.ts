@@ -9,13 +9,14 @@ import { LlCover } from '@litline/design/cover';
 import { LlGlyph } from '@litline/design/glyph';
 import { LlIcon } from '@litline/design/icon';
 import { LL_PLAYER } from '@litline/design/player';
+import { LL_SWIPE } from '@litline/design/swipe';
 
 import { coverUrl } from '@common/functions/cover-url.function';
 import { currentUrl } from '@common/functions/current-url.function';
 
 import { FavoriteButton } from '../../../mine/components/favorite-button/favorite-button';
 
-import { PlayerStore } from '../../player.store';
+import { IQueued, PlayerStore } from '../../player.store';
 import { ModeButton } from '../mode-button/mode-button';
 
 /** What is playing, under every screen */
@@ -23,6 +24,7 @@ import { ModeButton } from '../mode-button/mode-button';
     selector: 'app-player-bar',
     imports: [
         ...LL_PLAYER,
+        ...LL_SWIPE,
         FavoriteButton,
         LlAlert,
         LlCover,
@@ -52,13 +54,12 @@ import { ModeButton } from '../mode-button/mode-button';
 export class PlayerBar {
     protected readonly player = inject(PlayerStore);
     protected readonly coverUrl = coverUrl;
-    protected readonly artists = computed(() =>
-        this.player
-            .song()
-            ?.artists.map(({ name }) => name)
-            .join(', '),
-    );
 
     private readonly url = currentUrl();
     protected readonly open = computed(() => this.url().split(/[?#]/)[0] === '/now');
+    protected readonly keyOf = ({ key }: IQueued) => key;
+
+    protected artistsOf({ song }: IQueued) {
+        return song.artists.map(({ name }) => name).join(', ');
+    }
 }

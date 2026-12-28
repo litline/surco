@@ -5,7 +5,9 @@ import { TranslocoPipe } from '@jsverse/transloco';
 
 import { LlCoverTile } from '@litline/design/cover';
 
+import { Rest } from '@common/components/rest/rest';
 import { coverUrl } from '@common/functions/cover-url.function';
+import { fewAtFirst } from '@common/functions/few-at-first.function';
 
 import { Nothing } from '../components/nothing/nothing';
 import { MusicStore } from '../music.store';
@@ -13,7 +15,7 @@ import { MusicStore } from '../music.store';
 /** Everybody who plays something, also the guests in the records of others */
 @Component({
     selector: 'app-artists',
-    imports: [LlCoverTile, Nothing, RouterLink, TranslocoPipe],
+    imports: [LlCoverTile, Nothing, Rest, RouterLink, TranslocoPipe],
     template: `
         <main class="surco-main">
             <header class="surco-header">
@@ -21,7 +23,7 @@ import { MusicStore } from '../music.store';
             </header>
             @if (artists(); as artists) {
                 <ul class="surco-tiles">
-                    @for (artist of artists; track artist.id) {
+                    @for (artist of list.shown(); track artist.id) {
                         <li>
                             <a
                                 ll-cover-tile
@@ -32,6 +34,9 @@ import { MusicStore } from '../music.store';
                                 [routerLink]="['/artists', artist.id]"
                             ></a>
                         </li>
+                    }
+                    @if (list.rest(); as rest) {
+                        <li [appRest]="rest" (reached)="list.more()"></li>
                     }
                 </ul>
                 @if (!artists.length) {
@@ -48,5 +53,6 @@ export class Artists {
 
     protected readonly coverUrl = coverUrl;
     protected readonly artists = this.music.artists.data;
+    protected readonly list = fewAtFirst(this.artists);
     protected readonly problem = this.music.artists.problem;
 }

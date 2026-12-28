@@ -1,4 +1,4 @@
-import { Component, inject, input } from '@angular/core';
+import { Component, computed, inject, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -13,7 +13,9 @@ import { LL_TRACKS } from '@litline/design/tracks';
 
 import { Song } from '@package';
 
+import { Rest } from '@common/components/rest/rest';
 import { coverUrl } from '@common/functions/cover-url.function';
+import { fewAtFirst } from '@common/functions/few-at-first.function';
 
 import { SessionStore } from '@common/stores/session.store';
 
@@ -26,7 +28,7 @@ import { PlayerStore } from '../../../player/player.store';
 /** Songs that play one after the other, from the one that is pressed */
 @Component({
     selector: 'app-song-list',
-    imports: [...LL_MENU, ...LL_TRACKS, LlCover, LlGlyph, LlIcon, LlIconButton, RouterLink, TranslocoPipe],
+    imports: [...LL_MENU, ...LL_TRACKS, LlCover, LlGlyph, LlIcon, LlIconButton, Rest, RouterLink, TranslocoPipe],
     templateUrl: './song-list.html',
 })
 export class SongList {
@@ -35,6 +37,11 @@ export class SongList {
     public readonly albumArtist = input<string>();
     /** What plays, when it is more than what this list shows: the other discs */
     public readonly all = input<Song[]>();
+    /** How many there are after these ones, which are asked for with `wanted` */
+    public readonly missing = input(0);
+    public readonly wanted = output();
+    /** How to have all of them, to play them, when some are missing */
+    public readonly whole = input<() => Promise<Song[]>>();
 
     private readonly dialog = inject(LlDialog);
 
@@ -44,6 +51,8 @@ export class SongList {
     protected readonly player = inject(PlayerStore);
     protected readonly session = inject(SessionStore);
     protected readonly coverUrl = coverUrl;
+    protected readonly list = fewAtFirst(this.songs);
+    protected readonly rest = computed(() => this.list.rest() + this.missing());
 
     protected artistsOf({ artists }: Song) {
         return artists.length === 1 && artists[0].id === this.albumArtist() ? [] : artists;
@@ -62,8 +71,21 @@ export class SongList {
             this.player.toggle();
         } else {
             const songs = this.all() ?? this.songs();
+            const whole = this.whole();
 
             this.player.play(songs, songs.indexOf(song));
+
+            if (whole) {
+                void this.player.complete(whole);
+            }
+        }
+    }
+
+    protected more() {
+        this.list.more();
+
+        if (this.missing() && !this.list.rest()) {
+            this.wanted.emit();
         }
     }
 }

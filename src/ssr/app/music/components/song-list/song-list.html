@@ -1,5 +1,5 @@
 <ol ll-track-list>
-    @for (song of songs(); track song.id) {
+    @for (song of list.shown(); track song.id) {
         <li
             ll-track
             [name]="song.title"
@@ -70,5 +70,8 @@
                 </ll-menu>
             </ng-template>
         </li>
+    }
+    @if (rest(); as rest) {
+        <li [appRest]="rest" (reached)="more()"></li>
     }
 </ol>

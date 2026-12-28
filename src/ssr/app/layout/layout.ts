@@ -11,7 +11,7 @@ import {
     untracked,
     viewChild,
 } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { Router, RouterOutlet } from '@angular/router';
 
 import { TranslocoPipe } from '@jsverse/transloco';
 
@@ -82,6 +82,10 @@ export class Layout {
     protected readonly waiting = signal(false);
     /** The logo draws itself when the page is ready */
     protected readonly drawn = signal(false);
+
+    private readonly router = inject(Router);
+    /** Somebody has pressed something, and its screen waits for its data */
+    protected readonly going = computed(() => !!this.router.currentNavigation());
 
     private readonly injector = inject(Injector);
     private readonly downloads = inject(DownloadsStore);

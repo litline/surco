@@ -1,0 +1,61 @@
+{
+    "get": {
+        "tags": [
+            "Music"
+        ],
+        "operationId": "getFilterArtists",
+        "summary": "Artists to filter by: the first ones that have some words, or the ones with these ids",
+        "parameters": [
+            {
+                "name": "q",
+                "in": "query",
+                "schema": {
+                    "type": "string",
+                    "maxLength": 100
+                }
+            },
+            {
+                "name": "ids",
+                "in": "query",
+                "schema": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "maxItems": 10
+                }
+            }
+        ],
+        "responses": {
+            "200": {
+                "description": "Done",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "../models/filter-artist.model.json"
+                            }
+                        }
+                    }
+                }
+            },
+            "400": {
+                "$ref": "../../common/responses/bad-request.response.json"
+            },
+            "401": {
+                "$ref": "../../common/responses/unauthorized.response.json"
+            },
+            "403": {
+                "$ref": "../../common/responses/forbidden.response.json"
+            },
+            "503": {
+                "$ref": "../../common/responses/unavailable.response.json"
+            },
+            "500": {
+                "$ref": "../../common/responses/internal-server-error.response.json"
+            }
+        }
+    }
+}

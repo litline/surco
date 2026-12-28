@@ -6,10 +6,13 @@ import { CommonTokens, IEnvironmentService, ILoggerService } from '../../common'
 import { migrate } from '../functions/migrate.function';
 import { IDatabase, IDatabaseService } from '../interfaces';
 
-const { Pool, types } = pg;
+const { Client, Pool, types } = pg;
 
 // Sizes are bigint, which arrive as text. Every number up to 9 PB is exact in JavaScript
 types.setTypeParser(types.builtins.INT8, Number);
+
+/** Until it tries to listen again */
+const RETRY = 5000;
 
 type Queryable = Pick<pg.Pool, 'query'>;
 
@@ -17,9 +20,11 @@ type Queryable = Pick<pg.Pool, 'query'>;
 @injectable()
 export class DatabaseService implements IDatabaseService {
     private readonly pool;
+    private listener?: pg.Client;
+    private closed = false;
 
     constructor(
-        @inject(CommonTokens.IEnvironmentService) environment: Pick<IEnvironmentService, 'databaseUrl'>,
+        @inject(CommonTokens.IEnvironmentService) private readonly environment: Pick<IEnvironmentService, 'databaseUrl'>,
         @inject(CommonTokens.ILoggerService) private readonly loggerService: ILoggerService,
     ) {
         // It does not connect until the first query
@@ -63,8 +68,41 @@ export class DatabaseService implements IDatabaseService {
         }
     }
 
-    public close() {
-        return this.pool.end();
+    /** With a connection of its own: the ones of the pool come and go */
+    public async listen(channel: string, told: () => void) {
+        const client = new Client({ connectionString: this.environment.databaseUrl, keepAlive: true });
+        let lost = false;
+
+        const again = (error?: Error) => {
+            if (lost || this.closed) {
+                return;
+            }
+
+            lost = true;
+            this.loggerService.warn('Nobody tells what changes in the database', { error });
+            told();
+            client.end().catch(() => undefined);
+            setTimeout(() => void this.listen(channel, told), RETRY).unref();
+        };
+
+        this.listener = client;
+        client.on('notification', told);
+        client.on('error', again);
+        client.on('end', () => again());
+
+        try {
+            await client.connect();
+            await client.query(`listen ${channel}`);
+            told();
+        } catch (error) {
+            again(error as Error);
+        }
+    }
+
+    public async close() {
+        this.closed = true;
+        await this.listener?.end();
+        await this.pool.end();
     }
 
     private async run<T extends object>(queryable: Queryable, sql: string, params?: unknown[]) {

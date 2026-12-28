@@ -29,6 +29,8 @@ function loaded<T extends object, A extends unknown[] = []>(
         ask(...args).catch((error: { status?: number }) => (error.status === 404 ? 'missing' : 'error')),
     );
 
+    let asked = 0;
+
     return {
         data: computed(() => {
             const now = value();
@@ -40,9 +42,20 @@ function loaded<T extends object, A extends unknown[] = []>(
 
             return typeof now === 'string' ? (now as Problem) : undefined;
         }),
-        load: async (...args) => value.set(await first(...args)),
+        load: async (...args) => {
+            const turn = ++asked;
+            const found = await first(...args);
+
+            // Somebody asked for something else meanwhile, and this one arrived later
+            if (turn === asked) {
+                value.set(found);
+            }
+        },
     };
 }
+
+/** Songs that are asked for at once, to choose among them */
+export const SONGS_PAGE = 50;
 
 /** What is published, as each screen asks for it */
 @Injectable({ providedIn: 'root' })
@@ -65,9 +78,15 @@ export class MusicStore {
     public readonly artist = loaded('ARTIST', (id: string) => this.api.artists.get(id));
     public readonly view = loaded('VIEW', this.ask.view);
     public readonly list = loaded('LIST', this.ask.list);
-    public readonly filters = loaded('FILTERS', () => this.api.songs.filters());
+    /** Without the artists: there can be thousands, and only some are seen */
+    public readonly filters = loaded('FILTERS', () => this.api.songs.filters(false));
+    /** The artists of a filter, to say how they are called */
+    public readonly chosen = loaded('CHOSEN', async (ids: string[]) => (ids.length ? this.api.songs.artists({ ids }) : []));
+    /** The ones that have what is written */
+    public readonly suggested = loaded('SUGGESTED', (q: string) => this.api.songs.artists({ q }));
+    /** The first ones */
     public readonly songs = loaded('SONGS', (filter: SongFilter, order?: SongOrder) =>
-        this.api.songs.list(filter, order),
+        this.api.songs.list(filter, order, { limit: SONGS_PAGE }),
     );
     public readonly found = loaded('FOUND', async (text: string) =>
         text ? this.api.search(text) : { artists: [], albums: [], songs: [] },

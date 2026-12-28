@@ -4,7 +4,7 @@
     </header>
     @if (albums(); as albums) {
         <ul class="surco-tiles">
-            @for (album of albums; track album.id) {
+            @for (album of list.shown(); track album.id) {
                 <li>
                     <a
                         ll-cover-tile
@@ -15,6 +15,9 @@
                         [routerLink]="['/albums', album.id]"
                     ></a>
                 </li>
+            }
+            @if (list.rest(); as rest) {
+                <li [appRest]="rest" (reached)="list.more()"></li>
             }
         </ul>
         @if (!albums.length) {

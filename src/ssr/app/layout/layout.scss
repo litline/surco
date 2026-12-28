@@ -24,9 +24,44 @@
 }
 
 .layout__body {
+    position: relative;
     display: flex;
     flex: 1;
     min-height: 0;
+}
+
+/* The line that says that something is on its way. What arrives soon does not need it */
+.layout__body--busy::after {
+    content: '';
+    position: absolute;
+    z-index: 3;
+    top: 0;
+    left: 0;
+    width: 30%;
+    height: 2px;
+    background: var(--ll-app);
+    pointer-events: none;
+    animation:
+        ll-line-run 1100ms cubic-bezier(0.5, 0, 0.5, 1) infinite alternate,
+        layout-wait 300ms backwards;
+}
+
+@keyframes layout-wait {
+    0%,
+    70% {
+        opacity: 0;
+    }
+}
+
+/* The first song brings it from below */
+.layout__player--new {
+    animation: layout-rise var(--ll-motion-glide);
+}
+
+@keyframes layout-rise {
+    from {
+        translate: 0 100%;
+    }
 }
 
 .layout__content {
@@ -165,7 +200,13 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .gate__name {
+    .gate__name,
+    .layout__player--new {
         animation: none;
+    }
+
+    .layout__body--busy::after {
+        width: 100%;
+        animation: layout-wait 300ms backwards;
     }
 }
