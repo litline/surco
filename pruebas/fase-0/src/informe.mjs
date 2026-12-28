@@ -1,4 +1,0 @@
-// Lo que contó el móvil: qué canciones acabaron, si fue con la pantalla apagada, y los cortes
-import { readFileSync } from 'node:fs';
-const l = readFileSync('tmp/registro.jsonl', 'utf8').trim().split('\n').map((x) => JSON.parse(x)).sort((a, b) => a.t.localeCompare(b.t)); const de = l.findLastIndex((x) => x.que === 'EMPIEZA'); const m = l.slice(Math.max(0, de));
-let suena; for (const [i, x] of m.entries()) { const h = x.t.slice(11, 19); if (x.que === 'pone') suena = x.id; if (x.que === 'termina') { const s = m.slice(i).find((y) => y.que === 'playing'); console.log(h, suena, x.oculta ? 'pantalla apagada' : 'pantalla encendida', s ? `hueco ${new Date(s.t) - new Date(x.t)} ms` : ''); } else if (/ERROR|EMPIEZA|FIN|pantalla|perdida|conecta|waiting|stalled|no suena|pone|entera|sin red|congelada|freeze|resume|line/.test(x.que)) console.log(h, x.que, JSON.stringify(x)); }
