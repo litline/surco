@@ -11,13 +11,15 @@ import { ArtistService } from '../src/server/music/services/artist.service';
 import { ListenService } from '../src/server/music/services/listen.service';
 import { MusicService } from '../src/server/music/services/music.service';
 import { SongService } from '../src/server/music/services/song.service';
+import { DeviceService } from '../src/server/sharing/services/device.service';
+import { SharingService } from '../src/server/sharing/services/sharing.service';
 import { UploadService } from '../src/server/uploads/services/upload.service';
 
 import { ADA } from './database.mock';
 import { getLoggerService } from './logger-service.mock';
 import { getVitral } from './vitral.mock';
 
-const TABLES = 'activity, albums, artists, covers, favorites, files, playlist_tracks, playlists, plays, tracks, views';
+const TABLES = 'activity, albums, artists, covers, favorites, files, playlist_tracks, playlists, plays, prints, sharing, tracks, views';
 
 /** Everything that Surco does with the music, over a database of the test and a Vitral in memory */
 export async function getSurco(database: IDatabase) {
@@ -31,6 +33,11 @@ export async function getSurco(database: IDatabase) {
     const music = new MusicService(database, vitral.service);
     const artists = new ArtistService(database, music);
     const songs = new SongService(database, vitral.service, music, artists);
+    const devices = new DeviceService();
+    /** Who keeps the catalogue */
+    const curators = new Set<string>();
+    const access = { permissions: async (id: string) => new Set(curators.has(id) ? (['catalog:manage'] as const) : []) };
+    const sharing = new SharingService(database, access, devices);
 
     /** A file, by its name. It arrives unless it is said */
     const upload = async (name: string, arrives = true) => {
@@ -78,12 +85,15 @@ export async function getSurco(database: IDatabase) {
         artists,
         catalog: new CatalogService(database, vitral.service),
         check: new CheckService(database, vitral.service, sync, logger),
+        curators,
+        devices,
         files: new FileService(database, vitral.service, sync),
         lists: new ListService(database, songs),
         logger,
-        listen: new ListenService(database, vitral.service),
+        listen: new ListenService(database, vitral.service, sharing, devices),
         music,
         record,
+        sharing,
         song,
         songs,
         sync,

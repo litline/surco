@@ -331,7 +331,8 @@
         "problems": {
             "offline": "There is no connection. It goes on by itself as soon as it is back.",
             "unavailable": "The music does not answer. It goes on by itself as soon as it does.",
-            "blocked": "This network does not let the music through. Try another one."
+            "blocked": "This network does not let the music through. Try another one.",
+            "slow": "This network only lets the music arrive very slowly. Download it first, or try another network."
         }
     },
     "offline": {
@@ -444,6 +445,26 @@
             "catalog:manage": "Upload and publish music",
             "members": "Decide who enters",
             "configure": "Administrate everything"
+        },
+        "sharing": {
+            "tab": "Sharing",
+            "part": "of the music came from other devices in the last 30 days",
+            "saved": "that the server did not have to send",
+            "relay": "through a relay, on networks that do not allow direct connections",
+            "now": "sharing now, with {{songs}} of {{all}} songs of the catalogue",
+            "chart": "Where the music comes from each day",
+            "chartLabel": "Bytes of each day by origin. The arrow keys go through the days, and there is a table below.",
+            "kinds": {
+                "shared": "Other devices",
+                "direct": "Server",
+                "relayed": "Server, through a relay"
+            },
+            "tries": "Another device was looked for {{tries}} times, and reached {{reached}}.",
+            "table": "See the table",
+            "day": "Day",
+            "share": "From others",
+            "none": "There is nothing to show yet. The numbers appear when someone listens.",
+            "text": "Only the sums of each day are kept: neither who listens nor which song. Each device sends its own numbers."
         }
     },
     "window": {
@@ -497,6 +518,29 @@
             "title": "Delete “{{name}}”?",
             "text": "Only your list is deleted. The songs stay in the catalogue.",
             "confirm": "Delete"
+        }
+    },
+    "settings": {
+        "title": "Settings",
+        "text": "They are kept on this device.",
+        "see": "See settings",
+        "general": "General",
+        "theme": "Appearance",
+        "themes": {
+            "system": "Same as the system",
+            "light": "Light",
+            "dark": "Dark"
+        },
+        "sharing": {
+            "title": "Sharing between devices",
+            "text": "When someone is about to listen to a song you already have here, your device passes it on directly. And you get the ones others have in the same way.",
+            "label": "Share songs with other listeners",
+            "you": "For you: the music does not depend only on the server, and keeps arriving well when many people are listening.",
+            "all": "For everyone: the server sends each song far fewer times, and more people can listen at once.",
+            "cost": "It uses part of your upload while Surco is open. On a phone, only on Wi-Fi.",
+            "privacy": "The two devices connect to each other, so each one can see the IP address of the other, but not their name. If you turn it off, you neither give nor take from others: everything comes from the server.",
+            "unable": "This app cannot connect to other devices: everything comes from the server.",
+            "notice": "Your device shares songs with other listeners, and they share with you."
         }
     },
     "ll": {

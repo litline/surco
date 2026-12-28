@@ -1,0 +1,33 @@
+{
+    "get": {
+        "tags": [
+            "Sharing"
+        ],
+        "operationId": "getSharing",
+        "summary": "How much of the music the devices give each other. Needs `members`",
+        "responses": {
+            "200": {
+                "description": "Done",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "../models/sharing.model.json"
+                        }
+                    }
+                }
+            },
+            "401": {
+                "$ref": "../../common/responses/unauthorized.response.json"
+            },
+            "403": {
+                "$ref": "../../common/responses/forbidden.response.json"
+            },
+            "500": {
+                "$ref": "../../common/responses/internal-server-error.response.json"
+            },
+            "503": {
+                "$ref": "../../common/responses/unavailable.response.json"
+            }
+        }
+    }
+}

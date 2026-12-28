@@ -1,0 +1,23 @@
+[package]
+name = "surco-relay"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "Parts of songs through a relay, for the browsers of networks that do not let connect directly. In WebAssembly"
+
+[lib]
+crate-type = ["cdylib"]
+
+[lints]
+workspace = true
+
+[dependencies]
+# The same as the one of the service that answers
+iroh = { version = "1.7.0", default-features = false, features = ["tls-ring"] }
+js-sys = "0.3"
+ring = { workspace = true, features = ["wasm32_unknown_unknown_js"] }
+serde.workspace = true
+serde_json.workspace = true
+wasm-bindgen = "=0.2.131"
+wasm-bindgen-futures = "0.4"

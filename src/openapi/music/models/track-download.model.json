@@ -20,6 +20,14 @@
         "expiresAt": {
             "type": "string",
             "format": "date-time"
+        },
+        "devices": {
+            "type": "integer",
+            "description": "Other devices that have it now, and could give it"
+        },
+        "print": {
+            "type": "string",
+            "description": "What it has to be when another device gives it: SHA-256 of the ones of its parts, one after the other. Missing until it is known"
         }
     },
     "required": [
@@ -27,6 +35,7 @@
         "type",
         "partSize",
         "token",
-        "expiresAt"
+        "expiresAt",
+        "devices"
     ]
 }

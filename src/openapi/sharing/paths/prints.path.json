@@ -1,0 +1,42 @@
+{
+    "post": {
+        "tags": [
+            "Sharing"
+        ],
+        "operationId": "savePrint",
+        "summary": "What a song is, for who has brought all of it from the server",
+        "requestBody": {
+            "required": true,
+            "content": {
+                "application/json": {
+                    "schema": {
+                        "$ref": "../requests/song-print.request.json"
+                    }
+                }
+            }
+        },
+        "responses": {
+            "204": {
+                "description": "Done"
+            },
+            "400": {
+                "$ref": "../../common/responses/bad-request.response.json"
+            },
+            "401": {
+                "$ref": "../../common/responses/unauthorized.response.json"
+            },
+            "403": {
+                "$ref": "../../common/responses/forbidden.response.json"
+            },
+            "404": {
+                "$ref": "../../common/responses/not-found.response.json"
+            },
+            "500": {
+                "$ref": "../../common/responses/internal-server-error.response.json"
+            },
+            "503": {
+                "$ref": "../../common/responses/unavailable.response.json"
+            }
+        }
+    }
+}

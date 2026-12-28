@@ -33,6 +33,8 @@ dressed with [Litline](https://github.com/litline/design).
   cut of the network only delays what had not arrived. With lock screen, queue, shuffle and repeat.
 - **It plays without network.** Records, views or single songs are kept on the device, encrypted, and Surco opens without
   its server. They go away when who listens logs out or loses the invitation.
+- **Listeners help each other.** Whoever already has a song gives it to the next one, checked and without the server
+  sending it again. On by default, with a switch, and a panel that says how much it saves.
 - **Favourites and lists of your own.** With the songs you choose, or with a filter, and then they fill by themselves.
   Nobody else sees them.
 - **An app for Linux, Windows and Android.** The same web in a window of its own. In a phone it goes on playing and
@@ -79,6 +81,7 @@ SURCO_URL=https://music.example.com npm run build:app
 flowchart LR
     browser([Browser]) -- pages and API --> surco[Surco]
     browser == songs, WebRTC or QUIC ==> transfer[Transfer service of Vitral]
+    browser == songs they already have ==> other([Other browsers])
     surco -- records, covers, sessions --> postgres[(PostgreSQL)]
     surco -- service account --> vitral[Vitral]
     surco -- login --> bia[Bia and Ory]
@@ -90,7 +93,7 @@ flowchart LR
     classDef outside fill:none,stroke:#85847c
     class surco light
     class vitral,transfer,blockio,postgres,bia service
-    class browser outside
+    class browser,other outside
 ```
 
 [Vitral](https://github.com/litline/vitral) keeps the files, with their tags and folders, and moves the bytes. It is a

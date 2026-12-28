@@ -1,0 +1,47 @@
+{
+    "type": "object",
+    "properties": {
+        "day": {
+            "type": "string",
+            "format": "date"
+        },
+        "direct": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Bytes that came straight from the server"
+        },
+        "relayed": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Bytes that came from the server through a relay"
+        },
+        "shared": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Bytes that came from other devices"
+        },
+        "tries": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Times that another device was looked for"
+        },
+        "reached": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Times that it was reached"
+        }
+    },
+    "required": [
+        "day",
+        "direct",
+        "relayed",
+        "shared",
+        "tries",
+        "reached"
+    ]
+}

@@ -23,7 +23,7 @@ describe('SongLoader', () => {
         asked.length = 0;
         pass.mockImplementation(async (song) => ({
             ...{ size: 35, type: 'audio/flac', partSize: PART },
-            ...{ token: song, expiresAt: later() },
+            ...{ token: song, devices: 0, expiresAt: later() },
         }));
         get.mockImplementation(async ({ token, part }, length) => {
             asked.push(`${token} ${part}`);
@@ -70,7 +70,7 @@ describe('SongLoader', () => {
         });
         pass.mockImplementation(async (song) => ({
             ...{ size: 200, type: '', partSize: PART },
-            ...{ token: song, expiresAt: later() },
+            ...{ token: song, devices: 0, expiresAt: later() },
         }));
         loader.want(['a']);
         await until(() => expect(asked).toHaveLength(4));
@@ -100,7 +100,7 @@ describe('SongLoader', () => {
         await until(() => expect(asked).toHaveLength(4));
         expect(pass).toHaveBeenCalledTimes(2);
 
-        pass.mockResolvedValue({ size: 35, type: '', partSize: PART, token: 'b', expiresAt: new Date().toISOString() });
+        pass.mockResolvedValue({ size: 35, type: '', partSize: PART, token: 'b', devices: 0, expiresAt: new Date().toISOString() });
         loader.want(['b']);
         await until(() => expect(asked).toHaveLength(8));
         expect(pass.mock.calls.length).toBeGreaterThan(3);
@@ -112,7 +112,7 @@ describe('SongLoader', () => {
                 throw Object.assign(new Error('gone'), { status: 404 });
             }
 
-            return { size: 35, type: '', partSize: PART, token: song, expiresAt: later() };
+            return { size: 35, type: '', partSize: PART, token: song, devices: 0, expiresAt: later() };
         });
         get.mockImplementation(async ({ token, part }, length) => {
             if (token === 'b') {
@@ -185,5 +185,84 @@ describe('SongLoader', () => {
 
         await expect(loader.read('a', 0)).rejects.toMatchObject({ status: 401 });
         expect(loader.failureOf('a')).toMatchObject({ status: 401 });
+    });
+
+    describe('with other devices', () => {
+        const gave: string[] = [];
+        const giver = (song: string, give = async (part: number) => bytesOf(song).slice(part * PART, (part + 1) * PART)) => ({
+            close: vi.fn(),
+            get: vi.fn(async (part: number) => {
+                const bytes = await give(part);
+                gave.push(`${song} ${part}`);
+
+                return bytes;
+            }),
+        });
+        const help = vi.fn();
+        const arrived = vi.fn();
+        const whole = vi.fn();
+        const keep = vi.fn(async () => {});
+
+        beforeEach(() => {
+            gave.length = 0;
+            [help, arrived, whole, keep].forEach((one) => one.mockReset());
+            loader = new SongLoader({ pass, open, onState, keep, helps: () => true, help, arrived, whole, again: 1 });
+        });
+
+        it('should take from them what does not have to be now', async () => {
+            const givers = ['a', 'b', 'c'].map((song) => giver(song));
+            givers.forEach((one) => help.mockResolvedValueOnce(one));
+            loader.want(['a', 'b', 'c']);
+
+            await until(() => expect(keep).toHaveBeenCalledTimes(3));
+            expect(gave).toHaveLength(12);
+            expect(asked).toHaveLength(0);
+            expect(arrived).toHaveBeenCalledWith(10);
+            expect(whole).not.toHaveBeenCalled();
+            await until(() => givers.forEach(({ close }) => expect(close).toHaveBeenCalled()));
+        });
+
+        it('should ask the server for what somebody waits for, meanwhile', async () => {
+            let find!: (one?: object) => void;
+            help.mockReturnValueOnce(new Promise((resolve) => (find = resolve)));
+            loader.want(['a']);
+
+            await expect(loader.read('a', 0)).resolves.toHaveProperty('bytes');
+            expect(asked).toStrictEqual(['a 0']);
+            find(giver('a'));
+            await until(() => expect(gave).toStrictEqual(['a 1', 'a 2', 'a 3']));
+        });
+
+        it('should go on with the server when the device leaves', async () => {
+            help.mockResolvedValueOnce(
+                giver('a', async (part) => {
+                    if (part === 1) {
+                        throw new Error('gone');
+                    }
+
+                    return bytesOf('a').slice(part * PART, (part + 1) * PART);
+                }),
+            );
+            loader.want(['a']);
+            await until(() => expect(asked).toStrictEqual(['a 1', 'a 2', 'a 3']));
+            await until(() => expect(keep).toHaveBeenCalledOnce());
+
+            // Nobody has it in the end
+            help.mockResolvedValue(undefined);
+            loader.want(['b']);
+            await until(() => expect(whole).toHaveBeenCalledExactlyOnceWith('b', expect.anything(), expect.anything()));
+        });
+
+        it('should not make anybody wait for a slow one', async () => {
+            const slow = giver('a', () => new Promise(() => {}));
+            help.mockResolvedValueOnce(slow);
+            loader.want(['a']);
+            await until(() => expect(slow.get).toHaveBeenCalledOnce());
+
+            await expect(loader.read('a', 0)).resolves.toHaveProperty('bytes');
+            expect(asked).toStrictEqual(['a 0']);
+            loader.want([]);
+            expect(slow.close).toHaveBeenCalled();
+        });
     });
 });

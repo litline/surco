@@ -42,6 +42,11 @@ const PATIENCE = 3000;
                     @if (me.authUrl && !session.offline()) {
                         <a ll-menu-item [href]="me.authUrl"><ll-icon>person</ll-icon> {{ 'account.profile' | transloco }}</a>
                     }
+                    @if (session.state() === 'ready') {
+                        <a ll-menu-item routerLink="/settings">
+                            <ll-icon>settings</ll-icon> {{ 'settings.title' | transloco }}
+                        </a>
+                    }
                     @if (session.administrates()) {
                         <a ll-menu-item routerLink="/admin">
                             <ll-icon>group</ll-icon> {{ 'admin.title' | transloco }}

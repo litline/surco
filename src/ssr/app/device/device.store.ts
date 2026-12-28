@@ -189,6 +189,18 @@ export class DeviceStore {
 
     /** To play it from here */
     public async open(id: string): Promise<ILocalSong | undefined> {
+        const local = await this.peek(id);
+        const song = this.songs().get(id);
+
+        if (local && song) {
+            void this.write({ ...song, usedAt: Date.now() });
+        }
+
+        return local;
+    }
+
+    /** To give it to another device: here nobody has listened to it */
+    public async peek(id: string): Promise<ILocalSong | undefined> {
         await this.turn;
         const owner = this.owner();
         const song = this.songs().get(id);
@@ -199,8 +211,6 @@ export class DeviceStore {
 
         try {
             const part = await this.parts.files.open(owner.key, id, song);
-
-            this.write({ ...song, usedAt: Date.now() });
 
             return { size: song.size, type: song.type, partSize: song.partSize, part };
         } catch {

@@ -19,8 +19,9 @@ import { AdminStore, hasPermission, IMember } from './admin.store';
 import { PersonDialog } from './components/person-dialog/person-dialog';
 import { PersonPicker } from './components/person-picker/person-picker';
 import { ProfileDialog } from './components/profile-dialog/profile-dialog';
+import { SharingPanel } from './components/sharing-panel/sharing-panel';
 
-/** Who enters and what each one can do, and how much the music takes */
+/** Who enters and what each one can do, how much the music takes, and where it is sent from */
 @Component({
     selector: 'app-admin',
     imports: [
@@ -33,6 +34,7 @@ import { ProfileDialog } from './components/profile-dialog/profile-dialog';
         LlIconButton,
         LlProgressBar,
         PersonPicker,
+        SharingPanel,
         TranslocoPipe,
     ],
     providers: [AdminStore],

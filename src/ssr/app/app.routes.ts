@@ -99,6 +99,10 @@ export const routes: Routes = [
                         loadComponent: () => import('./device/downloads/downloads').then((c) => c.DownloadsPage),
                     },
                     {
+                        path: 'settings',
+                        loadComponent: () => import('./settings/settings').then((c) => c.SettingsPage),
+                    },
+                    {
                         path: 'admin',
                         loadComponent: () => import('./admin/admin').then((c) => c.Admin),
                     },

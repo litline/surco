@@ -15,6 +15,7 @@ To start it locally, see [Quick start](../README.md#quick-start).
 | `build:package`                       | `dist/package`: what other applications install as `@litline/surco`          |
 | `start:prod`                          | Runs the build                                                               |
 | `build:app`                           | Installers of the app in `dist/app`. Needs Docker                            |
+| `build:relay`                         | `public/relay.wasm` and its code, from `native/relay`. Needs Docker          |
 | `test`                                | `test:server` (server, client and music, node) and `test:web` (Angular)      |
 | `test:coverage`                       | Both with coverage, 80% thresholds                                           |
 | `typecheck`                           | `tsc --noEmit`, including specs and mocks                                    |
@@ -28,13 +29,18 @@ To start it locally, see [Quick start](../README.md#quick-start).
 | `src/music/`   | What a song says about itself, and how songs become records. The browser and the server use it         |
 | `src/server/`  | Express + Inversify, one folder per module. `vitral/` is the only one that knows the API of Vitral     |
 | `src/ssr/`     | Angular with [Litline](https://github.com/litline/design), one folder per screen                       |
-| `native/`      | Rust: the `app`, its `link` through QUIC, and what is only of `android`                                |
+| `native/`      | Rust: the `app`, its `link` through QUIC, its `relay` for the browsers, and what is only of `android`   |
 | `mocks/`       | Fixtures of the specs (`@mocks/*`), with a Vitral in memory                                            |
 | `pruebas/`     | Phase 0: what was tried before starting. Nothing uses it                                               |
 
 **What the device keeps** is in `src/ssr/app/device/`. `DeviceStore` is the only one that writes the encrypted songs, and
 `public/sw.js` only keeps the files of the screens. With `npm start` there is nothing to keep: to see Surco open without
 its server, use `npm run build` and `npm run start:prod`.
+
+**Devices give each other songs** (`src/ssr/app/sharing/` and `src/server/sharing/`). `SongLoader` decides what each part
+comes from: another device, the transfer service or, when WebRTC does not open, the relay (`src/ssr/app/relay/`). What is
+in `relay/wasm/` and `public/relay.wasm` is built from `native/relay`: when it changes, run `npm run build:relay` and
+commit both.
 
 **What changes in Vitral waits its turn.** A change is written in PostgreSQL first (`dirty`), and `SyncService` repeats
 the calls to Vitral until both are equal. So a change is never lost because Vitral is down: the record says that it is

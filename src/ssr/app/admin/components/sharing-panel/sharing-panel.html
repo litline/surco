@@ -1,0 +1,112 @@
+<div class="numbers">
+    <div class="number number--main">
+        <span class="number__value">{{ all().sharedPart | percent }}</span>
+        <span class="ll-body-md">{{ 'admin.sharing.part' | transloco }}</span>
+    </div>
+    <div class="number">
+        <span class="number__value">{{ all().shared | bytes }}</span>
+        <span class="ll-body-sm surco-muted">{{ 'admin.sharing.saved' | transloco }}</span>
+    </div>
+    <div class="number">
+        <span class="number__value">{{ all().relayedPart | percent }}</span>
+        <span class="ll-body-sm surco-muted">{{ 'admin.sharing.relay' | transloco }}</span>
+    </div>
+    <div class="number">
+        <span class="number__value">{{ sharing().now.devices | number }}</span>
+        <span class="ll-body-sm surco-muted">
+            {{ 'admin.sharing.now' | transloco: { songs: sharing().now.songs | number, all: sharing().songs | number } }}
+        </span>
+    </div>
+</div>
+@if (all().total) {
+    <figure class="chart">
+        <figcaption>
+            <span class="ll-title-md">{{ 'admin.sharing.chart' | transloco }}</span>
+            <ul class="legend ll-body-sm">
+                @for (kind of kinds; track kind) {
+                    <li><i [class]="'key key--' + kind"></i> {{ 'admin.sharing.kinds.' + kind | transloco }}</li>
+                }
+            </ul>
+        </figcaption>
+        <div class="plot">
+            <div class="axis ll-body-sm surco-muted ll-tabular" aria-hidden="true">
+                <span>{{ top() | bytes }}</span>
+                <span>{{ top() / 2 | bytes }}</span>
+                <span>0</span>
+            </div>
+            <div
+                class="columns"
+                role="img"
+                tabindex="0"
+                [attr.aria-label]="'admin.sharing.chartLabel' | transloco"
+                (pointerleave)="chosen.set(undefined)"
+                (blur)="chosen.set(undefined)"
+                (keydown.arrowleft)="move($event, -1)"
+                (keydown.arrowright)="move($event, 1)"
+                (keydown.escape)="chosen.set(undefined)"
+            >
+                @for (day of days(); track day.day; let index = $index) {
+                    <div
+                        class="column"
+                        [class.column--chosen]="chosen() === index"
+                        (pointerenter)="chosen.set(index)"
+                        (pointerdown)="chosen.set(index)"
+                    >
+                        @for (one of day.parts; track one.kind) {
+                            <i [class]="'bar key--' + one.kind" [style.height.%]="one.height"></i>
+                        }
+                    </div>
+                }
+                @if (seen(); as day) {
+                    <div class="tip ll-body-sm" role="status" [style.--place]="day.place + '%'">
+                        <span class="surco-muted">{{ day.day | date: 'mediumDate' }}</span>
+                        @for (kind of kinds; track kind) {
+                            <span class="tip__row">
+                                <i [class]="'tip__key key--' + kind"></i>
+                                <strong class="ll-tabular">{{ day[kind] | bytes }}</strong>
+                                <span class="surco-muted">{{ 'admin.sharing.kinds.' + kind | transloco }}</span>
+                            </span>
+                        }
+                    </div>
+                }
+            </div>
+            <div class="dates ll-body-sm surco-muted" aria-hidden="true">
+                <span>{{ days()[0].day | date: 'd MMM' }}</span>
+                <span>{{ days()[days().length - 1].day | date: 'd MMM' }}</span>
+            </div>
+        </div>
+    </figure>
+    <p class="ll-body-sm surco-muted">
+        {{ 'admin.sharing.tries' | transloco: { reached: all().reached | number, tries: all().tries | number } }}
+    </p>
+    <details>
+        <summary class="ll-body-md">{{ 'admin.sharing.table' | transloco }}</summary>
+        <div class="scroll">
+            <table class="ll-body-sm ll-tabular">
+                <thead>
+                    <tr>
+                        <th scope="col">{{ 'admin.sharing.day' | transloco }}</th>
+                        @for (kind of kinds; track kind) {
+                            <th scope="col">{{ 'admin.sharing.kinds.' + kind | transloco }}</th>
+                        }
+                        <th scope="col">{{ 'admin.sharing.share' | transloco }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (day of days().slice().reverse(); track day.day) {
+                        <tr>
+                            <th scope="row">{{ day.day | date: 'd MMM' }}</th>
+                            @for (kind of kinds; track kind) {
+                                <td>{{ day[kind] | bytes }}</td>
+                            }
+                            <td>{{ day.total ? (day.sharedPart | percent) : '–' }}</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </details>
+} @else {
+    <p class="surco-muted">{{ 'admin.sharing.none' | transloco }}</p>
+}
+<p class="ll-body-sm surco-muted">{{ 'admin.sharing.text' | transloco }}</p>

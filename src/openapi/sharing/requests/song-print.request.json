@@ -1,0 +1,19 @@
+{
+    "type": "object",
+    "properties": {
+        "song": {
+            "type": "string",
+            "format": "uuid"
+        },
+        "print": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "SHA-256 of the ones of its parts, one after the other"
+        }
+    },
+    "required": [
+        "song",
+        "print"
+    ],
+    "additionalProperties": false
+}

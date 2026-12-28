@@ -33,6 +33,7 @@ import { installersModule, InstallersTokens } from './installers';
 import { listsModule, ListsTokens } from './lists';
 import { musicModule, MusicTokens } from './music';
 import { peopleModule, PeopleTokens } from './people';
+import { sharingModule, SharingTokens } from './sharing';
 import { startBackground } from './start-background.function';
 import { uploadsModule, UploadsTokens } from './uploads';
 import { vitralModule } from './vitral';
@@ -53,6 +54,7 @@ appContainer.load(
     listsModule,
     musicModule,
     peopleModule,
+    sharingModule,
     uploadsModule,
     vitralModule,
 );
@@ -89,6 +91,7 @@ const api: IHTTPController = {
         CatalogTokens.ICatalogController,
         UploadsTokens.IUploadsController,
         UploadsTokens.IConnectionsController,
+        SharingTokens.ISharingController,
         PeopleTokens.IAccessController,
         InstallersTokens.IInstallersController,
     ].map((token) => appContainer.get<IHTTPController>(token)),
@@ -122,7 +125,7 @@ server.app.use(
         redirect: false,
         // The only ones that change without changing their name
         setHeaders: (response, path) =>
-            /(sw\.js|\.webmanifest|index\.csr\.html)$/.test(path) && response.setHeader('Cache-Control', 'no-cache'),
+            /(sw\.js|relay\.wasm|\.webmanifest|index\.csr\.html)$/.test(path) && response.setHeader('Cache-Control', 'no-cache'),
     }),
 );
 

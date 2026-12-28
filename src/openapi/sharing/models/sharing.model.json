@@ -1,0 +1,42 @@
+{
+    "type": "object",
+    "properties": {
+        "now": {
+            "type": "object",
+            "properties": {
+                "devices": {
+                    "type": "integer",
+                    "description": "Open, and with sharing on"
+                },
+                "people": {
+                    "type": "integer"
+                },
+                "songs": {
+                    "type": "integer",
+                    "description": "Different ones that they have"
+                }
+            },
+            "required": [
+                "devices",
+                "people",
+                "songs"
+            ]
+        },
+        "songs": {
+            "type": "integer",
+            "description": "Songs that can be listened to"
+        },
+        "days": {
+            "type": "array",
+            "items": {
+                "$ref": "./sharing-day.model.json"
+            },
+            "description": "The last 30, the oldest one first"
+        }
+    },
+    "required": [
+        "now",
+        "songs",
+        "days"
+    ]
+}

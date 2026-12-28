@@ -6,6 +6,7 @@ import { CommonTokens } from '@common/common.tokens';
 import { ConnectionService } from '@common/services/connection.service';
 
 import { DeviceStore } from '../device/device.store';
+import { SharingStore } from '../sharing/sharing.store';
 
 import { SongLoader } from './song-loader.class';
 
@@ -19,25 +20,34 @@ interface IRefused {
 export class LoaderService extends SongLoader {
     /** How it goes with the transfer service */
     public readonly state: Signal<QueueState>;
+    /** Through a relay: it arrives slower than it plays */
+    public readonly relayed: Signal<boolean>;
     /** The last one that could not be asked for, and why */
     public readonly refused: Signal<IRefused | undefined>;
 
     constructor() {
         const api = inject(CommonTokens.API);
-        const connection = inject(ConnectionService);
+        const connections = inject(ConnectionService);
         const device = inject(DeviceStore);
+        const sharing = inject(SharingStore);
         const state = signal<QueueState>('idle');
         const refused = signal<IRefused | undefined>(undefined);
 
         super({
             pass: (id) => api.songs.download(id),
-            open: () => connection.open(),
+            open: () => connections.open(true),
             onState: (now) => state.set(now),
             find: (id) => device.open(id),
             keep: (id, file, parts) => device.keep(id, file, parts),
+            helps: (pass) => sharing.canBorrow(pass),
+            help: (id, pass) => sharing.borrow(id, pass),
+            arrived: (bytes, connection) =>
+                sharing.count(connection ? (connections.isRelayed(connection) ? 'relayed' : 'direct') : 'shared', bytes),
+            whole: (id, pass, parts) => void sharing.vouch(id, pass, parts),
             refused: (id, error) => refused.set({ id, error }),
         });
         this.state = state.asReadonly();
+        this.relayed = connections.relayed;
         this.refused = refused.asReadonly();
     }
 }

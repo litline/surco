@@ -46,6 +46,14 @@ export function getApi() {
         },
         uploads: { known: vi.fn().mockResolvedValue([]), create: no(), complete: no(), cancel: no() },
         connections: { settings: no(), connect: no(), node: no() },
+        sharing: {
+            stats: no(),
+            setSongs: vi.fn().mockResolvedValue(undefined),
+            connect: no(),
+            answer: vi.fn().mockResolvedValue(undefined),
+            savePrint: vi.fn().mockResolvedValue(undefined),
+            report: vi.fn().mockResolvedValue(undefined),
+        },
         installers: vi.fn().mockResolvedValue([]),
     } as unknown as Mocked<Pick<SurcoApiClient, keyof SurcoApiClient>>;
 }

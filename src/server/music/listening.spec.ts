@@ -137,6 +137,7 @@ describe('What listeners find', () => {
             type: '',
             partSize: 65_536,
             token: `for ${ids[0]}`,
+            devices: 0,
             expiresAt: 'later',
         });
         expect(surco.vitral.requests.find(({ path }) => path.endsWith('/download'))!.person).toBe(BOB);

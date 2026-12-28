@@ -1,0 +1,214 @@
+@use '@litline/design' as ll;
+
+/* Checked against both backgrounds, also for who does not tell colours apart */
+:host {
+    --shared: light-dark(#257de0, #338ced);
+    --direct: light-dark(#f47230, #e76624);
+    --relayed: light-dark(#00b894, #00a888);
+
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--ll-space-lg);
+}
+
+.numbers {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--ll-space-lg);
+}
+
+.number {
+    display: grid;
+    align-content: start;
+    gap: 4px;
+}
+
+.number__value {
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.number--main {
+    grid-column: 1 / -1;
+
+    .number__value {
+        font-size: 52px;
+        line-height: 1;
+    }
+}
+
+.key--shared {
+    background: var(--shared);
+}
+
+.key--direct {
+    background: var(--direct);
+}
+
+.key--relayed {
+    background: var(--relayed);
+}
+
+.chart {
+    display: grid;
+    gap: var(--ll-space-md);
+    margin: 0;
+
+    figcaption {
+        display: grid;
+        gap: 8px;
+    }
+}
+
+.legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 18px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+    }
+}
+
+.key {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+}
+
+.plot {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 6px 10px;
+}
+
+.axis {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    margin-block: -0.7em;
+    text-align: end;
+}
+
+.columns {
+    position: relative;
+    display: flex;
+    height: 200px;
+    border-bottom: 1px solid var(--ll-rule);
+    background: linear-gradient(var(--ll-seam), var(--ll-seam)) 0 0 / 100% 1px no-repeat,
+        linear-gradient(var(--ll-seam), var(--ll-seam)) 0 50% / 100% 1px no-repeat;
+
+    &:focus-visible {
+        @include ll.focused(4px);
+    }
+}
+
+/* All of its place answers, not only what is painted */
+.column {
+    display: flex;
+    flex: 1;
+    flex-direction: column-reverse;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+    padding-inline: 1px;
+
+    &--chosen {
+        background: var(--ll-hover);
+    }
+}
+
+.bar {
+    flex: none;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 24px;
+    min-height: 1px;
+
+    &:last-child {
+        border-radius: 4px 4px 0 0;
+    }
+
+    /* The gap is not of the data */
+    &:not(:first-child) {
+        margin-bottom: -2px;
+        border-bottom: 2px solid var(--ll-body);
+    }
+}
+
+.dates {
+    display: flex;
+    grid-column: 2;
+    justify-content: space-between;
+}
+
+.tip {
+    position: absolute;
+    z-index: 1;
+    bottom: calc(100% + 8px);
+    left: clamp(0px, calc(var(--place) - 105px), calc(100% - 210px));
+    display: grid;
+    gap: 3px;
+    box-sizing: border-box;
+    width: 210px;
+    padding: 10px 12px;
+    border: 1px solid var(--ll-seam);
+    background: var(--ll-raised);
+    pointer-events: none;
+}
+
+.tip__row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.tip__key {
+    flex: none;
+    width: 12px;
+    height: 3px;
+}
+
+summary {
+    cursor: pointer;
+}
+
+.scroll {
+    margin-top: var(--ll-space-md);
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th,
+td {
+    padding: 7px 8px;
+    border-bottom: 1px solid var(--ll-seam);
+    font-weight: 400;
+    text-align: end;
+    white-space: nowrap;
+
+    &:first-child {
+        text-align: start;
+    }
+}
+
+thead th {
+    color: var(--ll-ink-soft);
+}
+
+@media (max-width: 767px) {
+    .numbers {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--ll-space-md);
+    }
+}

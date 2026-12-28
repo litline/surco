@@ -238,8 +238,10 @@ Una carpeta es un nombre y una regla. No tiene carátula, ni fecha, ni foto, y n
 | `favorites` | Las canciones favoritas de cada oyente |
 | `playlists` | Sus listas. La que lleva un filtro se llena sola; la que no, tiene las canciones que le pongan |
 | `playlist_tracks` | Las canciones de esas listas, en orden |
+| `prints` | La huella de cada canción, y quién la ha dicho. Con ella se comprueba [lo que da otro dispositivo](#entre-dispositivos) |
+| `sharing` | Bytes de cada día, según de dónde llegaron. Solo sumas |
 
-Las tres últimas son de cada persona y nunca tocan el catálogo. Una canción es de un solo álbum. Una suelta es un álbum de tipo sencillo.
+`favorites`, `playlists` y `playlist_tracks` son de cada persona y nunca tocan el catálogo. Una canción es de un solo álbum. Una suelta es un álbum de tipo sencillo.
 
 ## 5. Subir
 
@@ -344,10 +346,52 @@ El tamaño de la parte va dentro del permiso firmado, y el servicio de transfere
 
 ### Lo que hay que respetar
 
-- **Si la red no deja conectar, no suena.** Se dice claro, y se ofrece lo que ya está en el dispositivo.
+- **Si la red no deja conectar, llega muy despacio**, por [un relay](#el-relay), y se dice.
 - **Surco no deja sin sitio a Vitral.** Su servicio admite 120 conexiones. Surco da 4 a cada oyente y 12 más a un curador mientras sube. Vitral no deja pasar de 16 por persona, y entre todos comparten las 80 de quien viene sin cuenta de Vitral.
-- **Un oyente puede ver la IP pública de tu casa.** Es lo que tiene ir directo. Por eso, solo con invitación.
+- **Un oyente puede ver la IP pública de tu casa.** Es lo que tiene ir directo. Por eso, solo con invitación. Y otro oyente puede ver la tuya, si [se comparte entre dispositivos](#entre-dispositivos).
 - **Quitar el acceso** para lo que suena en cuanto Surco lo nota: al contar la escucha, o al pedir otra canción. En la prueba, 29 segundos.
+
+### Entre dispositivos
+
+Quien ya tiene una canción guardada se la da a quien la pide, para que no salga todo del servidor. Con 100 oyentes y un solo servidor, lo que se agota antes son sus conexiones.
+
+```mermaid
+sequenceDiagram
+    participant B as Quien quiere oírla
+    participant S as Surco
+    participant A as Quien ya la tiene
+    A->>S: Estoy aquí, y tengo estas canciones
+    B->>S: Quiero oír esta canción
+    S-->>B: Permiso, cuántos la tienen y su huella
+    B->>S: Mi descripción de WebRTC
+    S->>A: ¿Se la das?
+    A-->>S: La suya
+    S-->>B: Y ya se conocen
+    A->>B: Las huellas de las partes, y las partes
+```
+
+- **Surco sabe quién tiene qué**, así que no hace falta Kademlia, que resuelve justo no tener a quién preguntar. Vive en memoria: es lo que hay abierto ahora.
+- **Nadie espera por esto.** Mientras se busca un dispositivo, lo que se está oyendo sale del servidor. Si el otro se va, tarda, o da menos de 128 KB/s, sigue el servidor por donde iba.
+- **Nadie puede colar otro audio.** La huella de una canción es el SHA-256 de los de sus partes. La dice quien la ha traído entera del servidor, y vale si la dice un curador o coinciden dos personas. Hasta entonces, esa canción solo sale del servidor.
+- **Hace falta permiso igual.** Surco no pone en contacto a nadie por una canción que no pueda oír.
+- **Encendido por defecto**, con un aviso la primera vez y su interruptor en Ajustes. Apagado, ni se da ni se recibe, y así ningún oyente ve esa IP.
+- **Lo paga quien lo da**, así que un móvil solo da con wifi, y nadie con el ahorro de datos puesto. Da como mucho a 3 a la vez, y desde una sola pestaña.
+- **La aplicación de Linux no participa**: no tiene WebRTC.
+- **Se mide** en Administrar: cuánto llega de otros, del servidor y por el relay. Las cifras las manda cada dispositivo, así que sirven para decidir, no para fiarse de ellas a ciegas.
+
+### El relay
+
+Cuando WebRTC no abre tres veces seguidas, la web baja [iroh](https://iroh.computer) compilado para el navegador (850 KB) y pide las partes por un relay suyo, como la aplicación de Linux. Va cifrado de extremo a extremo. Cada minuto vuelve a probar lo directo, y las subidas no lo usan.
+
+**Es un último recurso, no una solución.** Los relays públicos son gratis, no prometen nada y dan 43 KB/s **a todos juntos**, porque el límite es de la conexión del servicio de Vitral con el relay. Un FLAC necesita unos 125 KB/s; uno de 30 MB tarda 12 minutos.
+
+| Relay | Velocidad |
+|---|---|
+| Público, Estados Unidos | 43 KB/s |
+| Público, Europa | 43 KB/s |
+| Propio y sin límite, en local | 5-8 MB/s |
+
+**Decidido: se queda el público.** Uno propio no sería lento, y Vitral ya admite otros en `RELAY_URLS`, pero necesita un puerto abierto en casa, porque por Cloudflare no puede ir audio.
 
 ### Las aplicaciones
 
@@ -468,13 +512,14 @@ A la izquierda, un menú; en el móvil, abajo. El reproductor está siempre a la
 | Tuyo | [Favoritos y listas](#tuyo) |
 | Sonando | Carátula, progreso y cola, sobre el cristal oscuro de Litline |
 | **Catálogo** | Subir, borradores, publicado, retirado, sueltos, vistas de Inicio y papelera. Solo con su permiso |
-| **Administrar** | Personas, perfiles y espacio. La actividad se apunta, y falta su pantalla. Solo para quien puede |
+| Ajustes | Idioma, aspecto y [compartir entre dispositivos](#entre-dispositivos). En el menú de la cuenta |
+| **Administrar** | Personas, perfiles, espacio y reparto. La actividad se apunta, y falta su pantalla. Solo para quien puede |
 
 - `/artistas/<artista>` y `/artistas/<artista>/<álbum>` son direcciones que se pueden guardar.
 - **La línea encendida es lo que suena:** el progreso de la canción. Lo descargado y lo pausado se dicen con un símbolo, no con otro color.
 - **Si Vitral no responde**, solo suena lo que está en el dispositivo. Administrar dice qué pasa.
 
-Se instala como aplicación desde Chrome y Edge, además de [las propias](#las-aplicaciones). Idioma y tema se cambian arriba, en cualquier pantalla.
+Se instala como aplicación desde Chrome y Edge, además de [las propias](#las-aplicaciones). El tema también se cambia arriba, en cualquier pantalla. El idioma, sin haber entrado, también.
 
 ### Tuyo
 
@@ -651,6 +696,19 @@ La de Linux, en Ubuntu 24.04 con una pantalla virtual, y el AppImage en uno sin 
 - **El AppImage habría salido mudo.** Ahora lleva los descodificadores dentro, y por eso pesa 144 MB; el deb, 10 MB, porque usa los del sistema.
 - **La cabecera desaparecía** al cambiar de pantalla con movimiento. En ella se cambia sin él.
 - **Saltar muy lejos espera** a que baje lo de en medio: 3 s en local con un FLAC de 38 MB. En MP3 apenas se nota.
+
+### Resultados de compartir entre dispositivos
+
+En local: Surco compilado, PostgreSQL y el servicio de transferencias de Vitral de verdad; Ory y la API de Vitral, simulados. Dos Chrome distintos en el mismo ordenador.
+
+| Prueba | Resultado |
+|---|---|
+| Uno escucha un disco de dos canciones y 32 MB. Después, el otro | Al segundo, el servidor solo le manda 3 MB: el 90 % se lo da el primero |
+| Las cifras de Administrar | Coinciden al byte con lo que mandó el servidor |
+| Se apaga el interruptor | Deja de ofrecerse al momento |
+| Chrome sin UDP | Entra por el relay a los 16 s, y avisa de que irá despacio |
+
+**Sin probar:** dos casas distintas, un móvil, Firefox, y muchos oyentes a la vez.
 
 El logo y su animación van en paralelo, en Litline. Ninguna fase los espera.
 

@@ -81,12 +81,12 @@ Se puede repetir sin perder nada. Para cambiar la contraseña, cámbiala en los 
 
 ## 6. Darte permiso
 
-Los primeros administradores están en `access/surco/administrators.json`, por su usuario de Bia. Una tarea les da su perfil cada 10 minutos, y nunca se lo quita a nadie: el resto de la gente se lleva desde Surco, en Administración.
+Los primeros administradores están en `access/administrators/administrators.json`, por su usuario de Bia. Una tarea les da su perfil cada 10 minutos, y nunca se lo quita a nadie: el resto de la gente se lleva desde Surco, en Administración.
 
 Para no esperar:
 
 ```bash
-kubectl -n identity create job --from=cronjob/surco-administrators surco-administrators-manual
+kubectl -n identity create job --from=cronjob/app-administrators app-administrators-manual
 ```
 
 ## 7. Las aplicaciones
@@ -106,7 +106,7 @@ kubectl -n surco get pods && curl -s https://surco.litline.dev/health-check
 
 Después entra en `https://surco.litline.dev`, sube un disco y publícalo.
 
-**Si la subida dice que Vitral no responde**, mira si su cuenta ya tiene perfil: la tarea que lo escribe pasa cada 10 minutos.
+**Si no deja guardar, o la subida dice que Vitral no responde**, mira si la cuenta de Surco ya tiene perfil en Vitral: la tarea que lo escribe pasa cada 10 minutos, y antes tienen que existir los perfiles de Vitral, que crea la del paso 6.
 
 ```bash
 kubectl -n identity logs job/$(kubectl -n identity get jobs -o name | grep vitral-applications | tail -1 | cut -d/ -f2)

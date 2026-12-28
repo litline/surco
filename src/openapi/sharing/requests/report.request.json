@@ -1,0 +1,48 @@
+{
+    "type": "object",
+    "properties": {
+        "direct": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "maximum": 5000000000,
+            "description": "Bytes that came straight from the server"
+        },
+        "relayed": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "maximum": 5000000000,
+            "description": "Bytes that came from the server through a relay"
+        },
+        "shared": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "maximum": 5000000000,
+            "description": "Bytes that came from other devices"
+        },
+        "tries": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "maximum": 1000000,
+            "description": "Times that another device was looked for"
+        },
+        "reached": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "maximum": 1000000,
+            "description": "Times that it was reached"
+        }
+    },
+    "required": [
+        "direct",
+        "relayed",
+        "shared",
+        "tries",
+        "reached"
+    ],
+    "additionalProperties": false
+}

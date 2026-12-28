@@ -37,6 +37,7 @@ import { DownloadsStore } from '../device/downloads.store';
 import { isApp } from '../native/is-app.function';
 import { PlayerBar } from '../player/components/player-bar/player-bar';
 import { PlayerStore } from '../player/player.store';
+import { SharingStore } from '../sharing/sharing.store';
 
 import { AppNav } from './components/app-nav/app-nav';
 
@@ -81,6 +82,7 @@ export class Layout {
     protected readonly drawn = signal(false);
 
     private readonly downloads = inject(DownloadsStore);
+    private readonly sharing = inject(SharingStore);
     private readonly url = currentUrl();
     private readonly path = computed(() => this.url().split(/[?#]/)[0]);
 
@@ -96,6 +98,7 @@ export class Layout {
                 if (state === 'ready') {
                     this.player.start();
                     this.downloads.start();
+                    this.sharing.start();
                 } else if (state === 'forbidden') {
                     this.player.forget();
                 } else {

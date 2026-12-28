@@ -53,6 +53,7 @@ describe('UploadPage', () => {
 
     beforeEach(() => {
         put.mockImplementation(async ({ onBytes }, data) => onBytes(data.length));
+        vi.stubGlobal('RTCPeerConnection', class {});
         vi.spyOn(RtcConnection, 'open').mockImplementation(async (_stun, connect) => {
             await connect('offer');
             return { put, close: () => {}, roundTrip: async () => undefined } as unknown as RtcConnection;

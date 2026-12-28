@@ -30,6 +30,8 @@ import { Mine } from '../types/mine.type';
 import { NodeAccess } from '../types/node-access.type';
 import { PhotoWrite } from '../types/photo-write.type';
 import { SearchResults } from '../types/search-results.type';
+import { Sharing } from '../types/sharing.type';
+import { SharingReport } from '../types/sharing-report.type';
 import { SongFilter } from '../types/song-filter.type';
 import { SongOrder } from '../types/song-order.type';
 import { Song } from '../types/song.type';
@@ -218,6 +220,26 @@ export class SurcoApiClient {
         /** For the app, with QUIC: where the transfer service is, and the permission of this device */
         node: (endpoint: string): Promise<NodeAccess> =>
             this.answer(this.client.POST('/api/connections/node', { body: { endpoint } })),
+    };
+
+    /** Songs that a device gives another. `GET /api/sharing/events` is for an `EventSource` */
+    public readonly sharing = {
+        /** Needs the permission `members` */
+        stats: (): Promise<Sharing> => this.answer(this.client.GET('/api/sharing')),
+        /** What this device has, once its events are open */
+        setSongs: (id: string, songs: string[]): Promise<void> =>
+            this.answer(this.client.PUT('/api/sharing/devices/{id}', { params: { path: { id } }, body: { songs } })),
+        /** Gives an offer of WebRTC, and takes the answer of a device that has the song */
+        connect: (song: string, sdp: string): Promise<{ sdp: string }> =>
+            this.answer(this.client.POST('/api/sharing/offers', { body: { song, sdp } })),
+        /** Without `sdp`, this device can not now */
+        answer: (id: string, sdp?: string): Promise<void> =>
+            this.answer(this.client.POST('/api/sharing/offers/{id}/answer', { params: { path: { id } }, body: { sdp } })),
+        savePrint: (song: string, print: string): Promise<void> =>
+            this.answer(this.client.POST('/api/sharing/prints', { body: { song, print } })),
+        /** It ends although the page is closed */
+        report: (body: SharingReport): Promise<void> =>
+            this.answer(this.client.POST('/api/sharing/reports', { body, keepalive: true })),
     };
 
     /** The last installer of the app for each system. For anybody */

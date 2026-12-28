@@ -13,6 +13,7 @@ import {
 import { TrackDownload } from '@package';
 
 import { ILocalSong, ISongFile } from '../device/interfaces/device.interface';
+import { ISongGiver } from '../sharing/interfaces/sharing.interface';
 
 /** Connections of each listener. The transfer service has them counted */
 const CONNECTIONS = 4;
@@ -24,12 +25,17 @@ const MEMORY = 200 * 1024 * 1024;
 const MARGIN = 15_000;
 /** Until what failed is asked for again, in ms */
 const AGAIN = 2000;
+/** Songs that other devices are giving at once: this one, and the next one */
+const HELPERS = 2;
+/** ms that somebody waits for a device. After this, the server gives that part too */
+const HURRY = 700;
 
 type Bytes = Uint8Array<ArrayBuffer>;
 
 interface IWaiting {
     song: string;
     part: number;
+    since: number;
     resolve(bytes: Bytes): void;
     reject(error: unknown): void;
 }
@@ -53,6 +59,13 @@ interface ISong {
     /** Parts that are arriving */
     busy: Set<number>;
     have: number;
+    /** Another device has it. The server only gives what can not wait */
+    help?: 'asked' | 'given' | 'none';
+    giver?: ISongGiver;
+    /** Some of it came from another device */
+    helped?: boolean;
+    /** It has been said what it is */
+    vouched?: boolean;
     /** Where it is being listened to: what comes after it is the first that is needed */
     focus: number;
 }
@@ -65,6 +78,13 @@ export interface ISongLoaderOptions {
     find?(song: string): Promise<ILocalSong | undefined>;
     /** One that has arrived whole */
     keep?(song: string, file: ISongFile, parts: Bytes[]): Promise<void>;
+    /** Whether another device could give it, and the one that does */
+    helps?(pass: TrackDownload): boolean;
+    help?(song: string, pass: TrackDownload): Promise<ISongGiver | undefined>;
+    /** Bytes that have arrived, and through where. Without connection, another device gave them */
+    arrived?(bytes: number, connection?: IConnection): void;
+    /** All of it has come from the server */
+    whole?(song: string, pass: TrackDownload, parts: Bytes[]): void;
     /** It is not there, or not for this person. Nobody may be waiting for it */
     refused?(song: string, error: unknown): void;
     /** ms until what failed is asked for again */
@@ -111,7 +131,12 @@ export class SongLoader implements IPartJob {
     private settle() {
         const all = new Set([...this.wanted, ...this.aside]);
 
-        this.songs.forEach((_, id) => !all.has(id) && this.songs.delete(id));
+        this.songs.forEach((song, id) => {
+            if (!all.has(id)) {
+                this.songs.delete(id);
+                song.giver?.close();
+            }
+        });
         this.waiting = this.waiting.filter((one) => {
             const kept = this.songs.has(one.song);
 
@@ -202,8 +227,8 @@ export class SongLoader implements IPartJob {
     // What the queue of Vitral asks for
 
     public get left() {
-        const urgent = this.waiting.filter(({ song, part }) => !this.songs.get(song)?.busy.has(part)).length;
-        const rest = this.toBring().reduce(
+        const urgent = this.urgent().length;
+        const rest = this.fromServer().reduce(
             (sum, { pass, have, busy }) => sum + partCount(pass!.size, pass!.partSize) - have - busy.size,
             0,
         );
@@ -212,21 +237,17 @@ export class SongLoader implements IPartJob {
     }
 
     public next() {
-        const urgent = this.waiting.find(({ song, part }) => !this.songs.get(song)?.busy.has(part));
+        const [urgent] = this.urgent();
 
         if (urgent) {
             return this.take(this.songs.get(urgent.song)!, urgent.part);
         }
 
-        for (const song of this.toBring()) {
-            const total = partCount(song.pass!.size, song.pass!.partSize);
+        for (const song of this.fromServer()) {
+            const part = this.missing(song);
 
-            for (let step = 0; step < total; step++) {
-                const part = (song.focus + step) % total;
-
-                if (!song.parts[part] && !song.busy.has(part)) {
-                    return this.take(song, part);
-                }
+            if (part !== undefined) {
+                return this.take(song, part);
             }
         }
 
@@ -278,23 +299,8 @@ export class SongLoader implements IPartJob {
 
         this.running.delete(id);
         song.busy.delete(part);
-
-        if (!song.parts[part]) {
-            song.parts[part] = bytes;
-            song.have++;
-            void this.keep(song);
-        }
-
-        this.waiting = this.waiting.filter((one) => {
-            const mine = one.song === song.id && one.part === part;
-
-            if (mine) {
-                one.resolve(bytes);
-            }
-
-            return !mine;
-        });
-        this.move();
+        this.options.arrived?.(bytes.length, connection);
+        this.arrive(song, part, bytes);
     }
 
     /** The next try asks for another permission */
@@ -321,6 +327,113 @@ export class SongLoader implements IPartJob {
         }
     }
 
+    private arrive(song: ISong, part: number, bytes: Bytes) {
+        // The server and another device may have given the same one
+        if (!song.parts[part]) {
+            song.parts[part] = bytes;
+            song.have++;
+            void this.keep(song);
+        }
+
+        this.waiting = this.waiting.filter((one) => {
+            const mine = one.song === song.id && one.part === part;
+
+            if (mine) {
+                one.resolve(bytes);
+            }
+
+            return !mine;
+        });
+        this.move();
+    }
+
+    // What other devices give
+
+    /** Asks for the ones that are missing, in order, while there is somebody free to give */
+    private askHelp() {
+        const { helps, help } = this.options;
+        const songs = this.toBring();
+
+        songs.forEach((song) => {
+            song.help ??= helps?.(song.pass!) ? 'asked' : 'none';
+        });
+
+        let free = HELPERS - [...this.songs.values()].filter(({ giver, help }) => giver || help === 'given').length;
+
+        for (const song of songs) {
+            if (free > 0 && song.help === 'asked') {
+                free--;
+                song.help = 'given';
+                void this.takeFrom(song, help!(song.id, song.pass!));
+            }
+        }
+    }
+
+    /** One part after the other. What it does not give, the server does */
+    private async takeFrom(song: ISong, asking: Promise<ISongGiver | undefined>) {
+        const wanted = () => this.songs.get(song.id) === song;
+
+        try {
+            const giver = await asking;
+
+            song.giver = giver;
+
+            for (let part = this.wish(song); giver && wanted() && part !== undefined; part = this.wish(song)) {
+                const bytes = await giver.get(part);
+
+                song.helped = true;
+                this.options.arrived?.(bytes.length);
+                this.arrive(song, part, bytes);
+            }
+        } catch {
+            // It left, it was too slow, or it was not what it said
+        } finally {
+            song.giver?.close();
+            song.giver = undefined;
+            song.help = 'none';
+
+            if (wanted()) {
+                this.move();
+            }
+        }
+    }
+
+    /** What somebody waits for, or what comes next */
+    private wish(song: ISong) {
+        const urgent = this.waiting.find((one) => one.song === song.id && !song.busy.has(one.part));
+
+        return urgent?.part ?? this.missing(song);
+    }
+
+    /** From where it is being listened to */
+    private missing({ pass, parts, busy, focus }: ISong) {
+        const total = partCount(pass!.size, pass!.partSize);
+
+        for (let step = 0; step < total; step++) {
+            const part = (focus + step) % total;
+
+            if (!parts[part] && !busy.has(part)) {
+                return part;
+            }
+        }
+
+        return undefined;
+    }
+
+    /** What the server has to give now, because somebody waits for it. A device that is giving has a moment to do it */
+    private urgent() {
+        return this.waiting.filter(({ song: id, part, since }) => {
+            const song = this.songs.get(id);
+
+            return !song?.busy.has(part) && (!song?.giver || Date.now() - since >= HURRY);
+        });
+    }
+
+    /** The ones that no other device is going to give */
+    private fromServer() {
+        return this.toBring().filter(({ help }) => help !== 'asked' && help !== 'given');
+    }
+
     private song(id: string) {
         let song = this.songs.get(id);
 
@@ -339,8 +452,13 @@ export class SongLoader implements IPartJob {
         }
 
         return new Promise<Bytes>((resolve, reject) => {
-            this.waiting.push({ song: song.id, part, resolve, reject });
+            this.waiting.push({ song: song.id, part, since: Date.now(), resolve, reject });
             this.move();
+
+            if (song.giver) {
+                setTimeout(() => this.move(), HURRY);
+            }
+
             // Somebody is listening to silence
             this.queue.wake();
         });
@@ -355,6 +473,8 @@ export class SongLoader implements IPartJob {
 
     /** Connections are only open while there is something to bring */
     private move() {
+        this.askHelp();
+
         if (this.left || this.running.size) {
             this.queue.add(this);
         } else {
@@ -418,6 +538,12 @@ export class SongLoader implements IPartJob {
 
         if (pass && !keeping && have === partCount(pass.size, pass.partSize)) {
             song.keeping = true;
+
+            if (!song.helped && !song.vouched) {
+                song.vouched = true;
+                this.options.whole?.(id, pass, parts as Bytes[]);
+            }
+
             await this.options.keep?.(id, pass, parts as Bytes[]);
             song.keeping = false;
         }

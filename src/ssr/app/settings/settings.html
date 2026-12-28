@@ -1,0 +1,53 @@
+<main class="surco-main">
+    <header class="surco-header">
+        <div>
+            <h1 class="ll-headline-lg">{{ 'settings.title' | transloco }}</h1>
+            <p class="ll-body-md surco-muted">{{ 'settings.text' | transloco }}</p>
+        </div>
+    </header>
+    <section class="part">
+        <h2 class="ll-title-md">{{ 'settings.general' | transloco }}</h2>
+        <div class="part__fields">
+            <ll-form-field>
+                <ll-label>{{ 'header.language' | transloco }}</ll-label>
+                <!-- The page comes again from the server -->
+                <ll-select
+                    [value]="language"
+                    [disabled]="session.offline()"
+                    (selectionChange)="speak($any($event.value))"
+                >
+                    @for (one of languages; track one) {
+                        <ll-option [value]="one">{{ 'header.languages.' + one | transloco }}</ll-option>
+                    }
+                </ll-select>
+            </ll-form-field>
+            <ll-form-field>
+                <ll-label>{{ 'settings.theme' | transloco }}</ll-label>
+                <ll-select [value]="theme.mode()" (selectionChange)="theme.setMode($any($event.value))">
+                    @for (one of themes; track one) {
+                        <ll-option [value]="one">{{ 'settings.themes.' + one | transloco }}</ll-option>
+                    }
+                </ll-select>
+            </ll-form-field>
+        </div>
+    </section>
+    <section class="part">
+        <h2 class="ll-title-md">{{ 'settings.sharing.title' | transloco }}</h2>
+        <p class="part__text ll-body-md">{{ 'settings.sharing.text' | transloco }}</p>
+        @if (sharing.able()) {
+            <ll-slide-toggle [checked]="sharing.enabled()" (change)="sharing.set($event.checked)">
+                {{ 'settings.sharing.label' | transloco }}
+            </ll-slide-toggle>
+        } @else {
+            <p class="part__text ll-body-md surco-muted">{{ 'settings.sharing.unable' | transloco }}</p>
+        }
+        <ul class="reasons">
+            @for (reason of reasons; track reason.key) {
+                <li class="ll-body-sm">
+                    <ll-icon size="20">{{ reason.icon }}</ll-icon>
+                    <span class="surco-muted">{{ 'settings.sharing.' + reason.key | transloco }}</span>
+                </li>
+            }
+        </ul>
+    </section>
+</main>

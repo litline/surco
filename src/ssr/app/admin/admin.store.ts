@@ -4,7 +4,7 @@ import { TranslocoService } from '@jsverse/transloco';
 
 import { ApplicationMember } from '@litline/bia';
 
-import { Access, Catalog, Permission, Person, Profile } from '@package';
+import { Access, Catalog, Permission, Person, Profile, Sharing } from '@package';
 
 import { CommonTokens } from '@common/common.tokens';
 import { SessionStore } from '@common/stores/session.store';
@@ -45,6 +45,9 @@ export class AdminStore {
     /** Only for who also keeps the music */
     public readonly catalog = signal<Catalog | undefined>(undefined);
 
+    /** What the devices give each other */
+    public readonly sharing = signal<Sharing | undefined>(undefined);
+
     /** Whoever has entered, and whoever could */
     public readonly members = computed<IMember[]>(() => {
         const { people = [], profiles = [] } = this.access() ?? {};
@@ -63,13 +66,15 @@ export class AdminStore {
     });
 
     public async load() {
-        const [access, catalog] = await Promise.all([
+        const [access, catalog, sharing] = await Promise.all([
             this.api.access(),
             this.session.curates() ? this.api.catalog.get().catch(() => undefined) : undefined,
+            this.api.sharing.stats().catch(() => undefined),
         ]);
 
         this.access.set(access);
         this.catalog.set(catalog);
+        this.sharing.set(sharing);
         await this.meet();
     }
 

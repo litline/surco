@@ -1,0 +1,19 @@
+{
+    "type": "object",
+    "properties": {
+        "song": {
+            "type": "string",
+            "format": "uuid"
+        },
+        "sdp": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 65536
+        }
+    },
+    "required": [
+        "song",
+        "sdp"
+    ],
+    "additionalProperties": false
+}

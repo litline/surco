@@ -45,6 +45,10 @@
             "description": "Direct connection with the transfer service of Vitral. The bytes of the music never go through this API"
         },
         {
+            "name": "Sharing",
+            "description": "Songs that a device gives another. This API only puts them in contact"
+        },
+        {
             "name": "Installers",
             "description": "The app for Windows, Linux and Android"
         }
@@ -178,6 +182,27 @@
         },
         "/api/connections/node": {
             "$ref": "./connections/paths/connections-node.path.json"
+        },
+        "/api/sharing": {
+            "$ref": "./sharing/paths/sharing.path.json"
+        },
+        "/api/sharing/events": {
+            "$ref": "./sharing/paths/events.path.json"
+        },
+        "/api/sharing/devices/{id}": {
+            "$ref": "./sharing/paths/device.path.json"
+        },
+        "/api/sharing/offers": {
+            "$ref": "./sharing/paths/offers.path.json"
+        },
+        "/api/sharing/offers/{id}/answer": {
+            "$ref": "./sharing/paths/answer.path.json"
+        },
+        "/api/sharing/prints": {
+            "$ref": "./sharing/paths/prints.path.json"
+        },
+        "/api/sharing/reports": {
+            "$ref": "./sharing/paths/reports.path.json"
         },
         "/api/installers": {
             "$ref": "./installers/paths/installers.path.json"

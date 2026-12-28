@@ -4522,6 +4522,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "surco-relay"
+version = "0.1.0"
+dependencies = [
+ "iroh",
+ "js-sys",
+ "ring",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+]
+
+[[package]]
 name = "swift-rs"
 version = "1.0.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"

@@ -331,7 +331,8 @@
         "problems": {
             "offline": "No hay conexión. Sigue solo en cuanto vuelva.",
             "unavailable": "La música no responde. Sigue solo en cuanto vuelva.",
-            "blocked": "Esta red no deja llegar a la música. Prueba con otra."
+            "blocked": "Esta red no deja llegar a la música. Prueba con otra.",
+            "slow": "Esta red solo deja llegar la música muy despacio. Descárgala antes, o prueba con otra red."
         }
     },
     "offline": {
@@ -444,6 +445,26 @@
             "catalog:manage": "Subir y publicar música",
             "members": "Decidir quién entra",
             "configure": "Administrarlo todo"
+        },
+        "sharing": {
+            "tab": "Reparto",
+            "part": "de la música llegó de otros dispositivos en los últimos 30 días",
+            "saved": "que el servidor no ha tenido que enviar",
+            "relay": "por un relay, en redes que no dejan conectar directamente",
+            "now": "compartiendo ahora, con {{songs}} de {{all}} canciones del catálogo",
+            "chart": "De dónde llega la música cada día",
+            "chartLabel": "Bytes de cada día por origen. Con las flechas se recorren los días, y debajo hay una tabla.",
+            "kinds": {
+                "shared": "Otros dispositivos",
+                "direct": "Servidor",
+                "relayed": "Servidor, por un relay"
+            },
+            "tries": "Se buscó otro dispositivo {{tries}} veces, y se conectó con él {{reached}}.",
+            "table": "Ver la tabla",
+            "day": "Día",
+            "share": "De otros",
+            "none": "Aún no hay nada que contar. Las cifras aparecen cuando alguien escucha.",
+            "text": "Solo se guardan sumas de cada día: ni quién escucha ni qué canción. Las cifras las envía cada dispositivo."
         }
     },
     "window": {
@@ -497,6 +518,29 @@
             "title": "¿Borrar «{{name}}»?",
             "text": "Solo se borra tu lista. Las canciones siguen en el catálogo.",
             "confirm": "Borrar"
+        }
+    },
+    "settings": {
+        "title": "Ajustes",
+        "text": "Se guardan en este dispositivo.",
+        "see": "Ver ajustes",
+        "general": "General",
+        "theme": "Aspecto",
+        "themes": {
+            "system": "Como el sistema",
+            "light": "Claro",
+            "dark": "Oscuro"
+        },
+        "sharing": {
+            "title": "Compartir entre dispositivos",
+            "text": "Cuando alguien va a escuchar una canción que ya tienes guardada aquí, tu dispositivo se la pasa directamente. Y a ti te llegan igual las que tienen otros.",
+            "label": "Compartir canciones con otros oyentes",
+            "you": "A ti: la música no depende solo del servidor, y sigue llegando bien cuando hay mucha gente escuchando.",
+            "all": "A todos: el servidor envía cada canción muchas menos veces, y puede escuchar más gente a la vez.",
+            "cost": "Usa parte de tu conexión de subida mientras tienes Surco abierto. En el móvil, solo con wifi.",
+            "privacy": "Los dos dispositivos se conectan entre sí, así que cada uno puede ver la dirección IP del otro, pero no su nombre. Si lo apagas, ni das ni recibes de otros: todo te llega del servidor.",
+            "unable": "Esta aplicación no puede conectarse con otros dispositivos: todo te llega del servidor.",
+            "notice": "Tu dispositivo comparte canciones con otros oyentes, y ellos contigo."
         }
     },
     "ll": {

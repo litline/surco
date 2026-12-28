@@ -115,9 +115,15 @@ export class PlayerStore {
     public readonly problem = computed(() => {
         const state = this.loader.state();
 
-        return this.waiting() && (state === 'blocked' || state === 'offline' || state === 'unavailable')
+        if (!this.waiting()) {
+            return undefined;
+        }
+
+        return state === 'blocked' || state === 'offline' || state === 'unavailable'
             ? state
-            : undefined;
+            : this.loader.relayed()
+              ? 'slow'
+              : undefined;
     });
 
     constructor() {

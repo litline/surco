@@ -1,0 +1,17 @@
+{
+    "type": "object",
+    "properties": {
+        "songs": {
+            "type": "array",
+            "items": {
+                "type": "string",
+                "format": "uuid"
+            },
+            "maxItems": 5000
+        }
+    },
+    "required": [
+        "songs"
+    ],
+    "additionalProperties": false
+}

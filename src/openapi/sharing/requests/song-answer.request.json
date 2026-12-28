@@ -1,0 +1,12 @@
+{
+    "type": "object",
+    "properties": {
+        "sdp": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 65536,
+            "description": "Without it, this device can not give it now"
+        }
+    },
+    "additionalProperties": false
+}

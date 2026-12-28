@@ -2,8 +2,11 @@ import { createHash } from 'node:crypto';
 import { existsSync, globSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
-/** Not needed to open Surco: what other sites show of a link, the licenses, and what the worker asks for apart */
-const APART = /^(sw\.js|social-.*|.*\.txt|index\.csr\.html)$/;
+/**
+ * Not needed to open Surco: what other sites show of a link, the licenses, what the worker asks for apart, and the relay,
+ * which is big and only for the networks that need it
+ */
+const APART = /^(sw\.js|relay\.wasm|social-.*|.*\.txt|index\.csr\.html)$/;
 
 /** Files of the screens, and a version that changes with any of them. `sw.js` keeps them, to open without network */
 export function appFiles(folder: string) {

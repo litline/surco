@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["android", "app", "link"]
+members = ["android", "app", "link", "relay"]
 # The app needs the libraries of the desktop: it is built apart (docs/development.md)
 default-members = ["link"]
 
