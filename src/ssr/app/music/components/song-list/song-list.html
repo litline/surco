@@ -40,6 +40,13 @@
                     <button ll-menu-item type="button" (triggered)="player.add([song], 'last')">
                         <ll-icon>playlist_add</ll-icon> {{ 'song.last' | transloco }}
                     </button>
+                    <button ll-menu-item type="button" (triggered)="mine.toggleFavorite(song)">
+                        <ll-icon [fill]="mine.isFavorite(song.id)">favorite</ll-icon>
+                        {{ (mine.isFavorite(song.id) ? 'mine.unlike' : 'mine.like') | transloco }}
+                    </button>
+                    <button ll-menu-item type="button" (triggered)="addToList(song)">
+                        <ll-glyph name="playlist" /> {{ 'mine.addTo' | transloco }}
+                    </button>
                     @if (device.ready() && (device.find('song:' + song.id) || !device.wanted().has(song.id))) {
                         <button
                             ll-menu-item

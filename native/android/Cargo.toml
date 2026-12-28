@@ -1,0 +1,19 @@
+[package]
+name = "tauri-plugin-surco-android"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "What Surco needs of Android: its lock screen, and going on in the background"
+links = "tauri-plugin-surco-android"
+
+[lints]
+workspace = true
+
+[build-dependencies]
+tauri-plugin = { version = "2", features = ["build"] }
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+tauri.workspace = true

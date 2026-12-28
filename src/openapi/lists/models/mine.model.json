@@ -1,0 +1,24 @@
+{
+    "type": "object",
+    "properties": {
+        "favorites": {
+            "type": "array",
+            "items": {
+                "type": "string",
+                "format": "uuid"
+            },
+            "description": "Songs, the last ones first"
+        },
+        "lists": {
+            "type": "array",
+            "items": {
+                "$ref": "./list.model.json"
+            },
+            "description": "The last changed ones first"
+        }
+    },
+    "required": [
+        "favorites",
+        "lists"
+    ]
+}

@@ -1,16 +1,19 @@
 import { DOCUMENT } from '@angular/common';
-import { computed, inject, Injectable, InjectionToken, signal } from '@angular/core';
+import { computed, effect, inject, Injectable, InjectionToken, signal, untracked } from '@angular/core';
 
 import { Song } from '@package';
 
 import { CommonTokens } from '@common/common.tokens';
+import { coverUrl } from '@common/functions/cover-url.function';
 import { FeedbackService } from '@common/services/feedback.service';
 import { SessionStore } from '@common/stores/session.store';
 
 import { DeviceStore } from '../device/device.store';
 
+import { Phone } from '../native/phone.service';
+
 import { AudioSource } from './audio-source.service';
-import { listenToLockScreen, placeInLockScreen, showInLockScreen } from './functions/lock-screen.function';
+import { ILockScreenActions, listenToLockScreen, placeInLockScreen, showInLockScreen } from './functions/lock-screen.function';
 import { shuffled } from './functions/shuffled.function';
 import { LoaderService } from './loader.service';
 
@@ -62,6 +65,7 @@ export class PlayerStore {
     private readonly feedback = inject(FeedbackService);
     private readonly session = inject(SessionStore);
     private readonly source = inject(AudioSource);
+    private readonly phone = inject(Phone);
     private readonly create = inject(AUDIO);
     private readonly document = inject(DOCUMENT);
     private readonly window = this.document.defaultView;
@@ -116,6 +120,16 @@ export class PlayerStore {
             : undefined;
     });
 
+    constructor() {
+        // The app of Android has no lock screen of the browser
+        effect(() => {
+            this.song();
+            this.wants();
+            this.duration();
+            untracked(() => this.tellPhone());
+        });
+    }
+
     /** In the browser, once it is known who listens */
     public start() {
         if (this.audios.length) {
@@ -125,13 +139,20 @@ export class PlayerStore {
         this.audios = [this.create(), this.create()];
         this.audios.forEach((audio, index) => this.listen(audio, index));
         this.source.serve(this.loader);
-        listenToLockScreen(this.lockScreen, {
+        const actions: ILockScreenActions = {
             play: () => this.resume(),
             pause: () => this.pause(),
             previous: () => this.previous(),
             next: () => this.next(),
             seek: (seconds) => this.seek(seconds),
-        });
+        };
+
+        listenToLockScreen(this.lockScreen, actions);
+
+        if (this.phone.here) {
+            this.phone.onPress(({ action, seconds }) => actions[action](seconds ?? 0));
+        }
+
         // Two tabs at once are only noise
         this.tabs?.addEventListener('message', () => this.pause());
         this.window?.addEventListener('online', () => this.loader.wake());
@@ -550,6 +571,23 @@ export class PlayerStore {
 
     private showPlace() {
         placeInLockScreen(this.lockScreen, this.second(), this.duration());
+        this.tellPhone();
+    }
+
+    private tellPhone() {
+        const song = this.song();
+
+        this.phone.play(
+            song && {
+                title: song.title,
+                artist: song.artists.map(({ name }) => name).join(', '),
+                album: song.album.title,
+                playing: this.wants(),
+                position: this.second(),
+                duration: this.duration(),
+            },
+            song?.album.coverId ? coverUrl(song.album.coverId, 'large') : undefined,
+        );
     }
 
     private key() {

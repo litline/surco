@@ -1,0 +1,109 @@
+{
+    "parameters": [
+        {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+                "type": "string",
+                "format": "uuid"
+            }
+        }
+    ],
+    "post": {
+        "tags": [
+            "Mine"
+        ],
+        "operationId": "addToList",
+        "summary": "Puts songs at the end, without the ones it already has. 1000 at most in a list",
+        "requestBody": {
+            "required": true,
+            "content": {
+                "application/json": {
+                    "schema": {
+                        "$ref": "../requests/list-songs.request.json"
+                    }
+                }
+            }
+        },
+        "responses": {
+            "200": {
+                "description": "Done",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "added": {
+                                    "type": "integer",
+                                    "description": "How many were not there"
+                                }
+                            },
+                            "required": [
+                                "added"
+                            ]
+                        }
+                    }
+                }
+            },
+            "400": {
+                "$ref": "../../common/responses/bad-request.response.json"
+            },
+            "401": {
+                "$ref": "../../common/responses/unauthorized.response.json"
+            },
+            "403": {
+                "$ref": "../../common/responses/forbidden.response.json"
+            },
+            "404": {
+                "$ref": "../../common/responses/not-found.response.json"
+            },
+            "409": {
+                "$ref": "../../common/responses/conflict.response.json"
+            },
+            "500": {
+                "$ref": "../../common/responses/internal-server-error.response.json"
+            }
+        }
+    },
+    "put": {
+        "tags": [
+            "Mine"
+        ],
+        "operationId": "sortList",
+        "summary": "The order of its songs. The ones that are not said go after",
+        "requestBody": {
+            "required": true,
+            "content": {
+                "application/json": {
+                    "schema": {
+                        "$ref": "../requests/list-songs.request.json"
+                    }
+                }
+            }
+        },
+        "responses": {
+            "204": {
+                "description": "Done"
+            },
+            "400": {
+                "$ref": "../../common/responses/bad-request.response.json"
+            },
+            "401": {
+                "$ref": "../../common/responses/unauthorized.response.json"
+            },
+            "403": {
+                "$ref": "../../common/responses/forbidden.response.json"
+            },
+            "404": {
+                "$ref": "../../common/responses/not-found.response.json"
+            },
+            "409": {
+                "$ref": "../../common/responses/conflict.response.json"
+            },
+            "500": {
+                "$ref": "../../common/responses/internal-server-error.response.json"
+            }
+        }
+    }
+}

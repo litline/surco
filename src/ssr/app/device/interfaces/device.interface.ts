@@ -1,4 +1,4 @@
-import { AlbumDetail, Song, ViewDetail } from '@package';
+import { AlbumDetail, ListDetail, Song, ViewDetail } from '@package';
 
 export type Bytes = Uint8Array<ArrayBuffer>;
 
@@ -36,6 +36,7 @@ export interface IKeptSong extends ISongFile {
 /** What somebody asked to have without network. Its songs may not have arrived yet */
 export type Downloadable =
     | { kind: 'album'; detail: AlbumDetail }
+    | { kind: 'list'; detail: ListDetail }
     | { kind: 'song'; detail: Song }
     | { kind: 'view'; detail: ViewDetail };
 

@@ -18,6 +18,7 @@
                     }
                     · <a [routerLink]="['/albums', song.album.id]">{{ song.album.title }}</a>
                 </p>
+                <app-favorite-button [song]="song" />
             </div>
             <!-- The bar of a phone has no room for these -->
             <div class="controls">

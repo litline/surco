@@ -6,12 +6,16 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { LlIconButton } from '@litline/design/button';
 import { LlDivider } from '@litline/design/divider';
 import { LlIcon } from '@litline/design/icon';
+import { LlDialog } from '@litline/design/dialog';
 import { LL_MENU } from '@litline/design/menu';
 
 import { DeviceStore } from '../../../device/device.store';
+import { isApp } from '../../../native/is-app.function';
 
 import { FeedbackService } from '../../services/feedback.service';
+import { InstallersStore } from '../../stores/installers.store';
 import { SessionStore } from '../../stores/session.store';
+import { GetAppDialog } from '../get-app/get-app-dialog';
 
 /** ms to erase what the device keeps, before leaving */
 const PATIENCE = 3000;
@@ -43,6 +47,11 @@ const PATIENCE = 3000;
                             <ll-icon>group</ll-icon> {{ 'admin.title' | transloco }}
                         </a>
                     }
+                    @if (!app && installers.all().length) {
+                        <button ll-menu-item type="button" (triggered)="getApp()">
+                            <ll-icon>download</ll-icon> {{ 'installers.get' | transloco }}
+                        </button>
+                    }
                     <!-- Without network the session can not be closed -->
                     @if (!session.offline()) {
                         <ll-divider />
@@ -59,11 +68,19 @@ export class AccountMenu {
     /** What this device keeps of who leaves has to go too */
     public readonly leaving = output<void>();
 
+    protected readonly app = isApp();
+    protected readonly installers = inject(InstallersStore);
     protected readonly session = inject(SessionStore);
 
     private readonly device = inject(DeviceStore);
+    private readonly dialog = inject(LlDialog);
     private readonly feedback = inject(FeedbackService);
     private readonly form = viewChild<ElementRef<HTMLFormElement>>('logout');
+
+    /** To choose: the one of this device is not always the one that is wanted */
+    protected getApp() {
+        this.dialog.open(GetAppDialog);
+    }
 
     protected async leave() {
         if (this.device.collections().length && !(await this.feedback.confirm('account.leave', undefined, null))) {
@@ -73,6 +90,13 @@ export class AccountMenu {
         this.leaving.emit();
         // If it takes too long, it is finished the next time that somebody opens Surco
         await Promise.race([this.device.wipe(), new Promise((resolve) => setTimeout(resolve, PATIENCE))]);
-        this.form()?.nativeElement.submit();
+        const form = this.form()?.nativeElement;
+
+        // The session of the browser is another one
+        if (form && this.app) {
+            form.action = '/auth/logout?app=true';
+        }
+
+        form?.submit();
     }
 }

@@ -21,27 +21,40 @@
     </div>
 } @else {
     <div class="gate">
-        <div class="gate__brand">
-            <app-living-logo through [size]="132" [busy]="!drawn()" />
+        <div class="gate__brand" [attr.data-tauri-drag-region]="frame.ours() ? 'deep' : null">
+            <app-living-logo through [size]="132" [busy]="!drawn() || waiting()" />
             <span class="gate__name">Surco</span>
         </div>
         <div class="gate__side">
-            <header class="gate__top">
+            <header class="gate__top" [attr.data-tauri-drag-region]="frame.ours() ? 'deep' : null">
                 <app-language-switch />
                 <app-theme-toggle />
                 <app-account-menu />
+                @if (frame.ours()) {
+                    <app-window-controls />
+                }
             </header>
             <main class="gate__main">
                 @switch (session.state()) {
                     @case ('anonymous') {
                         <h1 class="ll-headline-lg">{{ 'welcome.title' | transloco }}</h1>
                         <p class="ll-body-md surco-muted">{{ 'welcome.text' | transloco }}</p>
-                        @if (login() === 'failed') {
+                        @if (login() === 'failed' && !waiting()) {
                             <ll-alert color="error" icon="error">{{ 'welcome.failed' | transloco }}</ll-alert>
                         }
-                        <a ll-button="filled" size="lg" href="/auth/login">
+                        @if (waiting()) {
+                            <ll-alert color="info" icon="info">{{ 'welcome.browser' | transloco }}</ll-alert>
+                        }
+                        <a ll-button="filled" size="lg" href="/auth/login" (click)="enter()">
                             <ll-icon>login</ll-icon> {{ 'welcome.enter' | transloco }}
                         </a>
+                        @if (!app && installers.all().length) {
+                            <section class="gate__app">
+                                <h2 class="ll-title-md">{{ 'installers.title' | transloco }}</h2>
+                                <p class="ll-body-sm surco-muted">{{ 'installers.text' | transloco }}</p>
+                                <app-get-app />
+                            </section>
+                        }
                     }
                     @case ('forbidden') {
                         <h1 class="ll-headline-lg">{{ 'forbidden.title' | transloco }}</h1>

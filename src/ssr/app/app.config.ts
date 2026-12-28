@@ -19,6 +19,7 @@ import { provideLlIntlTranslations } from '@common/i18n/ll-intl.provider';
 import { provideApi } from '@common/providers/api.provider';
 
 import { routes } from './app.routes';
+import { isLinuxApp } from './native/is-app.function';
 import { AppTranslocoLoader } from './transloco-loader';
 
 const pathOf = (route: ActivatedRouteSnapshot): string =>
@@ -36,7 +37,7 @@ export const appConfig: ApplicationConfig = {
                 skipInitialTransition: true,
                 // Another part of the catalogue does not change the screen
                 onViewTransitionCreated: ({ transition, from, to }) => {
-                    if (pathOf(from) === pathOf(to)) {
+                    if (pathOf(from) === pathOf(to) || isLinuxApp()) {
                         transition.skipTransition();
                     }
                 },

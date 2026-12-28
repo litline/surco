@@ -1,0 +1,12 @@
+.songs {
+    display: block;
+    margin-block: var(--ll-space-lg);
+}
+
+.heart {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    border: 1px solid var(--ll-seam);
+    color: var(--ll-app);
+}

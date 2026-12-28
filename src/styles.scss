@@ -55,6 +55,16 @@
     }
 }
 
+/* Without the frame of the system, a fine line says where the window ends */
+.surco-window:not(.surco-window--full)::after {
+    content: '';
+    position: fixed;
+    z-index: 2000;
+    inset: 0;
+    border: 1px solid var(--ll-rule);
+    pointer-events: none;
+}
+
 a:not([class]) {
     color: var(--ll-ink);
     text-decoration-thickness: 1px;

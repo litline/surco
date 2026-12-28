@@ -22,9 +22,6 @@ dressed with [Litline](https://github.com/litline/design).
 
 > A *surco* is the groove of a record: the needle follows it, and it sounds.
 
-**It is not finished.** The catalogue, the player, the downloads and the people who enter work. Favourites and playlists are
-the next phase of the [design](docs/diseno.md#11-fases).
-
 ## Features
 
 - **A folder becomes records.** The browser reads each song, puts the records together, and says what is odd: a track
@@ -36,6 +33,10 @@ the next phase of the [design](docs/diseno.md#11-fases).
   cut of the network only delays what had not arrived. With lock screen, queue, shuffle and repeat.
 - **It plays without network.** Records, views or single songs are kept on the device, encrypted, and Surco opens without
   its server. They go away when who listens logs out or loses the invitation.
+- **Favourites and lists of your own.** With the songs you choose, or with a filter, and then they fill by themselves.
+  Nobody else sees them.
+- **An app for Linux, Windows and Android.** The same web in a window of its own. In a phone it goes on playing and
+  downloading with the screen off.
 - **Home fills by itself.** A view is a filter with a name and an image: what is published and meets it, appears.
 - **What is not published does not exist** for who listens: not even its title is in the API.
 - **Everything can be undone.** A record or a song can be withdrawn and shown again, and what is deleted waits 30 days in
@@ -66,12 +67,18 @@ npm start                                 # http://localhost:4500
 
 Someone who only listens: `npm run grant-access -- friend@example.com listener`.
 
+The installers of the app, in `dist/app`, with Docker and for the server you say:
+
+```bash
+SURCO_URL=https://music.example.com npm run build:app
+```
+
 ## How it fits
 
 ```mermaid
 flowchart LR
     browser([Browser]) -- pages and API --> surco[Surco]
-    browser == songs, WebRTC ==> transfer[Transfer service of Vitral]
+    browser == songs, WebRTC or QUIC ==> transfer[Transfer service of Vitral]
     surco -- records, covers, sessions --> postgres[(PostgreSQL)]
     surco -- service account --> vitral[Vitral]
     surco -- login --> bia[Bia and Ory]

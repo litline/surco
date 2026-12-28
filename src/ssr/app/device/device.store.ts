@@ -411,7 +411,7 @@ export class DeviceStore {
         await files.keepOnly([]);
         await covers.clear();
         Object.keys(this.storage ?? {})
-            .filter((key) => key.startsWith('surco-queue-'))
+            .filter((key) => /^surco-(mine|queue)-/.test(key))
             .forEach((key) => this.storage!.removeItem(key));
         this.storage?.removeItem(ERASING);
     }

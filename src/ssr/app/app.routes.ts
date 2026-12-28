@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 
+import { installersResolver } from '@common/resolvers/installers.resolver';
 import { sessionResolver } from '@common/resolvers/session.resolver';
 import { translationResolver } from '@common/resolvers/translation-resolver';
 
@@ -10,6 +11,7 @@ import {
     vocabularyResolver,
 } from './catalog/catalog.resolvers';
 import { Layout } from './layout/layout';
+import { listResolver, mineResolver } from './mine/mine.resolvers';
 import {
     albumResolver,
     albumsResolver,
@@ -24,11 +26,12 @@ import {
 export const routes: Routes = [
     {
         path: '',
-        resolve: { translation: translationResolver, session: sessionResolver },
+        resolve: { translation: translationResolver, session: sessionResolver, installers: installersResolver },
         children: [
             {
                 path: '',
                 component: Layout,
+                resolve: { mine: mineResolver },
                 // The resolvers come after the session of the route above
                 children: [
                     {
@@ -75,6 +78,17 @@ export const routes: Routes = [
                         runGuardsAndResolvers: 'paramsOrQueryParamsChange',
                         resolve: { songs: exploreResolver },
                         loadComponent: () => import('./music/explore/explore').then((c) => c.Explore),
+                    },
+                    {
+                        path: 'mine',
+                        // Another device may have changed it
+                        resolve: { mine: mineResolver },
+                        loadComponent: () => import('./mine/mine/mine').then((c) => c.MinePage),
+                    },
+                    {
+                        path: 'mine/:id',
+                        resolve: { list: listResolver },
+                        loadComponent: () => import('./mine/list/list').then((c) => c.ListPage),
                     },
                     {
                         path: 'now',

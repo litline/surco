@@ -16,6 +16,18 @@ export function getApi() {
         access: no(),
         artists: { list: no(), get: no() },
         songs: { list: no(), filters: no(), view: no(), available: no(), download: no(), play: no() },
+        mine: {
+            get: vi.fn().mockResolvedValue({ favorites: [], lists: [] }),
+            favorites: no(),
+            setFavorite: no(),
+            list: no(),
+            create: no(),
+            update: no(),
+            delete: no(),
+            add: no(),
+            remove: no(),
+            sort: no(),
+        },
         views: { list: no(), create: no(), update: no(), setCover: no(), order: no(), delete: no() },
         albums: { list: no(), get: no() },
         catalog: {
@@ -33,7 +45,8 @@ export function getApi() {
             setPhoto: no(),
         },
         uploads: { known: vi.fn().mockResolvedValue([]), create: no(), complete: no(), cancel: no() },
-        connections: { settings: no(), connect: no() },
+        connections: { settings: no(), connect: no(), node: no() },
+        installers: vi.fn().mockResolvedValue([]),
     } as unknown as Mocked<Pick<SurcoApiClient, keyof SurcoApiClient>>;
 }
 

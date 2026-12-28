@@ -1,6 +1,6 @@
 # Surco: diseño de la v1
 
-Estado, 2026-12-28: construidas las fases 1, [2](#resultados-de-la-fase-2) y [3](#resultados-de-la-fase-3), **sin desplegar**. Se sube, se publica y se escucha. De la [fase 0](#resultados-de-la-fase-0) falta acabar la prueba del móvil.
+Estado, 2026-12-28: construidas las fases 1 a 5 y las [aplicaciones](#las-aplicaciones) de Linux, Windows y Android. Desplegado hasta la 4. De la [fase 0](#resultados-de-la-fase-0) falta acabar la prueba del móvil.
 
 ## 1. Qué es
 
@@ -18,7 +18,7 @@ Un surco es la línea de un disco: la aguja la recorre y suena.
 
 **Hay un solo catálogo, común.** Suben y organizan quienes tienen ese permiso, y todos los invitados escuchan lo mismo. Cada uno tiene sus favoritos y sus listas.
 
-**Fuera de la v1:** bibliotecas privadas, enlaces públicos, transcodificar, letras, recomendaciones y una aplicación nativa.
+**Fuera de la v1:** bibliotecas privadas, enlaces públicos, transcodificar, letras y recomendaciones.
 
 **iPhone y Mac quedan fuera**, igual que en Vitral, por lo que cuesta soportarlos.
 
@@ -235,10 +235,11 @@ Una carpeta es un nombre y una regla. No tiene carátula, ni fecha, ni foto, y n
 | `activity` | Quién subió, publicó, cambió o invitó. Se apunta, y falta su pantalla |
 | `views` | Las de Inicio: carpeta de Vitral, imagen, texto, sitio y orden |
 | `plays` | Escuchas por canción, oyente y día |
-| `favorites`, `playlists`, `playlist_tracks` (fase 5) | De cada oyente. Nunca tocan el catálogo |
-| `smart_lists` (fase 5) | Los filtros que guarda cada oyente |
+| `favorites` | Las canciones favoritas de cada oyente |
+| `playlists` | Sus listas. La que lleva un filtro se llena sola; la que no, tiene las canciones que le pongan |
+| `playlist_tracks` | Las canciones de esas listas, en orden |
 
-Una canción es de un solo álbum. Una suelta es un álbum de tipo sencillo.
+Las tres últimas son de cada persona y nunca tocan el catálogo. Una canción es de un solo álbum. Una suelta es un álbum de tipo sencillo.
 
 ## 5. Subir
 
@@ -348,6 +349,22 @@ El tamaño de la parte va dentro del permiso firmado, y el servicio de transfere
 - **Un oyente puede ver la IP pública de tu casa.** Es lo que tiene ir directo. Por eso, solo con invitación.
 - **Quitar el acceso** para lo que suena en cuanto Surco lo nota: al contar la escucha, o al pedir otra canción. En la prueba, 29 segundos.
 
+### Las aplicaciones
+
+Para Linux, Windows y Android, en `native/`, copiadas de Vitral. Son una ventana con la misma web: una versión nueva de Surco no obliga a instalar nada. Solo se publican instaladores nuevos cuando cambia `native/`.
+
+| | Linux | Windows | Android |
+|---|---|---|---|
+| Conexión | **QUIC**: su motor, WebKitGTK, no tiene WebRTC | WebRTC | WebRTC |
+| Instalador | AppImage y deb | exe | apk, desde Android 14 |
+| Descargado | **Hasta 1 GB** entre todo: es el tope del motor | Lo que quepa | Lo que quepa |
+| Con la pantalla apagada | — | — | Sigue sonando y descargando, con un aviso del sistema |
+
+- **Se entra con el navegador de siempre**, no dentro de la ventana, así que la contraseña no pasa por la aplicación.
+- **La ventana solo abre Surco.** Los demás enlaces van al navegador, y la página solo puede usar una lista corta de cosas del equipo.
+- **Los instaladores están en GitHub.** Surco pregunta cuáles hay y los enlaza en la portada y en el menú de la cuenta, si `INSTALLERS_REPOSITORY` dice dónde. Nunca los sirve él.
+- **No se actualizan solos.** Con la web dentro, casi nunca hace falta.
+
 ## 7. En el dispositivo, cifrado
 
 | | Qué es | Cuánto |
@@ -362,7 +379,7 @@ El tamaño de la parte va dentro del permiso firmado, y el servicio de transfere
 - **Al cerrar sesión, o si ya no tiene acceso,** se borran la clave y los ficheros en cuanto el dispositivo conecta. Si alguien cierra el navegador a mitad, se termina la próxima vez.
 - **Si la sesión caduca**, lo guardado queda cerrado hasta que entre la misma persona. Si entra otra, se borra.
 - **Lo retirado del catálogo** se borra en la siguiente conexión.
-- **Lo descargado se pone al día solo:** si un disco o una vista cambia, al conectar se traen las canciones nuevas y se quitan las que ya no están.
+- **Lo descargado se pone al día solo:** si un disco, una vista o una lista cambia, al conectar se traen las canciones nuevas y se quitan las que ya no están.
 - **Surco abre sin red**, solo con lo que hay en el dispositivo.
 
 ### Abrir sin red
@@ -404,6 +421,7 @@ Heredado de lo medido en Vitral: Firefox da 10 GB por sitio y al llenarse **escr
 | **Contar más rápido** los ficheros de cada carpeta | [Tener una por autor y por disco](#cuántas-carpetas-aguanta). No cambia la API, y lo nota cualquiera con muchas carpetas |
 | **Preguntar con una regla sin guardarla**, `POST /api/files/search` | [Carpeta más etiquetas](#preguntar-sin-guardar): Explorar y las listas inteligentes |
 | **Distinguir aplicaciones de personas** en su administración | Que Surco no parezca alguien que ha entrado |
+| **Pedir también la conexión QUIC para alguien** (sin publicar todavía) | [La aplicación de Linux](#las-aplicaciones). Hasta que Vitral lo tenga, en ella no suena nada |
 
 - **Sin cookie no hay CSRF:** las peticiones con token no pasan por la comprobación de `Origin`. Con cookie, todo sigue igual.
 - **Una cuenta de servicio no administra nada:** solo ficheros, etiquetas, carpetas, subidas, conexiones y papelera, sin vaciarla.
@@ -445,9 +463,9 @@ A la izquierda, un menú; en el móvil, abajo. El reproductor está siempre a la
 | Artistas | Su foto y sus discos, por fecha de salida |
 | Álbum | Carátula, artista, fecha y canciones en orden |
 | Buscar | Canciones, discos y artistas, sin acentos ni mayúsculas |
-| Explorar | Filtrar por artistas, género, época y lo que haya etiquetado. Un curador lo guarda como vista de Inicio; como lista inteligente de cada uno, en la fase 5 |
+| Explorar | Filtrar por artistas, género, época y lo que haya etiquetado. Un curador lo guarda como vista de Inicio, y cualquiera como lista suya que se llena sola |
 | Descargado | Lo que suena sin red en este dispositivo, lo escuchado hace poco y el espacio que ocupa |
-| Tuyo | Favoritos y listas, en la fase 5 |
+| Tuyo | [Favoritos y listas](#tuyo) |
 | Sonando | Carátula, progreso y cola, sobre el cristal oscuro de Litline |
 | **Catálogo** | Subir, borradores, publicado, retirado, sueltos, vistas de Inicio y papelera. Solo con su permiso |
 | **Administrar** | Personas, perfiles y espacio. La actividad se apunta, y falta su pantalla. Solo para quien puede |
@@ -456,7 +474,17 @@ A la izquierda, un menú; en el móvil, abajo. El reproductor está siempre a la
 - **La línea encendida es lo que suena:** el progreso de la canción. Lo descargado y lo pausado se dicen con un símbolo, no con otro color.
 - **Si Vitral no responde**, solo suena lo que está en el dispositivo. Administrar dice qué pasa.
 
-Se instala como aplicación desde Chrome y Edge. Idioma y tema se cambian arriba, en cualquier pantalla.
+Se instala como aplicación desde Chrome y Edge, además de [las propias](#las-aplicaciones). Idioma y tema se cambian arriba, en cualquier pantalla.
+
+### Tuyo
+
+- **Favoritos** con el corazón: en el menú de cada canción, en la barra del reproductor y en Sonando.
+- **Listas** con las canciones que se quieran, desde el menú de una canción o con un disco entero. Se ordenan arrastrando o con el teclado.
+- **Listas que se llenan solas:** en Explorar se elige y se guarda. Entra lo que se publique después y lo cumpla.
+- **Solo las ve su dueño**, tampoco quien administra. Para los demás, no existen: la API contesta lo mismo que si no estuvieran.
+- **Lo que se retira del catálogo** desaparece de ellas. Si vuelve, vuelve a su sitio.
+- Se descargan como un disco. **Sin red se ven y suenan, pero no se cambian**, para no pisar lo que se haya cambiado en otro dispositivo.
+- Hasta 500 listas por persona y 1000 canciones en cada una.
 
 ## 10. Código
 
@@ -478,7 +506,7 @@ La **primera versión** son las fases 0 a 3: con eso ya se puede invitar a algui
 | 2 | Entrar, subir, catálogo, carátulas, etiquetas y publicar. [Hecha, sin desplegar](#resultados-de-la-fase-2) | Una carpeta con varios discos sube con un corte a mitad y queda publicada, en orden y con sus etiquetas y carpetas en Vitral. Nada sin publicar sale en la API de un oyente |
 | 3 | Artistas, discos, vistas de Inicio, buscar, explorar, reproductor, cola y pantalla de bloqueo. Personas y perfiles. Despliegue. [Hecha y desplegada, sin probar fuera de casa](#resultados-de-la-fase-3) | Una persona invitada, desde otra red y con su móvil, escucha un disco entero sin tocar nada. Las colaboraciones de dos artistas salen completas, y ninguna sin publicar |
 | 4 | Caché, descargas cifradas y abrir sin red. [Hecha, sin probar en el móvil](#resultados-de-la-fase-4) | En modo avión suena lo descargado. Al quitar el acceso y conectar, no queda nada |
-| 5 | Favoritos, listas y listas inteligentes | Una lista propia no cambia nada del catálogo ni la ve nadie más |
+| 5 | Favoritos, listas y listas inteligentes. [Hecha](#resultados-de-la-fase-5) | Una lista propia no cambia nada del catálogo ni la ve nadie más |
 
 ### Resultados de la fase 0
 
@@ -596,13 +624,42 @@ Pruebas automáticas: 279 del servidor y 161 de la web, por encima del 94 % de l
 
 **Sin probar:** el móvil, instalada y en modo avión, y un dispositivo sin sitio de verdad.
 
+### Resultados de la fase 5
+
+En local, con los mismos servicios reales. Chrome 129 y Firefox 155.
+
+| Prueba | Resultado |
+|---|---|
+| Marcar favoritas, crear una lista desde una canción, ordenarla y descargarla | Sí, en los dos |
+| Se apaga Surco: se ven los favoritos y las listas, y lo descargado suena | Sí, en los dos |
+| Guardar lo elegido en Explorar como lista que se llena sola | Sí, en Chrome |
+| Otra persona, que además administra, intenta leer, renombrar, llenar, ordenar, vaciar y borrar una lista ajena | Los seis intentos dan 404, y la lista queda igual |
+
+Pruebas automáticas: 296 del servidor y 197 de la web, por encima del 94 % de las líneas.
+
+### Resultados de las aplicaciones
+
+| | Linux | Windows | Android |
+|---|---|---|---|
+| Se compila | Sí | Sí | Sí |
+| Abre, entra con el navegador y suena | Sí, deb y AppImage | Sin probar | Sin probar |
+
+La de Linux, en Ubuntu 24.04 con una pantalla virtual, y el AppImage en uno sin nada de sonido ni de web instalado, con MP3, M4A y FLAC por QUIC. También descarga, abre sin servidor, salta y pasa a la siguiente. Hubo que resolver:
+
+- **La música se cortaba a los 10 segundos.** WebKitGTK toma el final de una respuesta por el final de la canción. A él se le contesta entera, y a los demás por trozos de 1 MB.
+- **No dejaba guardar nada.** Tiene el almacén de ficheros, pero apagado. La aplicación lo enciende.
+- **El AppImage habría salido mudo.** Ahora lleva los descodificadores dentro, y por eso pesa 144 MB; el deb, 10 MB, porque usa los del sistema.
+- **La cabecera desaparecía** al cambiar de pantalla con movimiento. En ella se cambia sin él.
+- **Saltar muy lejos espera** a que baje lo de en medio: 3 s en local con un FLAC de 38 MB. En MP3 apenas se nota.
+
 El logo y su animación van en paralelo, en Litline. Ninguna fase los espera.
 
-**Más adelante:** bibliotecas privadas, aplicación nativa como la de Vitral, igualar el volumen entre canciones, y sonidos sueltos con su propia pantalla.
+**Más adelante:** bibliotecas privadas, igualar el volumen entre canciones, y sonidos sueltos con su propia pantalla.
 
 ## 12. Por decidir
 
 | 🔶 | Propuesta |
 |---|---|
 | Sitio en las transferencias | 4 por oyente, 16 por curador, y 80 compartidas con los enlaces |
+| Más de 1 GB descargado en la aplicación de Linux | Esperar a que la biblioteca de la ventana deje cambiar el tope. Si alguien lo necesita antes, guardar los ficheros desde la parte nativa |
 | Que los oyentes vean el dibujo de Vitral en la primera animación | Sí, sin su nombre |

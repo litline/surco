@@ -244,6 +244,11 @@ export function getVitral() {
             /^\/api\/uploads\/(.+)$/,
             (_body, id) => (files.delete(id) ? { status: 204 } : fail(404, 'NOT_FOUND')),
         ],
+        [
+            'POST',
+            /^\/api\/connections\/node$/,
+            ({ endpoint }) => ({ body: { id: 'node', addresses: [], relays: [], ticket: `for ${endpoint}` } }),
+        ],
         ['GET', /^\/api\/connections$/, () => ({ body: { stunUrls: ['stun:one'] } })],
         ['POST', /^\/api\/connections$/, ({ sdp }) => ({ body: { sdp: `answer to ${sdp}` } })],
     ];

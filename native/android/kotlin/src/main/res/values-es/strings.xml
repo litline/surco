@@ -1,0 +1,8 @@
+<resources>
+    <string name="surco_downloads">Descargas</string>
+    <string name="surco_player">Lo que suena</string>
+    <string name="surco_previous">Anterior</string>
+    <string name="surco_play">Reproducir</string>
+    <string name="surco_pause">Pausar</string>
+    <string name="surco_next">Siguiente</string>
+</resources>

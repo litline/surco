@@ -1,0 +1,56 @@
+@use '@litline/design' as ll;
+
+.rows {
+    margin: var(--ll-space-lg) 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding-block: 10px;
+    border-bottom: 1px solid var(--ll-seam);
+    color: inherit;
+    text-decoration: none;
+
+    &:hover {
+        background: var(--ll-hover);
+    }
+
+    &:focus-visible {
+        @include ll.focused;
+    }
+
+    app-album-cover,
+    .row__heart {
+        flex: none;
+        width: 48px;
+    }
+
+    > ll-glyph {
+        color: var(--ll-ink-soft);
+    }
+}
+
+.row__heart {
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    height: 48px;
+    border: 1px solid var(--ll-seam);
+    color: var(--ll-app);
+}
+
+.row__name {
+    display: grid;
+    flex: 1;
+    gap: 2px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.hint {
+    margin-top: var(--ll-space-md);
+}

@@ -1,0 +1,8 @@
+<resources>
+    <string name="surco_downloads">Downloads</string>
+    <string name="surco_player">What is playing</string>
+    <string name="surco_previous">Previous</string>
+    <string name="surco_play">Play</string>
+    <string name="surco_pause">Pause</string>
+    <string name="surco_next">Next</string>
+</resources>

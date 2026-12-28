@@ -16,6 +16,14 @@ const CONNECT = {
     additionalProperties: false,
 };
 
+/** The device, with the address that it has for iroh */
+const NODE = {
+    type: 'object',
+    properties: { endpoint: { type: 'string', pattern: '^[0-9a-f]{64}$' } },
+    required: ['endpoint'],
+    additionalProperties: false,
+};
+
 /** Puts the browser in contact with the transfer service of Vitral. What it can ask there is what it has permission for */
 @injectable()
 export class ConnectionsController implements IHTTPController {
@@ -25,7 +33,7 @@ export class ConnectionsController implements IHTTPController {
 
     constructor(
         @inject(AuthTokens.IGuard) guard: Pick<IGuard, 'use'>,
-        @inject(VitralTokens.IVitralService) private readonly vitral: Pick<IVitralService, 'connect' | 'stunUrls'>,
+        @inject(VitralTokens.IVitralService) private readonly vitral: Pick<IVitralService, 'connect' | 'node' | 'stunUrls'>,
     ) {
         this.middlewares = { before: [guard.use] };
         this.routes = [
@@ -34,6 +42,12 @@ export class ConnectionsController implements IHTTPController {
                 method: EHTTPMethod.POST,
                 action: this.connect.bind(this),
                 middlewares: { before: [new ValidateBody(CONNECT)] },
+            },
+            {
+                method: EHTTPMethod.POST,
+                path: '/node',
+                action: this.node.bind(this),
+                middlewares: { before: [new ValidateBody(NODE)] },
             },
         ];
     }
@@ -44,5 +58,10 @@ export class ConnectionsController implements IHTTPController {
 
     public async connect({ body }: Request, response: Response) {
         await new HTTPResponse(await this.vitral.connect(currentUser(response).id, body.sdp), {}).reply(response);
+    }
+
+    /** For the app of Linux, which has no WebRTC */
+    public async node({ body }: Request, response: Response) {
+        await new HTTPResponse(await this.vitral.node(currentUser(response).id, body.endpoint), {}).reply(response);
     }
 }

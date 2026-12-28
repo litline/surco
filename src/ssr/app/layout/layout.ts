@@ -21,15 +21,20 @@ import { LlToolbarSpacer } from '@litline/design/toolbar';
 
 import { AccountMenu } from '@common/components/account-menu/account-menu';
 import { AppHeader } from '@common/components/app-header/app-header';
+import { GetApp } from '@common/components/get-app/get-app';
 import { LanguageSwitch } from '@common/components/language-switch/language-switch';
 import { LivingLogo } from '@common/components/living-logo/living-logo';
 import { ThemeToggle } from '@common/components/theme-toggle/theme-toggle';
+import { WindowControls } from '@common/components/window-controls/window-controls';
 import { currentUrl } from '@common/functions/current-url.function';
 import { screenScroll } from '@common/functions/screen-scroll.function';
 import { APP_VERSION } from '@common/providers/app-version.provider';
+import { AppWindow } from '@common/services/app-window.service';
+import { InstallersStore } from '@common/stores/installers.store';
 import { SessionStore } from '@common/stores/session.store';
 
 import { DownloadsStore } from '../device/downloads.store';
+import { isApp } from '../native/is-app.function';
 import { PlayerBar } from '../player/components/player-bar/player-bar';
 import { PlayerStore } from '../player/player.store';
 
@@ -42,6 +47,7 @@ import { AppNav } from './components/app-nav/app-nav';
         AccountMenu,
         AppHeader,
         AppNav,
+        GetApp,
         LanguageSwitch,
         LivingLogo,
         LlAlert,
@@ -52,6 +58,7 @@ import { AppNav } from './components/app-nav/app-nav';
         RouterOutlet,
         ThemeToggle,
         TranslocoPipe,
+        WindowControls,
     ],
     templateUrl: './layout.html',
     styleUrl: './layout.scss',
@@ -62,9 +69,14 @@ export class Layout {
 
     private readonly content = viewChild<ElementRef<HTMLElement>>('content');
 
+    protected readonly frame = inject(AppWindow);
+    protected readonly installers = inject(InstallersStore);
     protected readonly player = inject(PlayerStore);
     protected readonly session = inject(SessionStore);
     protected readonly version = inject(APP_VERSION);
+    protected readonly app = isApp();
+    /** The app opens the browser of the user, and enters by itself when it ends there */
+    protected readonly waiting = signal(false);
     /** The logo draws itself when the page is ready */
     protected readonly drawn = signal(false);
 
@@ -98,5 +110,9 @@ export class Layout {
             this.path();
             this.content()?.nativeElement.scrollTo?.({ top: place() });
         });
+    }
+
+    protected enter() {
+        this.waiting.set(this.app);
     }
 }

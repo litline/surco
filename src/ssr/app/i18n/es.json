@@ -29,7 +29,8 @@
         "title": "Tu música, para los tuyos",
         "text": "Solo para quien tiene invitación.",
         "enter": "Entrar",
-        "failed": "No se ha podido entrar. Vuelve a intentarlo."
+        "failed": "No se ha podido entrar. Vuelve a intentarlo.",
+        "browser": "Sigue en tu navegador: esta ventana entrará sola."
     },
     "preview": {
         "title": "Surco: tu música, para los tuyos",
@@ -367,7 +368,8 @@
             "title": "¿Borrar todo lo de este dispositivo?",
             "text": "Lo descargado y lo escuchado dejan de sonar sin conexión. El catálogo no se toca.",
             "confirm": "Borrar todo"
-        }
+        },
+        "going": "Descargando música"
     },
     "views": {
         "title": "Vistas de Inicio",
@@ -442,6 +444,59 @@
             "catalog:manage": "Subir y publicar música",
             "members": "Decidir quién entra",
             "configure": "Administrarlo todo"
+        }
+    },
+    "window": {
+        "minimize": "Minimizar",
+        "maximize": "Maximizar",
+        "restore": "Restaurar el tamaño",
+        "close": "Cerrar la ventana"
+    },
+    "installers": {
+        "title": "La aplicación",
+        "text": "En su propia ventana. En Android, también con controles en la pantalla de bloqueo.",
+        "get": "Descargar la aplicación",
+        "also": "También para",
+        "for": "Para",
+        "exe": "Windows",
+        "deb": "Linux (.deb)",
+        "AppImage": "Linux (AppImage)",
+        "apk": "Android"
+    },
+    "mine": {
+        "title": "Tuyo",
+        "text": "Solo lo ves tú.",
+        "favorites": "Favoritos",
+        "lists": "Tus listas",
+        "only": "Lista",
+        "smart": "Se llena sola",
+        "new": "Nueva lista",
+        "newSmart": "Nueva lista que se llena sola",
+        "name": "Nombre",
+        "create": "Crear",
+        "edit": "Cambiar nombre",
+        "add": "Añadir a una lista",
+        "addTo": "Añadir a una lista",
+        "added": "Añadido a «{{name}}».",
+        "there": "Ya estaba en «{{name}}».",
+        "see": "Ver",
+        "favorite": "Favorita",
+        "like": "Añadir a Favoritos",
+        "unlike": "Quitar de Favoritos",
+        "saveSmart": "Guardar como lista",
+        "arrange": "Ordenar y quitar",
+        "ready": "Listo",
+        "remove": "Quitar {{title}} de la lista",
+        "none": "Haz tus listas con las canciones que quieras, o guarda lo que elijas en Explorar.",
+        "noFavorites": "Pulsa el corazón de una canción y aparecerá aquí.",
+        "empty": "Añade canciones desde el menú de cada una.",
+        "more": "Se ven las {{count}} primeras.",
+        "full": "Una lista no puede tener más de 1000 canciones.",
+        "tooMany": "No puedes tener más listas. Borra alguna.",
+        "delete": {
+            "title": "¿Borrar «{{name}}»?",
+            "text": "Solo se borra tu lista. Las canciones siguen en el catálogo.",
+            "confirm": "Borrar"
         }
     },
     "ll": {

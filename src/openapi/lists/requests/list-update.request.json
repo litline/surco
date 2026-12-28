@@ -1,0 +1,19 @@
+{
+    "type": "object",
+    "description": "Only what changes. A `filter` can not be given to a list of songs",
+    "properties": {
+        "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+        },
+        "filter": {
+            "$ref": "../../music/models/song-filter.model.json"
+        },
+        "order": {
+            "$ref": "../../music/models/song-order.model.json"
+        }
+    },
+    "minProperties": 1,
+    "additionalProperties": false
+}

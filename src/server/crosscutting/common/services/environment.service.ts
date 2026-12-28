@@ -27,6 +27,7 @@ export class EnvironmentService implements IEnvironmentService {
     public readonly vitralUrl;
     public readonly vitralClientId;
     public readonly vitralClientSecret;
+    public readonly installersRepository;
     public readonly appVersion;
     public readonly appRevision;
 
@@ -47,6 +48,7 @@ export class EnvironmentService implements IEnvironmentService {
         this.vitralUrl = process.env['VITRAL_URL'] || 'http://localhost:4300';
         this.vitralClientId = process.env['VITRAL_CLIENT_ID'] || 'surco-vitral';
         this.vitralClientSecret = process.env['VITRAL_CLIENT_SECRET'] || '';
+        this.installersRepository = process.env['INSTALLERS_REPOSITORY'] || undefined;
         this.appVersion = process.env['APP_VERSION'] || undefined;
         this.appRevision = process.env['APP_REVISION'] || undefined;
     }

@@ -42,6 +42,7 @@
             (seek)="player.seek($event)"
         />
         <ng-container llPlayerActions>
+            <app-favorite-button [song]="song" />
             <a
                 ll-icon-button="text"
                 [routerLink]="open() ? '/albums/' + song.album.id : '/now'"

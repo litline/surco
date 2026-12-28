@@ -102,9 +102,10 @@ describe('VitralService', () => {
     it('should say for whom are the uploads and the connections', async () => {
         await vitral.service.createUpload('ada', { name: 'one', size: 1 });
         await expect(vitral.service.connect('bob', 'offer')).resolves.toStrictEqual({ sdp: 'answer to offer' });
+        await expect(vitral.service.node('eve', 'device')).resolves.toMatchObject({ ticket: 'for device' });
         await expect(vitral.service.stunUrls()).resolves.toStrictEqual(['stun:one']);
 
-        expect(vitral.requests.map(({ person }) => person)).toStrictEqual(['ada', 'bob', null]);
+        expect(vitral.requests.map(({ person }) => person)).toStrictEqual(['ada', 'bob', 'eve', null]);
     });
 
     it('should ask for another token when this one is not good anymore, only once', async () => {

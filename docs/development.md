@@ -14,6 +14,7 @@ To start it locally, see [Quick start](../README.md#quick-start).
 | `build`                               | Contract, `dist/surco` (browser and server) and the package                  |
 | `build:package`                       | `dist/package`: what other applications install as `@litline/surco`          |
 | `start:prod`                          | Runs the build                                                               |
+| `build:app`                           | Installers of the app in `dist/app`. Needs Docker                            |
 | `test`                                | `test:server` (server, client and music, node) and `test:web` (Angular)      |
 | `test:coverage`                       | Both with coverage, 80% thresholds                                           |
 | `typecheck`                           | `tsc --noEmit`, including specs and mocks                                    |
@@ -27,6 +28,7 @@ To start it locally, see [Quick start](../README.md#quick-start).
 | `src/music/`   | What a song says about itself, and how songs become records. The browser and the server use it         |
 | `src/server/`  | Express + Inversify, one folder per module. `vitral/` is the only one that knows the API of Vitral     |
 | `src/ssr/`     | Angular with [Litline](https://github.com/litline/design), one folder per screen                       |
+| `native/`      | Rust: the `app`, its `link` through QUIC, and what is only of `android`                                |
 | `mocks/`       | Fixtures of the specs (`@mocks/*`), with a Vitral in memory                                            |
 | `pruebas/`     | Phase 0: what was tried before starting. Nothing uses it                                               |
 
@@ -38,10 +40,30 @@ its server, use `npm run build` and `npm run start:prod`.
 the calls to Vitral until both are equal. So a change is never lost because Vitral is down: the record says that it is
 waiting.
 
+## The app
+
+A window of [Tauri](https://tauri.app) with the web of the server. What the web does different in it is in
+`src/ssr/app/native/`.
+
+```bash
+SURCO_URL=http://localhost:4500 npm run build:app   # for this machine
+npm run build:app                                   # for surco.litline.dev
+npm run build:app -- android                        # only one of them: linux, windows or android
+```
+
+- **Linux** has no WebRTC, so its songs arrive through QUIC: Vitral has to be running its other transfer service,
+  `npm run start:quic` in its repository. Private files are switched off there, and `webkit.rs` switches them on.
+- **Android** is a plugin of Tauri in Kotlin, `native/android`: lock screen, notice of what plays, and downloads without
+  the screen. The project in `native/app/gen` is generated each time: do not change it by hand. The APK needs a key:
+  `sh scripts/android-key.sh` creates it, only once. **Without that key, who has the app can not update it.**
+
 ## Release
 
 Pushing to `main` in Forgejo runs the tests, and releases a version and its image from the commits
 ([Conventional Commits](https://www.conventionalcommits.org)).
+
+When `native/` changed, the job `app` builds the installers with the same script as here and publishes them in the
+releases of GitHub. Surco asks GitHub which ones there are and links them, if `INSTALLERS_REPOSITORY` says where.
 
 The tag reaches GitHub through the mirror, and `.github/workflows/main.yml` publishes that version there: the package
 `@litline/surco` in npm, and the image in Docker Hub (`xutyxd/surco`).

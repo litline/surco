@@ -29,7 +29,8 @@
         "title": "Your music, for your people",
         "text": "By invitation only.",
         "enter": "Sign in",
-        "failed": "Signing in failed. Try again."
+        "failed": "Signing in failed. Try again.",
+        "browser": "Go on in your browser: this window will come in by itself."
     },
     "preview": {
         "title": "Surco: your music, for your people",
@@ -367,7 +368,8 @@
             "title": "Delete everything on this device?",
             "text": "Downloads and what you have played stop playing without a connection. The catalogue stays as it is.",
             "confirm": "Delete everything"
-        }
+        },
+        "going": "Downloading music"
     },
     "views": {
         "title": "Home views",
@@ -442,6 +444,59 @@
             "catalog:manage": "Upload and publish music",
             "members": "Decide who enters",
             "configure": "Administrate everything"
+        }
+    },
+    "window": {
+        "minimize": "Minimize",
+        "maximize": "Maximize",
+        "restore": "Restore size",
+        "close": "Close window"
+    },
+    "installers": {
+        "title": "The app",
+        "text": "In a window of its own. In Android, also with controls in the lock screen.",
+        "get": "Download the app",
+        "also": "Also for",
+        "for": "For",
+        "exe": "Windows",
+        "deb": "Linux (.deb)",
+        "AppImage": "Linux (AppImage)",
+        "apk": "Android"
+    },
+    "mine": {
+        "title": "Yours",
+        "text": "Only you can see it.",
+        "favorites": "Favourites",
+        "lists": "Your lists",
+        "only": "List",
+        "smart": "Fills by itself",
+        "new": "New list",
+        "newSmart": "New list that fills by itself",
+        "name": "Name",
+        "create": "Create",
+        "edit": "Change its name",
+        "add": "Add to a list",
+        "addTo": "Add to a list",
+        "added": "Added to “{{name}}”.",
+        "there": "It was already in “{{name}}”.",
+        "see": "See",
+        "favorite": "Favourite",
+        "like": "Add to Favourites",
+        "unlike": "Remove from Favourites",
+        "saveSmart": "Save as a list",
+        "arrange": "Sort and remove",
+        "ready": "Done",
+        "remove": "Remove {{title}} from the list",
+        "none": "Make your lists with the songs you want, or save what you choose in Explore.",
+        "noFavorites": "Press the heart of a song and it will be here.",
+        "empty": "Add songs from the menu of each one.",
+        "more": "These are the first {{count}}.",
+        "full": "A list can not have more than 1000 songs.",
+        "tooMany": "You can not have more lists. Delete one.",
+        "delete": {
+            "title": "Delete “{{name}}”?",
+            "text": "Only your list is deleted. The songs stay in the catalogue.",
+            "confirm": "Delete"
         }
     },
     "ll": {

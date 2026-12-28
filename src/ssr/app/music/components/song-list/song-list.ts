@@ -5,6 +5,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 
 import { LlIconButton } from '@litline/design/button';
 import { LlCover } from '@litline/design/cover';
+import { LlDialog } from '@litline/design/dialog';
 import { LlGlyph } from '@litline/design/glyph';
 import { LlIcon } from '@litline/design/icon';
 import { LL_MENU } from '@litline/design/menu';
@@ -18,6 +19,8 @@ import { SessionStore } from '@common/stores/session.store';
 
 import { DeviceStore } from '../../../device/device.store';
 import { DownloadsStore } from '../../../device/downloads.store';
+import { AddToList } from '../../../mine/components/add-to-list/add-to-list';
+import { MineStore } from '../../../mine/mine.store';
 import { PlayerStore } from '../../../player/player.store';
 
 /** Songs that play one after the other, from the one that is pressed */
@@ -33,8 +36,11 @@ export class SongList {
     /** What plays, when it is more than what this list shows: the other discs */
     public readonly all = input<Song[]>();
 
+    private readonly dialog = inject(LlDialog);
+
     protected readonly device = inject(DeviceStore);
     protected readonly downloads = inject(DownloadsStore);
+    protected readonly mine = inject(MineStore);
     protected readonly player = inject(PlayerStore);
     protected readonly session = inject(SessionStore);
     protected readonly coverUrl = coverUrl;
@@ -45,6 +51,10 @@ export class SongList {
 
     protected stateOf({ id }: Song) {
         return this.player.song()?.id !== id ? null : this.player.playing() ? 'playing' : 'paused';
+    }
+
+    protected addToList(song: Song) {
+        this.dialog.open(AddToList, { data: [song] });
     }
 
     protected toggle(song: Song) {

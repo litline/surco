@@ -6,6 +6,7 @@ import { FileService } from '../src/server/catalog/services/file.service';
 import { SyncService } from '../src/server/catalog/services/sync.service';
 import { ViewService } from '../src/server/catalog/services/view.service';
 import { IDatabase } from '../src/server/crosscutting/database/interfaces';
+import { ListService } from '../src/server/lists/services/list.service';
 import { ArtistService } from '../src/server/music/services/artist.service';
 import { ListenService } from '../src/server/music/services/listen.service';
 import { MusicService } from '../src/server/music/services/music.service';
@@ -16,7 +17,7 @@ import { ADA } from './database.mock';
 import { getLoggerService } from './logger-service.mock';
 import { getVitral } from './vitral.mock';
 
-const TABLES = 'activity, albums, artists, covers, files, plays, tracks, views';
+const TABLES = 'activity, albums, artists, covers, favorites, files, playlist_tracks, playlists, plays, tracks, views';
 
 /** Everything that Surco does with the music, over a database of the test and a Vitral in memory */
 export async function getSurco(database: IDatabase) {
@@ -29,6 +30,7 @@ export async function getSurco(database: IDatabase) {
     const uploads = new UploadService(database, vitral.service, sync);
     const music = new MusicService(database, vitral.service);
     const artists = new ArtistService(database, music);
+    const songs = new SongService(database, vitral.service, music, artists);
 
     /** A file, by its name. It arrives unless it is said */
     const upload = async (name: string, arrives = true) => {
@@ -77,12 +79,13 @@ export async function getSurco(database: IDatabase) {
         catalog: new CatalogService(database, vitral.service),
         check: new CheckService(database, vitral.service, sync, logger),
         files: new FileService(database, vitral.service, sync),
+        lists: new ListService(database, songs),
         logger,
         listen: new ListenService(database, vitral.service),
         music,
         record,
         song,
-        songs: new SongService(database, vitral.service, music, artists),
+        songs,
         sync,
         upload,
         uploads,

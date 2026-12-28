@@ -201,6 +201,11 @@ describe('The API', () => {
         await expect(call('POST', '/connections', { sdp: 'offer' })).resolves.toMatchObject({
             body: { sdp: 'answer to offer' },
         });
+        const endpoint = 'e'.repeat(64);
+        await expect(call('POST', '/connections/node', { endpoint })).resolves.toMatchObject({
+            body: { ticket: `for ${endpoint}` },
+        });
+        await expect(call('POST', '/connections/node', { endpoint: 'x' })).resolves.toMatchObject({ status: 400 });
         expect(surco.vitral.requests.at(-1)!.person).toBe(ADA);
     });
 

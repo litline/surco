@@ -27,6 +27,8 @@ export interface IEnvironmentService {
     readonly vitralClientId: string;
     readonly vitralClientSecret: string;
     /** Release that runs. Only the image has it */
+    /** `owner/name` in GitHub: its releases have the installers of the app. Without it, none is offered */
+    readonly installersRepository?: string;
     readonly appVersion?: string;
     /** Commit the image was built from */
     readonly appRevision?: string;

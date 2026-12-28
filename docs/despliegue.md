@@ -93,7 +93,16 @@ En otra, en la raíz de Surco, con tu usuario de Bia:
 npm run grant-access -- xuty
 ```
 
-## 7. Comprobar
+## 7. Las aplicaciones
+
+El flujo de Forgejo las compila cuando cambia `native/` y las publica en las versiones de GitHub. Necesita dos cosas, que ya están en los manifiestos:
+
+- **La clave de Android**, en `secrets/forgejo/actions-surco.yaml`. La original está en `~/.config/surco`: **guarda una copia fuera del equipo**. Sin ella, quien tenga la aplicación no podrá actualizarla.
+- **El token de GitHub del espejo**, el mismo del paso 1.
+
+La de Linux necesita una versión de Vitral que deje a las aplicaciones conectar por QUIC.
+
+## 8. Comprobar
 
 ```bash
 kubectl -n surco get pods && curl -s https://surco.litline.dev/health-check

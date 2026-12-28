@@ -9,8 +9,10 @@
  */
 const worker = /** @type {ServiceWorkerGlobalScope} */ (/** @type {unknown} */ (self));
 
+/** The app of Linux: WebKitGTK takes the end of an answer for the end of the song, and does not ask for the rest */
+const WHOLE = /Linux.*AppleWebKit(?!.*Chrome)/.test(worker.navigator.userAgent);
 /** Bytes of each answer: the browser asks for the rest. No answer needs this to live for long */
-const MOST = 1024 * 1024;
+const MOST = WHOLE ? Infinity : 1024 * 1024;
 
 /** The files of the screens. One cache for each version */
 const APP = 'surco-app-';
@@ -94,13 +96,16 @@ async function answer(request, clientId, song) {
         { highWaterMark: 0 },
     );
 
+    // Who did not ask for a piece takes one for a song that can not be jumped
+    const whole = start === undefined && to === size - 1;
+
     return new Response(body, {
-        status: 206,
+        status: whole ? 200 : 206,
         headers: {
             'accept-ranges': 'bytes',
             'cache-control': 'no-store',
             'content-length': String(to - from + 1),
-            'content-range': `bytes ${from}-${to}/${size}`,
+            ...(!whole && { 'content-range': `bytes ${from}-${to}/${size}` }),
             ...(type && { 'content-type': type }),
         },
     });

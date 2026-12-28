@@ -9,7 +9,7 @@ export const idOf = ({ kind, detail }: Downloadable) => `${kind}:${detail.id}`;
 
 /** What there is to bring of something, as it goes to the queue */
 export function songsOf({ kind, detail }: Downloadable): Song[] {
-    return kind === 'song' ? [detail] : kind === 'view' ? detail.songs : withAlbum(detail);
+    return kind === 'song' ? [detail] : kind === 'album' ? withAlbum(detail) : detail.songs;
 }
 
 /** The same thing without the songs that are not published anymore, and with the others as they are now */
@@ -26,7 +26,7 @@ export function onlyWith(what: Downloadable, gone: ReadonlySet<string>, now: Rea
 
     const tracks = left.length;
 
-    return what.kind === 'view'
-        ? { ...what, detail: { ...what.detail, tracks, songs: left } }
-        : { ...what, detail: { ...what.detail, tracks, songs: what.detail.songs.filter(({ id }) => !gone.has(id)) } };
+    return what.kind === 'album'
+        ? { ...what, detail: { ...what.detail, tracks, songs: what.detail.songs.filter(({ id }) => !gone.has(id)) } }
+        : { ...what, detail: { ...what.detail, tracks, songs: left } };
 }

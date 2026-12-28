@@ -1,0 +1,36 @@
+{
+    "type": "object",
+    "description": "Of one person: nobody else can see it. With a `filter` it fills by itself. Without one it has the songs that were put in it, and `tracks` says how many can be listened to now",
+    "properties": {
+        "id": {
+            "type": "string",
+            "format": "uuid"
+        },
+        "name": {
+            "type": "string"
+        },
+        "tracks": {
+            "type": "integer"
+        },
+        "coverId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "In `/api/covers`: the one of its first song"
+        },
+        "filter": {
+            "$ref": "../../music/models/song-filter.model.json"
+        },
+        "order": {
+            "$ref": "../../music/models/song-order.model.json"
+        },
+        "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+        }
+    },
+    "required": [
+        "id",
+        "name",
+        "updatedAt"
+    ]
+}

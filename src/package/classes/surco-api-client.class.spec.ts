@@ -95,6 +95,8 @@ describe('SurcoApiClient', () => {
             [() => client.views.delete('pop'), 'DELETE /api/catalog/views/pop'],
             [() => connections.settings(), 'GET /api/connections'],
             [() => connections.connect('offer'), 'POST /api/connections', { sdp: 'offer' }],
+            [() => connections.node('device'), 'POST /api/connections/node', { endpoint: 'device' }],
+            [() => client.installers(), 'GET /api/installers'],
         ];
 
         for (const [call, expected, body] of calls) {

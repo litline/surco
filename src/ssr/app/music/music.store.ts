@@ -8,6 +8,7 @@ import { SessionStore } from '@common/stores/session.store';
 
 import { DeviceStore } from '../device/device.store';
 import { DownloadableKind } from '../device/interfaces/device.interface';
+import { askList } from '../mine/ask-list.function';
 
 type Problem = 'error' | 'missing';
 
@@ -56,6 +57,7 @@ export class MusicStore {
     public readonly artists = loaded('ARTISTS', () => this.api.artists.list());
     public readonly artist = loaded('ARTIST', (id: string) => this.api.artists.get(id));
     public readonly view = loaded('VIEW', (id: string) => this.orKept('view', id, () => this.api.songs.view(id)));
+    public readonly list = loaded('LIST', (id: string) => this.orKept('list', id, () => askList(this.api, id)));
     public readonly filters = loaded('FILTERS', () => this.api.songs.filters());
     public readonly songs = loaded('SONGS', (filter: SongFilter, order?: SongOrder) =>
         this.api.songs.list(filter, order),

@@ -271,6 +271,10 @@ export class VitralService implements IVitralService {
         return this.ask((client) => client.onBehalfOf(person).connections.connect(sdp));
     }
 
+    public node(person: string, endpoint: string) {
+        return this.ask((client) => client.onBehalfOf(person).connections.node(endpoint));
+    }
+
     public async stunUrls() {
         return (await this.ask(({ connections }) => connections.settings())).stunUrls;
     }

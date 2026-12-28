@@ -24,6 +24,8 @@ import { keyOf } from '../../../../music/key-of.function';
 import { toFilter } from '../../../../music/to-filter.function';
 import { IViewDialogData, ViewDialog } from '../../catalog/components/view-dialog/view-dialog';
 import { ViewsStore } from '../../catalog/stores/views.store';
+import { ListDialog } from '../../mine/components/list-dialog/list-dialog';
+import { MineStore } from '../../mine/mine.store';
 import { Nothing } from '../components/nothing/nothing';
 import { PlayButtons } from '../components/play-buttons/play-buttons';
 import { SongList } from '../components/song-list/song-list';
@@ -64,6 +66,7 @@ type Kind = (typeof KINDS)[number];
 export class Explore {
     private readonly dialog = inject(LlDialog);
     private readonly feedback = inject(FeedbackService);
+    private readonly mine = inject(MineStore);
     private readonly music = inject(MusicStore);
     private readonly router = inject(Router);
     private readonly views = inject(ViewsStore);
@@ -82,6 +85,9 @@ export class Explore {
     protected readonly chosen = computed(() => Object.keys(this.filter()).length > 0);
     /** The one of the first screen whose songs are being chosen again */
     protected readonly view = computed(() => this.address()['view'] as string | undefined);
+
+    /** The list of this person whose songs are being chosen again */
+    protected readonly list = computed(() => this.address()['list'] as string | undefined);
 
     protected readonly artists = computed(() => {
         const known = this.music.filters.data()?.artists ?? [];
@@ -141,7 +147,7 @@ export class Explore {
     }
 
     protected clear() {
-        void this.navigate({ view: this.view() });
+        void this.navigate({ view: this.view(), list: this.list() });
     }
 
     /** As a row of the first screen, which will fill by itself */
@@ -168,12 +174,35 @@ export class Explore {
         }
     }
 
+    /** As a list of this person, which will fill by itself */
+    protected async saveList() {
+        const written = { filter: this.filter(), order: this.order() };
+        let id = this.list();
+
+        this.working.set(true);
+
+        if (!id) {
+            const { closed } = this.dialog.open<string>(ListDialog, { data: written });
+
+            id = await firstValueFrom(closed, { defaultValue: undefined });
+        } else if (!(await this.mine.update(id, written))) {
+            id = undefined;
+        }
+
+        this.working.set(false);
+
+        if (id) {
+            await this.router.navigate(['/mine', id]);
+        }
+    }
+
     private go(changes: Partial<SongFilter>, order = this.order()) {
         void this.navigate({
             ...this.filter(),
             ...changes,
             order: order === 'published' ? undefined : order,
             view: this.view(),
+            list: this.list(),
         });
     }
 

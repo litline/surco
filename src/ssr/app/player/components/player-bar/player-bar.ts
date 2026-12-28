@@ -13,6 +13,8 @@ import { LL_PLAYER } from '@litline/design/player';
 import { coverUrl } from '@common/functions/cover-url.function';
 import { currentUrl } from '@common/functions/current-url.function';
 
+import { FavoriteButton } from '../../../mine/components/favorite-button/favorite-button';
+
 import { PlayerStore } from '../../player.store';
 import { ModeButton } from '../mode-button/mode-button';
 
@@ -21,6 +23,7 @@ import { ModeButton } from '../mode-button/mode-button';
     selector: 'app-player-bar',
     imports: [
         ...LL_PLAYER,
+        FavoriteButton,
         LlAlert,
         LlCover,
         LlGlyph,

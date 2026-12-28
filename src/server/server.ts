@@ -29,6 +29,8 @@ import { appFiles } from './crosscutting/common/functions/app-files.function';
 import { captureConsole } from './crosscutting/common/functions/capture-console.function';
 import { databaseModule } from './crosscutting/database';
 import { healthCheckModule, HealthCheckTokens, IHealthCheckController } from './crosscutting/health-check';
+import { installersModule, InstallersTokens } from './installers';
+import { listsModule, ListsTokens } from './lists';
 import { musicModule, MusicTokens } from './music';
 import { peopleModule, PeopleTokens } from './people';
 import { startBackground } from './start-background.function';
@@ -47,6 +49,8 @@ appContainer.load(
     commonModule,
     databaseModule,
     healthCheckModule,
+    installersModule,
+    listsModule,
     musicModule,
     peopleModule,
     uploadsModule,
@@ -80,11 +84,13 @@ const api: IHTTPController = {
         MusicTokens.IAlbumsController,
         MusicTokens.ICoversController,
         MusicTokens.IMusicController,
+        ListsTokens.IListsController,
         CatalogTokens.IViewsController,
         CatalogTokens.ICatalogController,
         UploadsTokens.IUploadsController,
         UploadsTokens.IConnectionsController,
         PeopleTokens.IAccessController,
+        InstallersTokens.IInstallersController,
     ].map((token) => appContainer.get<IHTTPController>(token)),
 };
 

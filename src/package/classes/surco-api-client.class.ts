@@ -19,8 +19,15 @@ import { CoverWrite } from '../types/cover-write.type';
 import { Filters } from '../types/filters.type';
 import { HealthCheck } from '../types/health-check.type';
 import { Home } from '../types/home.type';
+import { Installer } from '../types/installer.type';
 import { KnownFile } from '../types/known-file.type';
+import { List } from '../types/list.type';
+import { ListCreate } from '../types/list-create.type';
+import { ListDetail } from '../types/list-detail.type';
+import { ListUpdate } from '../types/list-update.type';
 import { Me } from '../types/me.type';
+import { Mine } from '../types/mine.type';
+import { NodeAccess } from '../types/node-access.type';
 import { PhotoWrite } from '../types/photo-write.type';
 import { SearchResults } from '../types/search-results.type';
 import { SongFilter } from '../types/song-filter.type';
@@ -100,6 +107,38 @@ export class SurcoApiClient {
             this.answer(this.client.POST('/api/tracks/{id}/plays', { params: { path: { id } } })),
     };
 
+    /** Favourites and lists of who asks. Nobody else sees them */
+    public readonly mine = {
+        /** Without the songs of the lists */
+        get: (): Promise<Mine> => this.answer(this.client.GET('/api/mine')),
+        favorites: (): Promise<Songs> => this.answer(this.client.GET('/api/mine/favorites')),
+        setFavorite: (id: string, favorite: boolean): Promise<void> => {
+            const options = { params: { path: { id } } };
+
+            return this.answer(
+                favorite
+                    ? this.client.PUT('/api/mine/favorites/{id}', options)
+                    : this.client.DELETE('/api/mine/favorites/{id}', options),
+            );
+        },
+        list: (id: string): Promise<ListDetail> =>
+            this.answer(this.client.GET('/api/mine/lists/{id}', { params: { path: { id } } })),
+        /** With a filter it fills by itself */
+        create: (body: ListCreate): Promise<List> => this.answer(this.client.POST('/api/mine/lists', { body })),
+        update: (id: string, body: ListUpdate): Promise<List> =>
+            this.answer(this.client.PATCH('/api/mine/lists/{id}', { params: { path: { id } }, body })),
+        delete: (id: string): Promise<void> =>
+            this.answer(this.client.DELETE('/api/mine/lists/{id}', { params: { path: { id } } })),
+        /** At the end, 1000 at most. Says how many were not there */
+        add: (id: string, ids: string[]): Promise<{ added: number }> =>
+            this.answer(this.client.POST('/api/mine/lists/{id}/songs', { params: { path: { id } }, body: { ids } })),
+        remove: (id: string, song: string): Promise<void> =>
+            this.answer(this.client.DELETE('/api/mine/lists/{id}/songs/{song}', { params: { path: { id, song } } })),
+        /** All of them, as they will be */
+        sort: (id: string, ids: string[]): Promise<void> =>
+            this.answer(this.client.PUT('/api/mine/lists/{id}/songs', { params: { path: { id } }, body: { ids } })),
+    };
+
     /** Artists, records and songs with all these words */
     public search(q: string): Promise<SearchResults> {
         return this.answer(this.client.GET('/api/search', { params: { query: { q } } }));
@@ -176,7 +215,15 @@ export class SurcoApiClient {
         /** Gives an offer of WebRTC and takes the answer */
         connect: (sdp: string): Promise<{ sdp: string }> =>
             this.answer(this.client.POST('/api/connections', { body: { sdp } })),
+        /** For the app, with QUIC: where the transfer service is, and the permission of this device */
+        node: (endpoint: string): Promise<NodeAccess> =>
+            this.answer(this.client.POST('/api/connections/node', { body: { endpoint } })),
     };
+
+    /** The last installer of the app for each system. For anybody */
+    public installers(): Promise<Installer[]> {
+        return this.answer(this.client.GET('/api/installers'));
+    }
 
     private async answer<T>(call: Promise<{ data?: T; error?: unknown; response: Response }>): Promise<T> {
         const { data, error, response } = await call;

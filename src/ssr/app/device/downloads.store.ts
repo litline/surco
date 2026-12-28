@@ -1,12 +1,17 @@
 import { DOCUMENT } from '@angular/common';
 import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
 
+import { TranslocoService } from '@jsverse/transloco';
+
 import { Song } from '@package';
 
 import { CommonTokens } from '@common/common.tokens';
 import { FeedbackService } from '@common/services/feedback.service';
 import { SessionStore } from '@common/stores/session.store';
 
+import { askList } from '../mine/ask-list.function';
+import { FAVORITES } from '../mine/favorites.const';
+import { Phone } from '../native/phone.service';
 import { LoaderService } from '../player/loader.service';
 
 import { DeviceStore } from './device.store';
@@ -36,6 +41,8 @@ export class DownloadsStore {
     private readonly loader = inject(LoaderService);
     private readonly session = inject(SessionStore);
     private readonly document = inject(DOCUMENT);
+    private readonly phone = inject(Phone);
+    private readonly words = inject(TranslocoService);
 
     private started = false;
     private checkedAt = 0;
@@ -63,6 +70,20 @@ export class DownloadsStore {
             if (this.started) {
                 untracked(() => this.loader.bring(ids));
             }
+        });
+        // With the app of Android, they go on when it is not seen
+        effect(() => {
+            const { size: total } = this.device.wanted();
+            const done = total - this.pending().length;
+            const notice = this.next().length
+                ? {
+                      title: this.words.translate('downloads.going'),
+                      text: this.words.translate('downloads.some', { done, total }),
+                      percent: Math.floor((done / total) * 100),
+                  }
+                : undefined;
+
+            untracked(() => this.phone.keep(notice));
         });
         // It is not published anymore, or this person can not listen anymore
         effect(() => {
@@ -126,6 +147,14 @@ export class DownloadsStore {
         return { done: songs.filter(({ id }) => this.device.has(id)).length, total: songs.length };
     }
 
+    public nameOf({ kind, detail }: Downloadable) {
+        return kind === 'list' && detail.id === FAVORITES
+            ? this.words.translate<string>('mine.favorites')
+            : kind === 'album' || kind === 'song'
+              ? detail.title
+              : detail.name;
+    }
+
     /** Keeps it, or stops keeping it */
     public async toggle(what: Downloadable) {
         const id = idOf(what);
@@ -143,12 +172,21 @@ export class DownloadsStore {
 
     public async leave(id: string) {
         const one = this.device.find(id);
-        const { detail, kind } = one!;
-        const name = kind === 'view' ? detail.name : detail.title;
+        const name = this.nameOf(one!);
 
         // One song comes back in a moment
-        if (kind === 'song' || (await this.feedback.confirm('downloads.leave', { name }, null))) {
+        if (one!.kind === 'song' || (await this.feedback.confirm('downloads.leave', { name }, null))) {
             await this.device.leave(id);
+        }
+    }
+
+    /** This person has just changed a list. If it is here, it has to have the same songs */
+    public async follow(id: string) {
+        const one = this.device.find(`list:${id}`);
+
+        if (one) {
+            // It will be done the next time
+            await this.renew(one).catch(() => {});
         }
     }
 
@@ -191,7 +229,9 @@ export class DownloadsStore {
             await this.device.ask(
                 kind === 'album'
                     ? { kind, detail: await this.api.albums.get(detail.id) }
-                    : { kind: 'view', detail: await this.api.songs.view(detail.id) },
+                    : kind === 'list'
+                      ? { kind, detail: await askList(this.api, detail.id) }
+                      : { kind: 'view', detail: await this.api.songs.view(detail.id) },
             );
         } catch (error) {
             if ((error as { status?: number }).status !== 404) {

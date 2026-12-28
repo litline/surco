@@ -69,8 +69,8 @@ export class DownloadsPage {
                       {
                           id: one.id,
                           coverId: one.detail.coverId,
-                          link: [one.kind === 'album' ? '/albums' : '/views', one.detail.id],
-                          name: one.kind === 'album' ? one.detail.title : one.detail.name,
+                          link: [{ album: '/albums', list: '/mine', view: '/views' }[one.kind], one.detail.id],
+                          name: this.downloads.nameOf(one),
                           line: one.kind === 'album' ? one.detail.artist.name : '',
                           progress: this.downloads.progressOf(one),
                       },

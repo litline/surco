@@ -1,0 +1,93 @@
+<main class="surco-main">
+    @if (list(); as list) {
+        <header class="surco-head">
+            @if (isFavorites()) {
+                <span class="heart"><ll-icon fill [size]="72">favorite</ll-icon></span>
+            } @else {
+                <app-album-cover [coverId]="list.songs[0]?.album?.coverId" [name]="list.name" />
+            }
+            <div>
+                <p class="ll-caption surco-muted">{{ (list.filter ? 'mine.smart' : 'mine.only') | transloco }}</p>
+                <h1 class="ll-headline-lg">{{ list.name }}</h1>
+                <p class="ll-body-sm surco-muted ll-tabular">
+                    {{ (list.songs.length === 1 ? 'albums.song' : 'albums.songs') | transloco: { count: list.songs.length } }}
+                </p>
+            </div>
+            <app-play-buttons [songs]="list.songs">
+                @if (list.songs.length) {
+                    <app-download-button [what]="{ kind: 'list', detail: list }" />
+                }
+                @if (!isFavorites() && !session.offline()) {
+                    @if (list.songs.length && !list.filter) {
+                        <button ll-button="text" type="button" [attr.aria-pressed]="ordering()" (click)="ordering.set(!ordering())">
+                            <ll-icon>{{ ordering() ? 'check' : 'swap_vert' }}</ll-icon>
+                            {{ (ordering() ? 'mine.ready' : 'mine.arrange') | transloco }}
+                        </button>
+                    }
+                    <button
+                        ll-icon-button="text"
+                        type="button"
+                        [attr.aria-label]="'views.menu' | transloco: { name: list.name }"
+                        [llMenuTriggerFor]="menu"
+                    >
+                        <ll-icon>more_vert</ll-icon>
+                    </button>
+                    <ng-template #menu>
+                        <ll-menu>
+                            <button ll-menu-item type="button" (triggered)="edit()">
+                                <ll-icon>edit</ll-icon> {{ (list.filter ? 'views.edit' : 'mine.edit') | transloco }}
+                            </button>
+                            @if (list.filter) {
+                                <a
+                                    ll-menu-item
+                                    routerLink="/explore"
+                                    [queryParams]="{ order: list.order, list: list.id, artists: list.filter.artists, types: list.filter.types, genres: list.filter.genres, decades: list.filter.decades, moods: list.filter.moods, tags: list.filter.tags, without: list.filter.without }"
+                                >
+                                    <ll-glyph name="smart-list" /> {{ 'views.songs' | transloco }}
+                                </a>
+                            }
+                            <button ll-menu-item type="button" (triggered)="delete()">
+                                <ll-icon>delete</ll-icon> {{ 'mine.delete.confirm' | transloco }}
+                            </button>
+                        </ll-menu>
+                    </ng-template>
+                }
+            </app-play-buttons>
+        </header>
+        @if (!list.songs.length) {
+            <div class="surco-empty">
+                <ll-glyph [name]="list.filter ? 'smart-list' : 'playlist'" size="32" />
+                <p class="ll-body-md surco-muted">
+                    {{ (isFavorites() ? 'mine.noFavorites' : list.filter ? 'explore.none' : 'mine.empty') | transloco }}
+                </p>
+                <a ll-button routerLink="/explore">{{ 'explore.title' | transloco }}</a>
+            </div>
+        } @else if (ordering() && !session.offline()) {
+            <ol ll-track-list llReorder class="songs" (reordered)="move($event)">
+                @for (song of list.songs; track song.id) {
+                    <li ll-track llReorderItem [name]="song.title" [duration]="song.duration ?? null">
+                        <button llReorderHandle llTrackStart></button>
+                        <span llTrackLine>{{ artistsOf(song) }}</span>
+                        <button
+                            llTrackAction
+                            ll-icon-button="text"
+                            size="sm"
+                            type="button"
+                            [attr.aria-label]="'mine.remove' | transloco: { title: song.title }"
+                            (click)="remove(song)"
+                        >
+                            <ll-icon>close</ll-icon>
+                        </button>
+                    </li>
+                }
+            </ol>
+        } @else {
+            <app-song-list class="songs" [songs]="list.songs" />
+        }
+        @if (list.more) {
+            <p class="ll-body-sm surco-muted">{{ 'mine.more' | transloco: { count: list.songs.length } }}</p>
+        }
+    } @else {
+        <app-nothing [problem]="problem()" />
+    }
+</main>

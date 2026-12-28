@@ -25,6 +25,10 @@
             "description": "What listeners see. Nothing that is not published"
         },
         {
+            "name": "Mine",
+            "description": "Favourites and lists of who asks. Nobody else sees them, and they do not change the catalogue"
+        },
+        {
             "name": "Catalogue",
             "description": "Needs `catalog:manage`"
         },
@@ -39,6 +43,10 @@
         {
             "name": "Connections",
             "description": "Direct connection with the transfer service of Vitral. The bytes of the music never go through this API"
+        },
+        {
+            "name": "Installers",
+            "description": "The app for Windows, Linux and Android"
         }
     ],
     "paths": {
@@ -86,6 +94,27 @@
         },
         "/api/covers/{id}/{size}": {
             "$ref": "./music/paths/cover.path.json"
+        },
+        "/api/mine": {
+            "$ref": "./lists/paths/mine.path.json"
+        },
+        "/api/mine/favorites": {
+            "$ref": "./lists/paths/favorites.path.json"
+        },
+        "/api/mine/favorites/{id}": {
+            "$ref": "./lists/paths/favorite.path.json"
+        },
+        "/api/mine/lists": {
+            "$ref": "./lists/paths/lists.path.json"
+        },
+        "/api/mine/lists/{id}": {
+            "$ref": "./lists/paths/list.path.json"
+        },
+        "/api/mine/lists/{id}/songs": {
+            "$ref": "./lists/paths/list-songs.path.json"
+        },
+        "/api/mine/lists/{id}/songs/{song}": {
+            "$ref": "./lists/paths/list-song.path.json"
         },
         "/api/catalog": {
             "$ref": "./catalog/paths/catalog.path.json"
@@ -146,6 +175,12 @@
         },
         "/api/connections": {
             "$ref": "./connections/paths/connections.path.json"
+        },
+        "/api/connections/node": {
+            "$ref": "./connections/paths/connections-node.path.json"
+        },
+        "/api/installers": {
+            "$ref": "./installers/paths/installers.path.json"
         },
         "/api/access": {
             "$ref": "./people/paths/access.path.json"

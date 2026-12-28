@@ -68,7 +68,12 @@
     @if (found(); as found) {
         <div class="bar">
             <app-play-buttons [songs]="found.songs">
-                @if (session.curates() && (chosen() || view())) {
+                @if (!view() && (chosen() || list())) {
+                    <button ll-button type="button" [disabled]="working()" (click)="saveList()">
+                        <ll-glyph name="smart-list" /> {{ (list() ? 'explore.change' : 'mine.saveSmart') | transloco }}
+                    </button>
+                }
+                @if (session.curates() && !list() && (chosen() || view())) {
                     <button ll-button type="button" [loading]="working()" (click)="save()">
                         <ll-glyph name="smart-list" /> {{ (view() ? 'explore.change' : 'explore.save') | transloco }}
                     </button>

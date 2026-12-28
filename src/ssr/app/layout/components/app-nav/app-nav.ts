@@ -41,6 +41,7 @@ export class AppNav {
         { path: '/artists', icon: 'artist', label: 'artists.title', meta: '' },
         { path: '/search', icon: 'search', label: 'search.title', meta: '' },
         { path: '/explore', icon: 'explore', label: 'explore.title', meta: '' },
+        { path: '/mine', glyph: 'playlist', label: 'mine.title', meta: '' },
         { path: '/downloads', glyph: 'offline', label: 'downloads.title', meta: '' },
         ...(this.session.curates() ? this.ofCurators() : []),
     ]);

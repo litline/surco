@@ -1,0 +1,42 @@
+[package]
+name = "surco-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "Surco in a window, and in the lock screen of a phone"
+
+[lib]
+name = "surco_app"
+# Android loads it as a library
+crate-type = ["rlib", "cdylib"]
+
+[[bin]]
+name = "surco"
+path = "src/main.rs"
+
+[lints]
+workspace = true
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+data-encoding = "2.9.0"
+ring.workspace = true
+serde.workspace = true
+tauri = { workspace = true, features = ["default"] }
+tauri-plugin-opener = "2"
+tokio.workspace = true
+
+[target.'cfg(not(target_os = "android"))'.dependencies]
+tauri-plugin-single-instance = "2"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+surco-link = { path = "../link" }
+# The ones that Tauri uses. What is switched on in `webkit.rs` is only in the second one
+webkit2gtk = "3"
+webkit2gtk-sys = { version = "3", features = ["v2_42"] }
+
+[target.'cfg(target_os = "android")'.dependencies]
+tauri-plugin-surco-android = { path = "../android" }

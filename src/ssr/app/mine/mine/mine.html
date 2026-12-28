@@ -1,0 +1,56 @@
+<main class="surco-main">
+    <header class="surco-header">
+        <div>
+            <h1 class="ll-headline-lg">{{ 'mine.title' | transloco }}</h1>
+            <p class="ll-body-md surco-muted">{{ 'mine.text' | transloco }}</p>
+        </div>
+        @if (!mine.missing() && !session.offline()) {
+            <button ll-button="filled" type="button" (click)="create()">
+                <ll-icon>add</ll-icon> {{ 'mine.new' | transloco }}
+            </button>
+        }
+    </header>
+    @if (mine.missing()) {
+        <app-nothing problem="error" />
+    } @else {
+        <ul class="rows">
+            <li>
+                <a class="row" [routerLink]="['/mine', favorites]">
+                    <span class="row__heart"><ll-icon fill>favorite</ll-icon></span>
+                    <span class="row__name">
+                        <span class="ll-body-md">{{ 'mine.favorites' | transloco }}</span>
+                        <span class="ll-body-sm surco-muted ll-tabular">
+                            {{ (mine.favorites() === 1 ? 'albums.song' : 'albums.songs') | transloco: { count: mine.favorites() } }}
+                        </span>
+                    </span>
+                    @if (device.find('list:' + favorites)) {
+                        <ll-glyph name="offline" [attr.aria-label]="'downloads.done' | transloco" />
+                    }
+                </a>
+            </li>
+            @for (list of mine.lists(); track list.id) {
+                <li>
+                    <a class="row" [routerLink]="['/mine', list.id]">
+                        <app-album-cover size="small" [coverId]="list.coverId" [name]="list.name" />
+                        <span class="row__name">
+                            <span class="ll-body-md">{{ list.name }}</span>
+                            <span class="ll-body-sm surco-muted ll-tabular">
+                                @if (list.filter) {
+                                    {{ 'mine.smart' | transloco }}
+                                } @else {
+                                    {{ (list.tracks === 1 ? 'albums.song' : 'albums.songs') | transloco: { count: list.tracks } }}
+                                }
+                            </span>
+                        </span>
+                        @if (device.find('list:' + list.id)) {
+                            <ll-glyph name="offline" [attr.aria-label]="'downloads.done' | transloco" />
+                        }
+                    </a>
+                </li>
+            }
+        </ul>
+        @if (!mine.lists().length) {
+            <p class="hint ll-body-sm surco-muted">{{ 'mine.none' | transloco }}</p>
+        }
+    }
+</main>

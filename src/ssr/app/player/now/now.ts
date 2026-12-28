@@ -14,6 +14,8 @@ import { LL_TRACKS } from '@litline/design/tracks';
 
 import { coverUrl } from '@common/functions/cover-url.function';
 
+import { FavoriteButton } from '../../mine/components/favorite-button/favorite-button';
+
 import { ModeButton } from '../components/mode-button/mode-button';
 import { IQueued, PlayerStore } from '../player.store';
 
@@ -24,6 +26,7 @@ import { IQueued, PlayerStore } from '../player.store';
         ...LL_PLAYER,
         ...LL_REORDER,
         ...LL_TRACKS,
+        FavoriteButton,
         LlButton,
         LlCover,
         LlGlyph,

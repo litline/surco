@@ -66,7 +66,7 @@ export const PHOTO = closed({ small: IMAGE, large: IMAGE }, ['small', 'large']);
 
 export const TRACK_STATE = closed({ withdrawn: { type: 'boolean' } }, ['withdrawn']);
 
-const FILTER = closed(
+export const FILTER = closed(
     {
         artists: { type: 'array', maxItems: 10, items: UUID },
         types: { type: 'array', maxItems: 4, items: ALBUM.type },

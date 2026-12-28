@@ -14,6 +14,9 @@
             </div>
             <app-play-buttons [songs]="songs()">
                 <app-download-button [what]="{ kind: 'album', detail: album }" />
+                <button ll-button="text" type="button" (click)="addToList()">
+                    <ll-glyph name="playlist" /> {{ 'mine.addTo' | transloco }}
+                </button>
                 @if (session.curates()) {
                     <a ll-button="text" [routerLink]="['/catalog/albums', album.id]">
                         <ll-icon>edit</ll-icon> {{ 'edit' | transloco }}

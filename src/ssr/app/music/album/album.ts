@@ -4,6 +4,8 @@ import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 import { LlButton } from '@litline/design/button';
+import { LlDialog } from '@litline/design/dialog';
+import { LlGlyph } from '@litline/design/glyph';
 import { LlIcon } from '@litline/design/icon';
 
 import { Song } from '@package';
@@ -14,6 +16,8 @@ import { JoinPipe } from '@common/pipes/join.pipe';
 import { SessionStore } from '@common/stores/session.store';
 
 import { DownloadButton } from '../../device/components/download-button/download-button';
+
+import { AddToList } from '../../mine/components/add-to-list/add-to-list';
 
 import { Nothing } from '../components/nothing/nothing';
 import { PlayButtons } from '../components/play-buttons/play-buttons';
@@ -29,6 +33,7 @@ import { MusicStore } from '../music.store';
         DownloadButton,
         JoinPipe,
         LlButton,
+        LlGlyph,
         LlIcon,
         Nothing,
         PlayButtons,
@@ -40,6 +45,7 @@ import { MusicStore } from '../music.store';
     styleUrl: './album.scss',
 })
 export class AlbumPage {
+    private readonly dialog = inject(LlDialog);
     private readonly music = inject(MusicStore);
 
     protected readonly session = inject(SessionStore);
@@ -65,4 +71,8 @@ export class AlbumPage {
             ? formatDuration(songs.reduce((sum, { duration }) => sum + duration!, 0))
             : '';
     });
+
+    protected addToList() {
+        this.dialog.open(AddToList, { data: this.songs() });
+    }
 }

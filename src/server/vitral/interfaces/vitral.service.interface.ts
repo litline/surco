@@ -1,4 +1,4 @@
-import type { UploadCreate, VitralFile } from '@litline/vitral';
+import type { NodeAccess, UploadCreate, VitralFile } from '@litline/vitral';
 
 import { Upload } from '../../../package';
 
@@ -84,6 +84,8 @@ export interface IVitralService {
     download(person: string, id: string): Promise<IDownload>;
     /** Gives an offer of WebRTC and takes the answer */
     connect(person: string, sdp: string): Promise<{ sdp: string }>;
+    /** The same with QUIC: where it is, and the permission of that device */
+    node(person: string, endpoint: string): Promise<NodeAccess>;
     stunUrls(): Promise<string[]>;
     /** Bytes that Surco can keep, and how many still fit. Nothing when Vitral does not say it */
     quota(): Promise<{ limit: number; free: number } | undefined>;
