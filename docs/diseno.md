@@ -556,7 +556,8 @@ El tamaño de la parte va dentro del permiso firmado, y el servicio de transfere
 
 ### Lo que hay que respetar
 
-- **Si la red no deja conectar, llega muy despacio**, por [un relay](#el-relay), y se dice.
+- **Si la red cambia de puerto en cada llamada** (CGNAT, sobre todo en móviles), Vitral busca la conexión probando puertos al azar. Tarda entre 1 y 5 segundos la primera vez. Falta probarlo con una operadora real.
+- **Si aun así no deja conectar, llega muy despacio**, por [un relay](#el-relay), y se dice.
 - **Surco no deja sin sitio a Vitral.** Su servicio admite 120 conexiones. Surco da 4 a cada oyente y 12 más a un curador mientras sube. Vitral no deja pasar de 16 por persona, y entre todos comparten las 80 de quien viene sin cuenta de Vitral.
 - **Un oyente puede ver la IP pública de tu casa.** Es lo que tiene ir directo. Por eso, solo con invitación. Y otro oyente puede ver la tuya, si [se comparte entre dispositivos](#entre-dispositivos).
 - **Quitar el acceso** para lo que suena en cuanto Surco lo nota: al contar la escucha, o al pedir otra canción. En la prueba, 29 segundos.

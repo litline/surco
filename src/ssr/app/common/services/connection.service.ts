@@ -1,7 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { inject, Injectable, signal } from '@angular/core';
 
-import { ConnectionBlockedError, IConnection, RtcConnection } from '@litline/vitral/transfer';
+import { ConnectionBlockedError, Doors, IConnection, RtcConnection } from '@litline/vitral/transfer';
 
 import { isApp } from '../../native/is-app.function';
 import { Phone } from '../../native/phone.service';
@@ -27,6 +27,8 @@ export class ConnectionService {
     private failures = 0;
     private readonly slow = signal(false);
     private readonly relays = new Set<RelayConnection>();
+    /** For the networks that give each call another port, as some of phones do */
+    private readonly doors = new Doors();
     private trying?: ReturnType<typeof setInterval>;
 
     /** This network does not let connect directly: what arrives does it through a relay, and slowly */
@@ -72,13 +74,17 @@ export class ConnectionService {
 
     private async openDirect() {
         try {
-            const connection = await RtcConnection.open(await this.stunUrls(), async (sdp) => {
-                const { sdp: answer } = await this.api.connections.connect(sdp);
+            const connection = await RtcConnection.open(
+                await this.stunUrls(),
+                async (sdp) => {
+                    const { sdp: answer } = await this.api.connections.connect(sdp);
 
-                await this.phone.reach(answer);
+                    await this.phone.reach(answer);
 
-                return answer;
-            });
+                    return answer;
+                },
+                this.doors,
+            );
 
             this.leaveRelay();
 

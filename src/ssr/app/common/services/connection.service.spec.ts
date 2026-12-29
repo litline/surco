@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import type { MockInstance } from 'vitest';
 
-import { ConnectionBlockedError, RtcConnection } from '@litline/vitral/transfer';
+import { ConnectionBlockedError, Doors, RtcConnection } from '@litline/vitral/transfer';
 
 import { getApi } from '@mocks/api.mock';
 import { provideAppTesting } from '@mocks/app-testing.mock';
@@ -45,9 +45,10 @@ describe('ConnectionService', () => {
     it('should connect directly', async () => {
         api.connections.connect.mockResolvedValue({ sdp: 'answer' });
         expect(service.isRelayed(await service.open(true))).toBe(false);
-        const [urls, connect] = direct.mock.calls[0];
+        const [urls, connect, doors] = direct.mock.calls[0];
 
         expect(urls).toStrictEqual(['stun:one']);
+        expect(doors).toBeInstanceOf(Doors);
         await expect(connect('offer')).resolves.toBe('answer');
     });
 
