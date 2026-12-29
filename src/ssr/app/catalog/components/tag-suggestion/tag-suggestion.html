@@ -1,0 +1,47 @@
+@let now = state();
+@if (now.kind === 'found') {
+    <p class="ll-body-md">
+        {{ 'catalog.suggestion.found' | transloco: { title: now.suggestion.title, artist: now.suggestion.artist } }}
+        <a class="ll-body-sm" target="_blank" rel="noopener noreferrer" [href]="now.suggestion.url">{{
+            'catalog.suggestion.source' | transloco
+        }}</a>
+    </p>
+    @if (now.suggestion.released; as released) {
+        <p class="ll-body-sm surco-muted ll-tabular">{{ 'catalog.suggestion.year' | transloco: { released } }}</p>
+    }
+    @if (now.suggestion.genres.length) {
+        <ll-tag-set role="group" [attr.aria-label]="'catalog.suggestion.genres' | transloco">
+            @for (genre of now.suggestion.genres; track genre) {
+                <button ll-tag type="button" hue="blue" [selected]="now.genres.includes(genre)" (click)="toggle(genre)">
+                    {{ genre }}
+                </button>
+            }
+        </ll-tag-set>
+    } @else {
+        <p class="ll-body-sm surco-muted">{{ 'catalog.suggestion.noGenres' | transloco }}</p>
+    }
+    <div class="buttons">
+        <button
+            ll-button
+            size="sm"
+            type="button"
+            [disabled]="!now.genres.length && !now.suggestion.released"
+            [loading]="working()"
+            (click)="accept(now.suggestion, now.genres)"
+        >
+            <ll-icon>check</ll-icon> {{ 'catalog.suggestion.' + (saves() ? 'applyAll' : 'apply') | transloco }}
+        </button>
+        <span class="ll-body-sm surco-muted">{{ 'catalog.suggestion.hint' | transloco }}</span>
+    </div>
+} @else {
+    <ng-content />
+    <div class="buttons">
+        <button ll-button size="sm" type="button" [loading]="now.kind === 'asking'" (click)="ask()">
+            <ll-icon>search</ll-icon>
+            {{ 'catalog.suggestion.' + (now.kind === 'none' || now.kind === 'failed' ? 'again' : 'ask') | transloco }}
+        </button>
+        <span class="ll-body-sm surco-muted" aria-live="polite">{{
+            now.kind === 'idle' ? '' : ('catalog.suggestion.' + now.kind | transloco)
+        }}</span>
+    </div>
+}

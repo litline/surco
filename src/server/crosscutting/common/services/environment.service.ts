@@ -28,6 +28,8 @@ export class EnvironmentService implements IEnvironmentService {
     public readonly vitralClientId;
     public readonly vitralClientSecret;
     public readonly installersRepository;
+    public readonly metadataContact;
+    public readonly metricsPort;
     public readonly appVersion;
     public readonly appRevision;
 
@@ -49,6 +51,8 @@ export class EnvironmentService implements IEnvironmentService {
         this.vitralClientId = process.env['VITRAL_CLIENT_ID'] || 'surco-vitral';
         this.vitralClientSecret = process.env['VITRAL_CLIENT_SECRET'] || '';
         this.installersRepository = process.env['INSTALLERS_REPOSITORY'] || undefined;
+        this.metadataContact = process.env['METADATA_CONTACT'] || undefined;
+        this.metricsPort = process.env['METRICS_PORT'] || undefined;
         this.appVersion = process.env['APP_VERSION'] || undefined;
         this.appRevision = process.env['APP_REVISION'] || undefined;
     }

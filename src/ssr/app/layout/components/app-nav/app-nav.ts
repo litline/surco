@@ -57,12 +57,16 @@ export class AppNav {
 
         return [
             { path: '/catalog', icon: 'library_music', label: 'catalog.title', meta: '' },
-            {
-                path: '/catalog/upload',
-                icon: 'upload',
-                label: 'uploads.title',
-                meta: progress ? `${progress.percent} %` : drafts ? `${drafts}` : '',
-            },
+            ...(this.session.uploads()
+                ? [
+                      {
+                          path: '/catalog/upload',
+                          icon: 'upload',
+                          label: 'uploads.title',
+                          meta: progress ? `${progress.percent} %` : drafts ? `${drafts}` : '',
+                      },
+                  ]
+                : []),
         ];
     });
 }

@@ -18,8 +18,10 @@ import { FeedbackService } from '@common/services/feedback.service';
 import { IAlbumDraft, ISongDraft } from '../../../../music/album-draft.interface';
 
 import { AlbumEditor } from '../components/album-editor/album-editor';
+import { TagSuggestion } from '../components/tag-suggestion/tag-suggestion';
 import { UploadState } from '../components/upload-state/upload-state';
 import { findMistakes, toDraft, toUpdate } from '../functions/album-form.function';
+import { completeLabels, ILabels, lacksLabels } from '../functions/complete-labels.function';
 import { pickFiles } from '../functions/pick-files.function';
 import { imageError } from '../functions/pick-image.function';
 import { shrinkCover } from '../functions/shrink-cover.function';
@@ -42,6 +44,7 @@ const COLORS = { draft: 'info', published: 'success', withdrawn: 'warning', tras
         LlIcon,
         LlIconButton,
         RouterLink,
+        TagSuggestion,
         TranslocoPipe,
         UploadState,
     ],
@@ -71,6 +74,10 @@ export class CatalogAlbumPage {
     protected readonly changed = computed(() => !!this.written());
     /** In the trash it is only read */
     protected readonly trashed = computed(() => this.album()?.state === 'trashed');
+    /** Once everything is written there is nothing to ask */
+    protected readonly canSuggest = computed(
+        () => this.catalog.vocabulary().suggestions && !this.trashed() && lacksLabels(this.draft()!),
+    );
     private readonly tracks = computed(() => new Map(this.album()?.songs.map((song) => [song.id, song])));
 
     protected trackOf({ key }: ISongDraft): CatalogTrack | undefined {
@@ -79,6 +86,11 @@ export class CatalogAlbumPage {
 
     protected write(album: IAlbumDraft) {
         this.written.set(album);
+    }
+
+    /** As if it was written by hand: it is still not saved */
+    protected complete(labels: ILabels) {
+        this.written.set(completeLabels(this.draft()!, labels));
     }
 
     protected undo() {

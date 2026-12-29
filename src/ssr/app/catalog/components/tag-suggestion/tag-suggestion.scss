@@ -1,0 +1,23 @@
+:host {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 10px;
+}
+
+p {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+a {
+    margin-left: 8px;
+    color: var(--ll-ink-soft);
+}
+
+.buttons {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+}

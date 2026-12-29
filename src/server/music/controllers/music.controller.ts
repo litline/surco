@@ -11,7 +11,7 @@ import { HTTPResponse, NoContentHTTPResponse } from '../../crosscutting/http-ser
 import { EHTTPMethod } from '../../crosscutting/http-server/enums/http-method.enum';
 import { IHTTPController, IHTTPMiddleware, IHTTPRoute } from '../../crosscutting/http-server/interfaces';
 
-import { FILTER_ARTISTS_QUERY, FILTERS_QUERY, SEARCH_QUERY, SONGS_AVAILABLE, SONGS_QUERY } from '../consts/schemas.const';
+import { FILTER_ARTISTS_QUERY, FILTERS_QUERY, PLAY, SEARCH_QUERY, SONGS_AVAILABLE, SONGS_QUERY } from '../consts/schemas.const';
 import { toFilter } from '../../../music/to-filter.function';
 import { IArtistService, IListenService, IMusicService, ISongService } from '../interfaces/music.service.interface';
 import { MusicTokens } from '../music.tokens';
@@ -66,7 +66,13 @@ export class MusicController implements IHTTPController {
             this.route(GET, '/search', ({ query }) => songs.search(String(query['q'])), SEARCH_QUERY),
             this.route(GET, '/views/:id', (request) => songs.view(id(request))),
             this.route(GET, '/tracks/:id/download', (request, response) => listen.download(who(response), id(request))),
-            this.route(POST, '/tracks/:id/plays', (request, response) => listen.play(who(response), id(request))),
+            this.route(
+                POST,
+                '/tracks/:id/plays',
+                (request, response) => listen.play(who(response), id(request), request.body),
+                undefined,
+                PLAY,
+            ),
         ];
     }
 

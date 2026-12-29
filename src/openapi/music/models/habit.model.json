@@ -2,7 +2,12 @@
     "type": "string",
     "enum": [
         "repeat",
-        "forgotten"
+        "forgotten",
+        "discover",
+        "mix1",
+        "mix2",
+        "mix3",
+        "mix4"
     ],
-    "description": "What this person listens to the most in the last 30 days, or used to listen to and has not for 60"
+    "description": "What this person listens to the most in the last 30 days, or used to listen to and has not for 60. The others are what Surco proposes, another one each day: songs it has not listened to, and one mix for each thing it likes"
 }

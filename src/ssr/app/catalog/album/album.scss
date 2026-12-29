@@ -34,6 +34,18 @@
     }
 }
 
+.written {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--ll-space-lg);
+}
+
+.suggestion {
+    padding: var(--ll-space-md);
+    border: 1px solid var(--ll-seam);
+    border-radius: var(--ll-radius);
+}
+
 .cover {
     display: grid;
     justify-items: start;

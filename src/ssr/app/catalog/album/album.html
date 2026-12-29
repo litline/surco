@@ -69,13 +69,21 @@
                     </button>
                 }
             </div>
-            <app-album-editor
-                [album]="draft()!"
-                [checked]="checked()"
-                [aside]="aside"
-                [attr.inert]="trashed() ? '' : null"
-                (albumChange)="write($event)"
-            />
+            <div class="written">
+                @if (canSuggest()) {
+                    <app-tag-suggestion class="suggestion" [album]="album.id" (accepted)="complete($event)">
+                        <h2 class="ll-title-sm">{{ 'catalog.suggestion.title' | transloco }}</h2>
+                        <p class="ll-body-sm surco-muted">{{ 'catalog.suggestion.text' | transloco }}</p>
+                    </app-tag-suggestion>
+                }
+                <app-album-editor
+                    [album]="draft()!"
+                    [checked]="checked()"
+                    [aside]="aside"
+                    [attr.inert]="trashed() ? '' : null"
+                    (albumChange)="write($event)"
+                />
+            </div>
             <ng-template #aside let-song>
                 @if (trackOf(song); as track) {
                     @switch (track.state) {

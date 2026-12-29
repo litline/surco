@@ -34,7 +34,7 @@
         },
         {
             "name": "Uploads",
-            "description": "Files that are arriving. Needs `catalog:manage`"
+            "description": "Files that are arriving. Needs `catalog:manage`, and `uploads:manage` when they are songs"
         },
         {
             "name": "People",
@@ -63,6 +63,9 @@
         "/api/home": {
             "$ref": "./music/paths/home.path.json"
         },
+        "/api/explore": {
+            "$ref": "./music/paths/explore.path.json"
+        },
         "/api/albums": {
             "$ref": "./music/paths/albums.path.json"
         },
@@ -80,6 +83,9 @@
         },
         "/api/songs/available": {
             "$ref": "./music/paths/songs-available.path.json"
+        },
+        "/api/songs/{id}/similar": {
+            "$ref": "./music/paths/song-similar.path.json"
         },
         "/api/filters": {
             "$ref": "./music/paths/filters.path.json"
@@ -146,6 +152,9 @@
         },
         "/api/catalog/albums/{id}/cover": {
             "$ref": "./catalog/paths/cover.path.json"
+        },
+        "/api/catalog/albums/{id}/suggestion": {
+            "$ref": "./catalog/paths/album-suggestion.path.json"
         },
         "/api/catalog/tracks/{id}": {
             "$ref": "./catalog/paths/track.path.json"

@@ -1,3 +1,5 @@
+import { PlaySource } from '../../../package';
+
 import { ORDER } from '../../catalog/consts/schemas.const';
 import { UUID } from '../../crosscutting/common/schemas/id-params.schema';
 
@@ -40,6 +42,17 @@ export const SONGS_AVAILABLE = {
     type: 'object',
     properties: { ids: { type: 'array', minItems: 1, maxItems: 1000, items: UUID } },
     required: ['ids'],
+    additionalProperties: false,
+};
+
+const SOURCES: PlaySource[] = [
+    ...(['album', 'artist', 'discover', 'explore', 'forgotten', 'list'] as const),
+    ...(['mix', 'other', 'repeat', 'search', 'similar', 'view'] as const),
+];
+
+/** Without `type`: the apps of before send nothing */
+export const PLAY = {
+    properties: { from: { enum: SOURCES }, skipped: { type: 'boolean' } },
     additionalProperties: false,
 };
 

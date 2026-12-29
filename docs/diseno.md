@@ -18,7 +18,7 @@ Un surco es la línea de un disco: la aguja la recorre y suena.
 
 **Hay un solo catálogo, común.** Suben y organizan quienes tienen ese permiso, y todos los invitados escuchan lo mismo. Cada uno tiene sus favoritos y sus listas.
 
-**Fuera de la v1:** bibliotecas privadas, enlaces públicos, transcodificar, letras y recomendaciones.
+**Fuera de la v1:** bibliotecas privadas, enlaces públicos, transcodificar, y letras.
 
 **iPhone y Mac no son prioritarios.** No tienen aplicación propia, por lo que cuesta soportarla: ahí Surco [se instala desde el navegador](#instalar-desde-el-navegador), y solo se arregla lo que es pequeño.
 
@@ -31,17 +31,20 @@ El modelo de permisos es el mismo, sin espacios de nombres nuevos en Keto. Se re
 | Permiso | Deja | En Keto |
 |---|---|---|
 | Entrar | Escuchar lo publicado, y lo suyo: favoritos, listas y copias en el dispositivo | `Application:surco` → `use` |
-| Catálogo | Subir, ordenar, publicar y retirar | `Resource:surco/catalog` → `update` |
+| Catálogo | Ordenar, etiquetar, publicar y retirar. También cambiar carátulas y fotos | `Resource:surco/catalog` → `update` |
+| Subir música | Traer canciones nuevas. Hace falta también el del catálogo, porque lo subido es un borrador que alguien tiene que ordenar | `Resource:surco/uploads` → `update` |
 | Repartir perfiles | Invitar y quitar gente | `Application:surco` → `manageMembers` |
 | Administrarlo todo | Todo lo anterior, y cambiar los perfiles | `Application:surco` → `configure` |
 
 | Perfil | Deja |
 |---|---|
 | Oyente | Entrar |
-| Curador | Entrar y el catálogo |
+| Curador | Entrar y el catálogo, sin subir |
+| Quien sube | Entrar, el catálogo y subir música |
 | Administración | Todo |
 
 - **Tener cuenta no basta.** Sin `use`, Surco dice que falta la invitación.
+- **Curar y subir son dos permisos.** Quien solo cura ordena y etiqueta lo que hay, pero no puede meter canciones: lo comprueba el servidor por el tipo y por el nombre del fichero, no solo la pantalla.
 - **Nada por disco ni por canción en Keto**, como en Vitral. Qué se ve lo dice la etiqueta `published`.
 - Si Keto no responde, no entra nadie.
 
@@ -207,6 +210,7 @@ Una vista puede tener **tope** (hasta 500 canciones) y ordenarse por lo que hace
 | Seguir escuchando | Depende de cada oyente | Surco |
 | Lo que más pones: tus 30 canciones de los últimos 30 días, puestas dos veces o más | Lo mismo | Surco |
 | Olvidadas: hasta 30 que pusiste cuatro veces o más, y llevan 60 días sin sonar | Lo mismo | Surco |
+| Descubrimientos, y hasta cuatro mezclas | Lo mismo | [Surco](#recomendaciones) |
 | Diez canciones elegidas y en un orden | No tienen nada en común | Una lista normal |
 
 ### Preguntar sin guardar
@@ -273,6 +277,8 @@ Una carpeta es un nombre y una regla. No tiene carátula, ni fecha, ni foto, y n
 | `playlists` | Sus listas. La que lleva un filtro se llena sola; la que no, tiene las canciones que le pongan |
 | `playlist_tracks` | Las canciones de esas listas, en orden |
 | `prints` | La huella de cada canción, y quién la ha dicho. Con ella se comprueba [lo que da otro dispositivo](#entre-dispositivos) |
+| `artist_links` | Quién es cada artista en MusicBrainz, y qué géneros suele hacer |
+| `artist_likes` | A qué otros artistas escucha quien escucha a cada uno, según ListenBrainz |
 | `sharing` | Bytes de cada día, según de dónde llegaron. Solo sumas |
 
 `favorites`, `playlists` y `playlist_tracks` son de cada persona y nunca tocan el catálogo. Una canción es de un solo álbum. Una suelta es un álbum de tipo sencillo.
@@ -333,9 +339,29 @@ Muchos ficheros llevan en el título lo que no es el título. Medido con 2.123 c
 - **Buscar y reemplazar**, también con expresiones regulares, y **patrones** como `%pista%. %artista% - %título%`, del título o del nombre del fichero. Se ve cómo quedará antes de aceptarlo.
 - **También en los discos que ya están en el catálogo.** Ahí no se limpia nada solo.
 
-Las reglas están en `src/music/clean-songs.function.ts`. No se pregunta a ninguna web: los discos que se suben no salen de Surco.
+Las reglas están en `src/music/clean-songs.function.ts`. No se pregunta a ninguna web. Para el género y el año sí se puede, y solo si se configura: [Etiquetas que faltan](#etiquetas-que-faltan).
 
 El fichero no se toca: lo corregido vive en las etiquetas y en la ficha, no dentro del audio.
+
+### Etiquetas que faltan
+
+Sin género ni año, Surco sabe poco de una canción. "Repasar etiquetas", en Catálogo, enseña los discos a los que les falta algo, primero los publicados. Solo lo ve quien tiene el permiso del catálogo.
+
+- **Surco pregunta y el curador decide.** Propone el disco que ha encontrado, con su enlace, su fecha y hasta 6 géneros. Nada se guarda sin pulsar.
+- **Solo se rellena lo que falta.** Lo que alguien escribió no se toca.
+- **El género se escribe como en el catálogo:** `hip hop` es el `Hip-Hop` que ya hay.
+- **Se reconoce por las canciones, no solo por el título.** Un disco vale si coincide su título, o si está dentro más de la mitad de sus canciones, y al menos tres. Los recopilatorios no valen así.
+
+| De dónde | Qué da | Licencia |
+|---|---|---|
+| [MusicBrainz](https://musicbrainz.org/doc/MusicBrainz_API) | Disco, tipo, fecha y géneros | Datos básicos CC0. Los géneros, CC BY-NC-SA |
+| [Wikidata](https://query.wikidata.org) | Géneros del artista | CC0 |
+| [ListenBrainz](https://labs.api.listenbrainz.org) | De quién es una canción, y artistas parecidos | Abierta. Es un servicio de pruebas y puede cambiar |
+
+- **Sale el nombre de artistas, discos y canciones. Nunca quién escucha, ni ningún fichero.**
+- **Hace falta `METADATA_CONTACT`,** un correo o una página de quien lleva el servidor: lo piden MusicBrainz y Wikidata. Sin él no se pregunta nada, y lo demás funciona igual.
+- **Una pregunta cada 2 segundos a cada uno**, como mucho: piden no pasar de una por segundo. MusicBrainz rechaza muchas cuando está cargado, así que se intenta hasta 8 veces, cada vez con más espera: buscar un disco puede tardar medio minuto. Si pide esperar más de 30 segundos, se deja.
+- **Los artistas se aprenden poco a poco**, 5 cada 5 minutos, y se repasan a los 90 días.
 
 ### Quién es quién
 
@@ -397,6 +423,68 @@ sequenceDiagram
 ```
 
 La conexión se abre igual: el navegador da su descripción a Surco, Surco se la pasa a Vitral y vuelve con la respuesta.
+
+### Recomendaciones
+
+Explorar propone música que cada persona no ha escuchado. Todo se calcula en el servidor de Surco (`src/server/taste/`), con PostgreSQL y memoria: no hay otro servicio, ni modelos que entrenar.
+
+**De dónde sale:**
+
+| Dato | Qué dice |
+|---|---|
+| Escuchas | Lo que más gusta. Pesan la mitad cada 90 días, y la décima vez dice menos que la segunda |
+| Favoritas y listas propias | Una favorita vale más que varias escuchas. Estar en una lista, algo menos |
+| Géneros, estados, etiquetas y década | A qué se parece una canción. Lo que tienen pocas dice más |
+| [Quién es quién](#quién-es-quién) y las colaboraciones | Artistas que van juntos |
+| Lo que escucha la gente de Surco | Dos artistas van juntos si los escuchan las mismas personas, dos como mínimo |
+| Artistas parecidos de ListenBrainz | Lo mismo, pero con mucha más gente. Es lo que ayuda cuando aquí hay pocos oyentes |
+
+**Cómo se decide:**
+
+1. Un **mapa** común con las canciones y qué artistas están cerca. Se rehace cada 30 minutos, sin que nadie espere.
+2. El **perfil** de cada uno: cuánto le gusta cada artista y cada palabra.
+3. Sus artistas se juntan en **hasta cuatro gustos**. De cada uno sale una mezcla.
+4. Cada canción tiene una **nota**: el artista (55 %), las etiquetas (30 %), el azar del día (10 %) y cuánta gente la escucha (5 %).
+5. Se **reparte**: si el 30 % de lo que escuchas es flamenco, cerca del 30 % de lo propuesto también. Sin esto, el gusto principal se lo queda todo.
+
+| Qué sale | Cómo es |
+|---|---|
+| Descubrimientos de hoy | 30 canciones que no has puesto nunca, 2 por artista como mucho, y 10 como mucho de artistas que ya conoces |
+| Mezclas 1 a 4 | Una por gusto: mitad lo que ya te gusta, mitad lo que se le parece |
+| Discos que no has escuchado | Hasta 20, dos por artista |
+| Porque escuchas a… | Artistas cercanos a tres de los tuyos |
+| Más como esta | En el menú de cada canción |
+| Tu perfil de música | Tus artistas, géneros y décadas. Solo lo ve su dueño |
+
+- **Cambian una vez al día**, no cada vez que se abre: la lista de la mañana sigue ahí por la tarde.
+- **Quien acaba de llegar** ve lo que más se escucha, variado. En cuanto pone algo, se rehace cada 10 minutos hasta tener 5 artistas.
+- **Lo que escucha una sola persona no cuenta para los demás:** diría quién es.
+- **Lo que se retira desaparece al momento**, aunque el mapa sea de antes.
+
+**Por qué este método.** Los que mejor quedan con muchos datos, como [EASE](https://arxiv.org/abs/1905.03375), aprenden de miles de personas. Con unas decenas, casi todas las canciones las ha puesto una o ninguna, y no hay de dónde aprender. Además invierten una matriz de canciones por canciones, que pararía Node. Los modelos que [escuchan el audio](https://arxiv.org/html/2604.23077v1) sirven para lo que nadie ha puesto, pero piden otra máquina, y las etiquetas ya hacen parte de ese trabajo. Con cientos de oyentes activos merece la pena volver a mirarlo. Repartir según los gustos es la [recomendación calibrada](https://arxiv.org/html/2507.02643v1), y que lo popular pese poco evita proponer a todos lo mismo, un [sesgo ya estudiado](https://arxiv.org/abs/2007.12230).
+
+#### Saber si gustan
+
+Cada canción que suena se cuenta con el sitio donde se eligió: un disco, una lista, lo descubierto, una mezcla, "Más como esta"… También se cuenta si se dejó antes de 30 segundos. **Se cuenta sin decir quién ni qué canción**: solo sirve para comparar unos sitios con otros. Las recomendaciones todavía no usan lo que se deja.
+
+Si lo recomendado se deja mucho más que un disco, hay que cambiar algo. Qué mirar y qué tocar está en [Logs y métricas](monitoring.md#what-to-adjust-with-it).
+
+#### Resultados
+
+Con datos **inventados**: 30.000 canciones, 1.500 artistas y 150 personas. A cada una se le esconden artistas que le gustan, y se mira cuántas de las 30 canciones son de ellos. Sirve para comparar métodos, no para saber cuánto acertará con gente de verdad.
+
+| Método | De artistas escondidos |
+|---|---|
+| Al azar | 0,8 % |
+| Lo más escuchado | 4,1 % |
+| Surco, solo con géneros | 5,9 % |
+| Surco, con géneros y artistas parecidos de fuera | 11,5 % |
+| Surco, con todo | 13,6 % |
+| Surco, con géneros y lo que escucha la gente de aquí | 18,1 % |
+
+- El 93 % de las listas trae al menos una canción de un artista escondido.
+- **Los datos de fuera bajaron el acierto cuando aquí ya había 150 personas** (de 18,1 % a 13,6 %), y lo subieron cuando no había nadie. En los datos inventados son muy ruidosos. Con uso real hay que comprobarlo, y quizá darles menos peso cuando haya gente.
+- Hacer el mapa cuesta unos 0,25 s, y lo de cada persona, 73 ms al día.
 
 ### Partes pequeñas
 
@@ -658,15 +746,16 @@ A la izquierda, un menú; en el móvil, abajo. El reproductor está siempre a la
 
 | Pantalla | Qué tiene |
 |---|---|
-| Inicio | Destacado, con [las vistas de los curadores](#las-vistas-de-los-curadores); Para ti, con lo que más pones y las olvidadas si llegan a 5 canciones; lo último que escuchaste y lo último publicado |
+| Inicio | Destacado, con [las vistas de los curadores](#las-vistas-de-los-curadores); Para ti, con lo que más pones, las olvidadas si llegan a 5 canciones, los descubrimientos y las mezclas; lo último que escuchaste y lo último publicado |
 | Artistas | Su foto y sus discos, por fecha de salida. También [los que firma con otros nombres, y sus grupos](#quién-es-quién) |
 | Álbum | Carátula, artista, fecha y canciones en orden |
 | Buscar | Canciones, discos y artistas, sin acentos ni mayúsculas |
-| Explorar | Filtrar por artistas, género, época y lo que haya etiquetado. Un curador lo guarda como vista de Inicio, y cualquiera como lista suya que se llena sola |
+| Explorar | [Lo que Surco propone a cada uno](#recomendaciones), y puertas por género, estado de ánimo y década |
+| Elegir por etiquetas | Dentro de Explorar: filtrar por artistas, género, época y lo que haya etiquetado. Un curador lo guarda como vista de Inicio, y cualquiera como lista suya que se llena sola |
 | Descargado | Lo que suena sin red en este dispositivo, lo escuchado hace poco y el espacio que ocupa |
 | Tuyo | [Favoritos y listas](#tuyo) |
 | Sonando | Carátula, progreso y cola, sobre el cristal oscuro de Litline |
-| **Catálogo** | Subir, borradores, publicado, retirado, sueltos, vistas de Inicio y papelera. Solo con su permiso |
+| **Catálogo** | Borradores, publicado, retirado, sueltos, [etiquetas que faltan](#etiquetas-que-faltan), vistas de Inicio y papelera. Solo con su permiso. Subir pide otro |
 | Ajustes | Idioma, aspecto y [compartir entre dispositivos](#entre-dispositivos). En el menú de la cuenta |
 | **Administrar** | Personas, perfiles, espacio y reparto. La actividad se apunta, y falta su pantalla. Solo para quien puede |
 
@@ -680,7 +769,7 @@ Se instala como aplicación desde Chrome y Edge, además de [las propias](#las-a
 
 - **Favoritos** con el corazón: en el menú de cada canción, en la barra del reproductor y en Sonando.
 - **Listas** con las canciones que se quieran, desde el menú de una canción o con un disco entero. Se ordenan arrastrando o con el teclado.
-- **Listas que se llenan solas:** en Explorar se elige y se guarda. Entra lo que se publique después y lo cumpla.
+- **Listas que se llenan solas:** en "Elegir por etiquetas", dentro de Explorar, se elige y se guarda. Entra lo que se publique después y lo cumpla.
 - **Solo las ve su dueño**, tampoco quien administra. Para los demás, no existen: la API contesta lo mismo que si no estuvieran.
 - **Lo que se retira del catálogo** desaparece de ellas. Si vuelve, vuelve a su sitio.
 - Se descargan como un disco. **Sin red se ven y suenan, pero no se cambian**, para no pisar lo que se haya cambiado en otro dispositivo.

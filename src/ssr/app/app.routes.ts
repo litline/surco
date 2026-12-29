@@ -7,6 +7,7 @@ import { translationResolver } from '@common/resolvers/translation-resolver';
 import {
     catalogAlbumResolver,
     catalogResolver,
+    uploadResolver,
     viewsResolver,
     vocabularyResolver,
 } from './catalog/catalog.resolvers';
@@ -17,6 +18,8 @@ import {
     albumsResolver,
     artistResolver,
     artistsResolver,
+    choosing,
+    discoverResolver,
     exploreResolver,
     homeResolver,
     searchResolver,
@@ -74,6 +77,12 @@ export const routes: Routes = [
                     },
                     {
                         path: 'explore',
+                        canActivate: [choosing],
+                        resolve: { explore: discoverResolver },
+                        loadComponent: () => import('./music/discover/discover').then((c) => c.Discover),
+                    },
+                    {
+                        path: 'explore/songs',
                         // What is looked for is in the address
                         runGuardsAndResolvers: 'paramsOrQueryParamsChange',
                         resolve: { songs: exploreResolver },
@@ -113,8 +122,13 @@ export const routes: Routes = [
                     },
                     {
                         path: 'catalog/upload',
-                        resolve: { catalog: catalogResolver, vocabulary: vocabularyResolver },
+                        resolve: { catalog: uploadResolver, vocabulary: vocabularyResolver },
                         loadComponent: () => import('./catalog/upload/upload').then((c) => c.UploadPage),
+                    },
+                    {
+                        path: 'catalog/review',
+                        resolve: { catalog: catalogResolver, vocabulary: vocabularyResolver },
+                        loadComponent: () => import('./catalog/review/review').then((c) => c.ReviewPage),
                     },
                     {
                         path: 'catalog/views',

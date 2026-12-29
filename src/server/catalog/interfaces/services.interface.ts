@@ -18,7 +18,7 @@ import {
 export interface ICatalogService {
     all(): Promise<Catalog>;
     album(id: string): Promise<CatalogAlbumDetail>;
-    vocabulary(): Promise<Vocabulary>;
+    vocabulary(): Promise<Omit<Vocabulary, 'suggestions'>>;
 }
 
 /** Changes in the records. They are saved here first, and then written in Vitral */

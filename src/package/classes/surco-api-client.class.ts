@@ -18,6 +18,7 @@ import { CatalogAlbumDetail } from '../types/catalog-album-detail.type';
 import { CatalogView } from '../types/catalog-view.type';
 import { ConnectionSettings } from '../types/connection-settings.type';
 import { CoverWrite } from '../types/cover-write.type';
+import { Explore } from '../types/explore.type';
 import { Filters } from '../types/filters.type';
 import { SongPage } from '../types/song-page.type';
 import { Habit } from '../types/habit.type';
@@ -33,6 +34,7 @@ import { Me } from '../types/me.type';
 import { Mine } from '../types/mine.type';
 import { NodeAccess } from '../types/node-access.type';
 import { PhotoWrite } from '../types/photo-write.type';
+import { Play } from '../types/play.type';
 import { SearchResults } from '../types/search-results.type';
 import { Sharing } from '../types/sharing.type';
 import { SharingReport } from '../types/sharing-report.type';
@@ -40,6 +42,7 @@ import { SongFilter } from '../types/song-filter.type';
 import { SongOrder } from '../types/song-order.type';
 import { Song } from '../types/song.type';
 import { Songs } from '../types/songs.type';
+import { Suggestion } from '../types/suggestion.type';
 import { TrackDownload } from '../types/track-download.type';
 import { Upload } from '../types/upload.type';
 import { UploadCreate } from '../types/upload-create.type';
@@ -89,6 +92,11 @@ export class SurcoApiClient {
         return this.answer(this.client.GET('/api/home'));
     }
 
+    /** Where to find something new. Its lists are in `mine.habit` */
+    public explore(): Promise<Explore> {
+        return this.answer(this.client.GET('/api/explore'));
+    }
+
     public readonly artists = {
         list: (): Promise<ArtistSummary[]> => this.answer(this.client.GET('/api/artists')),
         get: (id: string): Promise<ArtistDetail> =>
@@ -107,6 +115,9 @@ export class SurcoApiClient {
             this.answer(this.client.GET('/api/filters/artists', { params: { query } })),
         view: (id: string): Promise<ViewDetail> =>
             this.answer(this.client.GET('/api/views/{id}', { params: { path: { id } } })),
+        /** The ones that go with this one, 50 at most */
+        similar: (id: string): Promise<Songs> =>
+            this.answer(this.client.GET('/api/songs/{id}/similar', { params: { path: { id } } })),
         /** The ones that can still be listened to, 1000 at most. For who keeps them */
         available: (ids: string[]): Promise<Song[]> =>
             this.answer(this.client.POST('/api/songs/available', { body: { ids } })),
@@ -114,8 +125,8 @@ export class SurcoApiClient {
         download: (id: string): Promise<TrackDownload> =>
             this.answer(this.client.GET('/api/tracks/{id}/download', { params: { path: { id } } })),
         /** It has been listened to */
-        play: (id: string): Promise<void> =>
-            this.answer(this.client.POST('/api/tracks/{id}/plays', { params: { path: { id } } })),
+        play: (id: string, body?: Play): Promise<void> =>
+            this.answer(this.client.POST('/api/tracks/{id}/plays', { params: { path: { id } }, body })),
     };
 
     /** Favourites and lists of who asks. Nobody else sees them */
@@ -180,6 +191,9 @@ export class SurcoApiClient {
             ),
         setCover: (id: string, body: CoverWrite): Promise<CatalogAlbumDetail> =>
             this.answer(this.client.PUT('/api/catalog/albums/{id}/cover', { params: { path: { id } }, body })),
+        /** What is said outside of it, when somebody has it. It changes nothing */
+        suggestion: (id: string): Promise<{ suggestion?: Suggestion }> =>
+            this.answer(this.client.GET('/api/catalog/albums/{id}/suggestion', { params: { path: { id } } })),
         /** One song, although its record is published */
         withdrawTrack: (id: string, withdrawn: boolean): Promise<void> =>
             this.answer(
@@ -217,7 +231,7 @@ export class SurcoApiClient {
             this.answer(this.client.DELETE('/api/catalog/views/{id}', { params: { path: { id } } })),
     };
 
-    /** Needs the permission `catalog:manage` */
+    /** Needs the permission `catalog:manage`, and `uploads:manage` when they are songs */
     public readonly uploads = {
         /** At most 100 each time */
         known: (files: UploadsKnown['files']): Promise<KnownFile[]> =>

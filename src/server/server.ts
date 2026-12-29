@@ -29,12 +29,16 @@ import { appFiles } from './crosscutting/common/functions/app-files.function';
 import { captureConsole } from './crosscutting/common/functions/capture-console.function';
 import { databaseModule } from './crosscutting/database';
 import { healthCheckModule, HealthCheckTokens, IHealthCheckController } from './crosscutting/health-check';
+import { metricsModule, MetricsTokens } from './crosscutting/metrics';
 import { installersModule, InstallersTokens } from './installers';
 import { listsModule, ListsTokens } from './lists';
 import { musicModule, MusicTokens } from './music';
+import { outsideModule } from './outside';
 import { peopleModule, PeopleTokens } from './people';
 import { sharingModule, SharingTokens } from './sharing';
 import { startBackground } from './start-background.function';
+import { stateModule } from './state';
+import { tasteModule, TasteTokens } from './taste';
 import { uploadsModule, UploadsTokens } from './uploads';
 import { vitralModule } from './vitral';
 
@@ -52,9 +56,13 @@ appContainer.load(
     healthCheckModule,
     installersModule,
     listsModule,
+    metricsModule,
     musicModule,
+    outsideModule,
     peopleModule,
     sharingModule,
+    stateModule,
+    tasteModule,
     uploadsModule,
     vitralModule,
 );
@@ -63,6 +71,8 @@ const environment = appContainer.get<IEnvironmentService>(CommonTokens.IEnvironm
 const logger = appContainer.get<ILoggerService>(CommonTokens.ILoggerService);
 const errorHandler = appContainer.get<IErrorHandler>(CommonTokens.IErrorHandler);
 const requestId = appContainer.get<IHTTPMiddleware>(CommonTokens.IRequestId);
+const measure = appContainer.get<IHTTPMiddleware>(MetricsTokens.IMeasure);
+const audit = appContainer.get<IHTTPMiddleware>(AuthTokens.IAudit);
 const cors = appContainer.get<IHTTPMiddleware>(CommonTokens.ICORS);
 const securityHeaders = appContainer.get<IHTTPMiddleware>(CommonTokens.ISecurityHeaders);
 const validateOrigin = appContainer.get<IHTTPMiddleware>(CommonTokens.IValidateOrigin);
@@ -73,19 +83,21 @@ const healthCheckController = appContainer.get<IHealthCheckController>(HealthChe
 const server = new HTTPServer(Number(environment.serverPort));
 
 server.middleware.add(requestId);
+server.middleware.add(measure);
 server.middleware.add(securityHeaders);
 server.middleware.add(cors);
 server.middleware.add(language);
 
 const api: IHTTPController = {
     path: '/api',
-    middlewares: { before: [validateOrigin] },
+    middlewares: { before: [audit, validateOrigin] },
     routes: [],
     subControllers: [
         AuthTokens.IMeController,
         MusicTokens.IAlbumsController,
         MusicTokens.ICoversController,
         MusicTokens.IMusicController,
+        TasteTokens.ITasteController,
         ListsTokens.IListsController,
         CatalogTokens.IViewsController,
         CatalogTokens.ICatalogController,

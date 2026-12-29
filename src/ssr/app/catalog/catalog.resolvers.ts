@@ -25,6 +25,12 @@ const forCurators =
     };
 
 export const catalogResolver = forCurators((store) => store.load());
+
+/** Whoever keeps the catalogue without bringing songs goes to it */
+export const uploadResolver: ResolveFn<boolean> = (route, state) =>
+    inject(SessionStore).curates() && !inject(SessionStore).uploads()
+        ? new RedirectCommand(inject(Router).parseUrl('/catalog'))
+        : catalogResolver(route, state);
 export const catalogAlbumResolver = forCurators((store, id) => store.loadAlbum(id));
 export const viewsResolver = forCurators((_store, _id, views) => views.load());
 export const vocabularyResolver = forCurators((store) => store.loadVocabulary());

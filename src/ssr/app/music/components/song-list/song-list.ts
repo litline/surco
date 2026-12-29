@@ -13,10 +13,11 @@ import { LL_TRACKS } from '@litline/design/tracks';
 
 import { Song } from '@package';
 
+import { CommonTokens } from '@common/common.tokens';
 import { Rest } from '@common/components/rest/rest';
 import { coverUrl } from '@common/functions/cover-url.function';
 import { fewAtFirst } from '@common/functions/few-at-first.function';
-
+import { FeedbackService } from '@common/services/feedback.service';
 import { SessionStore } from '@common/stores/session.store';
 
 import { DeviceStore } from '../../../device/device.store';
@@ -43,7 +44,9 @@ export class SongList {
     /** How to have all of them, to play them, when some are missing */
     public readonly whole = input<() => Promise<Song[]>>();
 
+    private readonly api = inject(CommonTokens.API);
     private readonly dialog = inject(LlDialog);
+    private readonly feedback = inject(FeedbackService);
 
     protected readonly device = inject(DeviceStore);
     protected readonly downloads = inject(DownloadsStore);
@@ -64,6 +67,15 @@ export class SongList {
 
     protected addToList(song: Song) {
         this.dialog.open(AddToList, { data: [song] });
+    }
+
+    /** This one, and then the others that go with it */
+    protected playSimilar(song: Song) {
+        return this.feedback.attempt(async () => {
+            const { songs } = await this.api.songs.similar(song.id);
+
+            this.player.play([song, ...songs], 0, undefined, 'similar');
+        });
     }
 
     protected toggle(song: Song) {

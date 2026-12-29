@@ -54,7 +54,7 @@ describe('music', () => {
             providers: [
                 provideAppTesting(api, [
                     {
-                        path: 'explore',
+                        path: 'explore/songs',
                         component: Explore,
                         resolve: { songs: exploreResolver },
                         runGuardsAndResolvers: 'always',
@@ -302,6 +302,7 @@ describe('music', () => {
             await enter();
             api.artists.get.mockResolvedValue(triana);
             api.catalog.vocabulary.mockResolvedValue({
+                suggestions: false,
                 ...{ artists: ['Triana', 'Kiki', 'Smash', 'Los Triana'], aliases: [], genres: [], moods: [], tags: [] },
             });
             api.catalog.artist.mockResolvedValue({
@@ -437,7 +438,7 @@ describe('music', () => {
         };
 
         it('should find by what is chosen, which is in the address', async () => {
-            const screen = await open('/explore?artists=triana');
+            const screen = await open('/explore/songs?artists=triana');
             expect(api.songs.list).toHaveBeenLastCalledWith({ artists: ['triana'] }, undefined, FIRST);
             expect(screen.all('ll-tag').map((one) => one.textContent!.trim())).toStrictEqual(['Trianaclose']);
             // Without moods there is nothing to choose
@@ -445,14 +446,14 @@ describe('music', () => {
 
             await screen.press('Años 1960');
             await screen.press('Años 1970');
-            expect(url()).toBe('/explore?artists=triana&decades=1960&decades=1970');
+            expect(url()).toBe('/explore/songs?artists=triana&decades=1960&decades=1970');
             expect(api.songs.list).toHaveBeenLastCalledWith(
                 { artists: ['triana'], decades: [1960, 1970] },
                 undefined,
                 FIRST,
             );
             await screen.press('Años 1960');
-            expect(url()).toBe('/explore?artists=triana&decades=1970');
+            expect(url()).toBe('/explore/songs?artists=triana&decades=1970');
             expect(screen.button('Años 1970').getAttribute('aria-pressed')).toBe('true');
             // They are asked for once, without the artists
             expect(api.songs.filters).toHaveBeenCalledOnce();
@@ -474,11 +475,11 @@ describe('music', () => {
             expect(url()).toContain('artists=triana&artists=smash');
             expect(screen.text()).not.toContain('Guardar en Inicio');
             await screen.press('Quitar todo');
-            expect(url()).toBe('/explore');
+            expect(url()).toBe('/explore/songs');
         });
 
         it('should answer before the songs arrive, and keep what was pressed last', async () => {
-            const screen = await open('/explore');
+            const screen = await open('/explore/songs');
             const list = () => screen.all('app-song-list')[0];
             const answers: ((title: string) => void)[] = [];
             // Nothing is still until the songs arrive
@@ -508,16 +509,16 @@ describe('music', () => {
             await screen.settle();
             answers[0]('Solo una');
             await screen.settle();
-            expect(url()).toBe('/explore?decades=1960&decades=1970');
+            expect(url()).toBe('/explore/songs?decades=1960&decades=1970');
             expect(list().textContent).toContain('Las dos');
             expect(list().getAttribute('aria-busy')).toBe('false');
         });
 
         it('should draw a long list little by little, and play it whole', async () => {
-            const screen = await open('/explore');
+            const screen = await open('/explore/songs');
             const songs = Array.from({ length: 100 }, (_, index) => getSong(`${index}`));
             api.songs.list.mockResolvedValue({ songs, more: false });
-            await TestBed.inject(Router).navigateByUrl('/explore?types=ep');
+            await TestBed.inject(Router).navigateByUrl('/explore/songs?types=ep');
             await screen.settle();
 
             expect(screen.all('[ll-track]')).toHaveLength(40);
@@ -529,12 +530,12 @@ describe('music', () => {
         it('should ask for the others when the end is near, and for all of them to play', async () => {
             const near = seeRest();
             const songs = Array.from({ length: 120 }, (_, index) => getSong(`${index}`));
-            const screen = await open('/explore');
+            const screen = await open('/explore/songs');
             api.songs.list.mockImplementation(async (_filter, _order, { limit = 500, offset = 0 } = {}) => ({
                 ...{ songs: songs.slice(offset, offset + limit), more: false },
                 ...(limit < 500 && { total: songs.length }),
             }));
-            await TestBed.inject(Router).navigateByUrl('/explore?types=ep');
+            await TestBed.inject(Router).navigateByUrl('/explore/songs?types=ep');
             await screen.settle();
             expect(screen.all('[ll-track]')).toHaveLength(40);
             expect(screen.text()).toContain('120 canciones');
@@ -566,9 +567,9 @@ describe('music', () => {
         it('should stay as it is when the others do not arrive', async () => {
             const near = seeRest();
             const songs = Array.from({ length: 50 }, (_, index) => getSong(`${index}`));
-            const screen = await open('/explore');
+            const screen = await open('/explore/songs');
             api.songs.list.mockResolvedValue({ songs, total: 60, more: false });
-            await TestBed.inject(Router).navigateByUrl('/explore?types=ep');
+            await TestBed.inject(Router).navigateByUrl('/explore/songs?types=ep');
             await screen.settle();
             api.songs.list.mockRejectedValue(down);
 
@@ -581,7 +582,7 @@ describe('music', () => {
         });
 
         it('should count every name of a person', async () => {
-            const screen = await open('/explore?artists=triana');
+            const screen = await open('/explore/songs?artists=triana');
             expect(screen.text()).not.toContain('También como');
             const [triana, smash] = filters.artists;
             const known = [{ ...triana, also: ['Kiki Sound'], names: ['Trianá'] }, smash];
@@ -590,18 +591,18 @@ describe('music', () => {
             await screen.settle();
 
             await screen.press('También como Kiki Sound');
-            expect(url()).toBe('/explore?artists=triana&everyName=true');
+            expect(url()).toBe('/explore/songs?artists=triana&everyName=true');
             expect(api.songs.list).toHaveBeenLastCalledWith({ artists: ['triana'], everyName: true }, undefined, FIRST);
             await screen.press('También como Kiki Sound');
-            expect(url()).toBe('/explore?artists=triana');
+            expect(url()).toBe('/explore/songs?artists=triana');
 
-            await TestBed.inject(Router).navigateByUrl('/explore?artists=smash&everyName=true');
+            await TestBed.inject(Router).navigateByUrl('/explore/songs?artists=smash&everyName=true');
             await screen.settle();
             expect(screen.button('Con todos sus nombres').getAttribute('aria-pressed')).toBe('true');
         });
 
         it('should let a curator keep it in the first screen', async () => {
-            const screen = await open('/explore?genres=Género 1&order=title', ADA_ME);
+            const screen = await open('/explore/songs?genres=Género 1&order=title', ADA_ME);
             api.views.create.mockRejectedValueOnce(Object.assign(new Error(), { status: 409, code: 'VIEW_EXISTS' }));
             await screen.press('Guardar en Inicio');
             await screen.write('Nombre', 'Pop');
@@ -618,7 +619,7 @@ describe('music', () => {
         });
 
         it('should let a curator choose again the songs of a view', async () => {
-            const screen = await open('/explore?genres=Género 1&view=pop', ADA_ME);
+            const screen = await open('/explore/songs?genres=Género 1&view=pop', ADA_ME);
             api.views.update.mockResolvedValue({} as never);
             await screen.press('Género 2');
             await screen.press('Guardar estas canciones');
@@ -630,18 +631,18 @@ describe('music', () => {
         });
 
         it('should say that nothing meets it', async () => {
-            const screen = await open('/explore');
+            const screen = await open('/explore/songs');
             api.songs.list.mockResolvedValue({ songs: [], more: false });
-            await TestBed.inject(Router).navigateByUrl('/explore?types=ep');
+            await TestBed.inject(Router).navigateByUrl('/explore/songs?types=ep');
             await screen.settle();
             expect(screen.text()).toContain('Ninguna canción cumple todo eso');
         });
 
         it('should let a curator keep a ranking without choosing anything', async () => {
-            const screen = await open('/explore', ADA_ME);
+            const screen = await open('/explore/songs', ADA_ME);
             expect(screen.text()).not.toContain('Guardar en Inicio');
             api.songs.list.mockResolvedValue({ songs: [], more: false });
-            await TestBed.inject(Router).navigateByUrl('/explore?order=popular');
+            await TestBed.inject(Router).navigateByUrl('/explore/songs?order=popular');
             await screen.settle();
             expect(api.songs.list).toHaveBeenLastCalledWith({}, 'popular', FIRST);
             expect(screen.text()).toContain('Todavía no lo ha escuchado bastante gente');

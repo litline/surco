@@ -148,11 +148,28 @@ describe('Admin', () => {
         await settle();
         await press('Nuevo perfil');
         await write('Nombre', 'Mis Amigos');
-        await check('ll-slide-toggle', 'Subir y publicar música');
+        await check('ll-slide-toggle', 'Etiquetar, ordenar y publicar música');
         await press('Guardar');
         expect(bia.saveProfile).toHaveBeenLastCalledWith('surco', 'mis-amigos-2', {
             permissions: ['use'],
-            levels: { catalog: 'manage' },
+            levels: { catalog: 'manage', uploads: 'none' },
+        });
+
+        // Who brings songs also writes them. Without one, neither the other
+        await press('Cambiar el perfil Oyente');
+        await check('ll-slide-toggle', 'Subir música');
+        await press('Guardar');
+        expect(bia.saveProfile).toHaveBeenLastCalledWith('surco', 'listener', {
+            permissions: ['use'],
+            levels: { catalog: 'manage', uploads: 'manage' },
+        });
+        await press('Cambiar el perfil Oyente');
+        await check('ll-slide-toggle', 'Subir música');
+        await check('ll-slide-toggle', 'Etiquetar, ordenar y publicar música');
+        await press('Guardar');
+        expect(bia.saveProfile).toHaveBeenLastCalledWith('surco', 'listener', {
+            permissions: ['use'],
+            levels: { catalog: 'none', uploads: 'none' },
         });
 
         await press('Cambiar el perfil Oyente');
@@ -160,14 +177,14 @@ describe('Admin', () => {
         await press('Guardar');
         expect(bia.saveProfile).toHaveBeenLastCalledWith('surco', 'listener', {
             permissions: ['use', 'manageMembers'],
-            levels: { catalog: 'none' },
+            levels: { catalog: 'none', uploads: 'none' },
         });
         await press('Cambiar el perfil Curador');
         await check('ll-slide-toggle', 'Administrarlo todo');
         await press('Guardar');
         expect(bia.saveProfile).toHaveBeenLastCalledWith('surco', 'curator', {
             permissions: ['use', 'configure'],
-            levels: { catalog: 'none' },
+            levels: { catalog: 'none', uploads: 'none' },
         });
 
         await press('Cambiar el perfil mis-amigos');

@@ -1,7 +1,10 @@
 import { inject, injectable } from 'inversify';
 
+import { Play } from '../../../package';
+
 import { notFound } from '../../crosscutting/common/errors/http-error';
 import { DatabaseTokens, IDatabase } from '../../crosscutting/database';
+import { IMetricsService, MetricsTokens } from '../../crosscutting/metrics';
 import { IDeviceService, ISharingService, SharingTokens } from '../../sharing';
 import { IVitralService, VitralTokens } from '../../vitral';
 
@@ -14,6 +17,7 @@ export class ListenService implements IListenService {
         @inject(VitralTokens.IVitralService) private readonly vitral: Pick<IVitralService, 'download' | 'tags'>,
         @inject(SharingTokens.ISharingService) private readonly sharing: Pick<ISharingService, 'check' | 'print'>,
         @inject(SharingTokens.IDeviceService) private readonly devices: Pick<IDeviceService, 'count'>,
+        @inject(MetricsTokens.IMetricsService) private readonly metrics: Pick<IMetricsService, 'count'>,
     ) {}
 
     public async download(userId: string, id: string) {
@@ -33,12 +37,23 @@ export class ListenService implements IListenService {
         return { ...download, devices: this.devices.count(id), ...(print && { print }) };
     }
 
-    public async play(userId: string, id: string) {
+    public async play(userId: string, id: string, { from = 'other', skipped = false }: Play = {}) {
         await this.sharing.check(id);
-        await this.database.query(
-            `insert into plays (user_id, file_id) values ($1, $2)
-             on conflict (user_id, file_id, day) do update set times = plays.times + 1, last_at = now()`,
+
+        // It is only counted, without who nor what
+        if (skipped) {
+            this.metrics.count('skips', { from });
+            return;
+        }
+
+        const [{ known }] = await this.database.query<{ known: boolean }>(
+            `with before as (select from plays where user_id = $1 and file_id = $2 limit 1)
+             insert into plays (user_id, file_id) values ($1, $2)
+             on conflict (user_id, file_id, day) do update set times = plays.times + 1, last_at = now()
+             returning exists (select from before) as known`,
             [userId, id],
         );
+
+        this.metrics.count('plays', { from, new: known ? 'no' : 'yes' });
     }
 }

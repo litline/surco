@@ -23,7 +23,9 @@ export const LIST_SONGS = closed({ ids: { type: 'array', minItems: 1, maxItems: 
 /** The same as in `src/openapi/music/models/habit.model.json` */
 export const HABIT_PARAMS = {
     type: 'object',
-    properties: { habit: { type: 'string', enum: ['repeat', 'forgotten'] } },
+    properties: {
+        habit: { type: 'string', enum: ['repeat', 'forgotten', 'discover', 'mix1', 'mix2', 'mix3', 'mix4'] },
+    },
     required: ['habit'],
 };
 

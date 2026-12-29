@@ -8,6 +8,7 @@ import { LlSnackBar } from '@litline/design/snackbar';
 
 /** Time to read it and to press its button. Nothing stays there until somebody closes it */
 const WITH_ACTION = 10_000;
+const SHORT = 4000;
 
 type Params = Record<string, string | number>;
 
@@ -33,6 +34,11 @@ export class FeedbackService {
 
     public refuse(key: string, params?: Params) {
         this.snackBar.open(this.text(key, params), undefined, { color: 'error', dismissible: true });
+    }
+
+    /** There is nothing to do about it */
+    public tell(key: string, params?: Params) {
+        this.snackBar.open(this.text(key, params), undefined, { duration: SHORT });
     }
 
     /** With a way back, or something else to do */

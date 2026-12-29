@@ -51,7 +51,7 @@ export class Admin {
         this.store.profiles().map((profile) => ({
             ...profile,
             title: this.store.titleOf(profile.name),
-            gives: (['catalog:manage', 'members', 'configure'] as const).filter((one) =>
+            gives: (['catalog:manage', 'uploads:manage', 'members', 'configure'] as const).filter((one) =>
                 one === 'configure'
                     ? profile.permissions.includes(one)
                     : hasPermission(profile.permissions, one) && !profile.permissions.includes('configure'),

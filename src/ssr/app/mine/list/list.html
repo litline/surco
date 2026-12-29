@@ -43,7 +43,7 @@
                             @if (list.filter) {
                                 <a
                                     ll-menu-item
-                                    routerLink="/explore"
+                                    routerLink="/explore/songs"
                                     [queryParams]="{ order: list.order, list: list.id, artists: list.filter.artists, types: list.filter.types, genres: list.filter.genres, decades: list.filter.decades, moods: list.filter.moods, tags: list.filter.tags, without: list.filter.without }"
                                 >
                                     <ll-glyph name="smart-list" /> {{ 'views.songs' | transloco }}

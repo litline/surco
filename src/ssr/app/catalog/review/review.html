@@ -1,0 +1,68 @@
+<main class="surco-main">
+    <a class="back ll-body-sm" routerLink="/catalog">{{ 'catalog.back' | transloco }}</a>
+    <header class="surco-header">
+        <div>
+            <h1 class="ll-headline-lg">{{ 'catalog.review.title' | transloco }}</h1>
+            <p class="ll-body-md surco-muted">{{ 'catalog.review.text' | transloco }}</p>
+        </div>
+        @if (catalog.vocabulary().suggestions && albums().length > 1) {
+            <div class="surco-header__buttons">
+                <button ll-button type="button" (click)="askAll()">
+                    <ll-icon>{{ asking() ? 'close' : 'search' }}</ll-icon>
+                    {{ (asking() ? 'catalog.review.stop' : 'catalog.review.all') | transloco }}
+                </button>
+            </div>
+        }
+    </header>
+    @if (catalog.failure()) {
+        <ll-alert class="space" color="error" icon="error">{{ 'broken.text' | transloco }}</ll-alert>
+    } @else if (!albums().length) {
+        <div class="surco-empty">
+            <ll-icon [size]="32">check</ll-icon>
+            <p class="ll-body-md surco-muted">{{ 'catalog.review.none' | transloco }}</p>
+        </div>
+    } @else {
+        @if (!catalog.vocabulary().suggestions) {
+            <ll-alert class="space" color="info" icon="info">{{ 'catalog.review.off' | transloco }}</ll-alert>
+        }
+        <ul class="rows">
+            @for (album of albums(); track album.id) {
+                <li class="row">
+                    <app-album-cover size="small" [coverId]="album.coverId" [name]="album.title" />
+                    <div class="row__name">
+                        <h2 class="ll-body-md">{{ album.title }}</h2>
+                        <p class="ll-body-sm surco-muted">
+                            {{
+                                [
+                                    album.artist.name,
+                                    album.released?.slice(0, 4),
+                                    'catalog.review.songs' | transloco: { count: album.unlabelled },
+                                ] | join
+                            }}
+                        </p>
+                    </div>
+                    @if (catalog.vocabulary().suggestions) {
+                        <app-tag-suggestion
+                            saves
+                            class="row__more"
+                            [album]="album.id"
+                            [working]="saving() === album.id"
+                            (accepted)="complete(album, $event)"
+                        />
+                    }
+                    <a
+                        ll-icon-button="text"
+                        class="row__edit"
+                        [attr.aria-label]="'catalog.review.edit' | transloco: { title: album.title }"
+                        [routerLink]="['/catalog/albums', album.id]"
+                    >
+                        <ll-icon>edit</ll-icon>
+                    </a>
+                </li>
+            }
+        </ul>
+        @if (catalog.unlabelled().length > most) {
+            <p class="space ll-body-sm surco-muted">{{ 'catalog.review.more' | transloco: { count: most } }}</p>
+        }
+    }
+</main>

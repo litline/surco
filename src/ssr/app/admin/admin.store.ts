@@ -13,7 +13,7 @@ import { BIA } from './bia.token';
 import { accessError } from './functions/access-error.function';
 
 /** The profiles that `scripts/grant-access.mjs` creates */
-const USUAL = ['listener', 'curator', 'admin'];
+const USUAL = ['listener', 'curator', 'uploader', 'admin'];
 
 /** Someone who can enter, or could: `person` is missing until it enters for the first time */
 export interface IMember {
@@ -101,7 +101,10 @@ export class AdminStore {
                 ...(permissions.includes('configure') ? (['configure'] as const) : []),
                 ...(permissions.includes('members') ? (['manageMembers'] as const) : []),
             ],
-            levels: { catalog: permissions.includes('catalog:manage') ? 'manage' : 'none' },
+            levels: {
+                catalog: permissions.includes('catalog:manage') ? 'manage' : 'none',
+                uploads: permissions.includes('uploads:manage') ? 'manage' : 'none',
+            },
         });
         await this.reread();
     }

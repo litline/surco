@@ -44,8 +44,11 @@ export class SessionStore {
     /** Surco does not answer: there is only what this device keeps */
     public readonly offline = this.alone.asReadonly();
 
-    /** Uploads, writes and publishes the music */
+    /** Writes, publishes and withdraws the music */
     public readonly curates = computed(() => this.can('catalog:manage'));
+
+    /** Also brings more. What arrives has to be written, so alone it is of no use */
+    public readonly uploads = computed(() => this.curates() && this.can('uploads:manage'));
 
     /** Decides who enters, or what the profiles give */
     public readonly administrates = computed(() => this.can('members') || this.can('configure'));

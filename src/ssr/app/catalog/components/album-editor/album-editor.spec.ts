@@ -20,6 +20,7 @@ describe('AlbumEditor', () => {
     const render = async () => {
         const api = getApi();
         api.catalog.vocabulary.mockResolvedValue({
+            suggestions: false,
             ...{ artists: ['Triana', 'Smash'], aliases: [], genres: ['Rock', 'Flamenco'], moods: [], tags: [] },
         });
         TestBed.configureTestingModule({ providers: provideAppTesting(api) });

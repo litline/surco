@@ -120,11 +120,11 @@ describe('CarStore', () => {
 
         const songs = [ONE, TWO].map(({ id }) => expect.objectContaining({ id }));
         expect((await ask({ type: 'play', item: 'album:patio/two' })).done).toBe(true);
-        expect(playing.play).toHaveBeenLastCalledWith(songs, 1, false);
+        expect(playing.play).toHaveBeenLastCalledWith(songs, 1, false, 'album');
         await ask({ type: 'play', item: 'album:patio/retired' });
-        expect(playing.play).toHaveBeenLastCalledWith(songs, 0, false);
+        expect(playing.play).toHaveBeenLastCalledWith(songs, 0, false, 'album');
         await ask({ type: 'play', item: 'album:patio/*' });
-        expect(playing.playShuffled).toHaveBeenLastCalledWith(songs);
+        expect(playing.playShuffled).toHaveBeenLastCalledWith(songs, 'album');
     });
 
     it('should open lists, favourites, views and artists', async () => {
@@ -167,13 +167,13 @@ describe('CarStore', () => {
         expect(await browse('lists')).toStrictEqual([]);
         expect(await browse('album:patio')).toHaveLength(3);
         await ask({ type: 'play', item: 'downloads/one' });
-        expect(playing.play).toHaveBeenLastCalledWith([ONE], 0, false);
+        expect(playing.play).toHaveBeenLastCalledWith([ONE], 0, false, 'other');
 
         expect((await ask({ type: 'find', text: 'puerta triana' })).items.map(({ id }) => id)).toStrictEqual([
             'find:puerta triana/one',
         ]);
         await ask({ type: 'say', text: '' });
-        expect(playing.playShuffled).toHaveBeenLastCalledWith([expect.objectContaining({ id: 'one' })]);
+        expect(playing.playShuffled).toHaveBeenLastCalledWith([expect.objectContaining({ id: 'one' })], 'other');
         api.artists.get.mockRejectedValue(new Error('offline'));
         api.songs.list.mockRejectedValue(new Error('offline'));
         expect(await ask({ type: 'browse', place: 'artist:triana' })).toMatchObject({
@@ -204,14 +204,16 @@ describe('CarStore', () => {
             return playing.play.mock.lastCall as unknown[];
         };
         // By its name, whatever it is
-        expect(await heard('¡el PATIO!')).toStrictEqual([[expect.anything(), expect.anything()], 0, false]);
-        expect(await heard('luminosa manana')).toStrictEqual([[TWO, ONE], 0, false]);
-        expect(await heard('abre la puerta')).toStrictEqual([[TWO, ONE], 1, false]);
-        expect(await heard('para el coche')).toStrictEqual([[ONE], 0, false]);
+        expect(await heard('¡el PATIO!')).toStrictEqual([
+            ...[[expect.anything(), expect.anything()], 0, false, 'album'],
+        ]);
+        expect(await heard('luminosa manana')).toStrictEqual([[TWO, ONE], 0, false, 'search']);
+        expect(await heard('abre la puerta')).toStrictEqual([[TWO, ONE], 1, false, 'search']);
+        expect(await heard('para el coche')).toStrictEqual([[ONE], 0, false, 'list']);
         // With only a part of it, the biggest thing
-        expect(await heard('trian')).toStrictEqual([[TWO], 0, false]);
+        expect(await heard('trian')).toStrictEqual([[TWO], 0, false, 'artist']);
         api.search.mockResolvedValue({ ...FOUND, songs: [ONE] });
-        expect(await heard('puerta')).toStrictEqual([[ONE], 0, false]);
+        expect(await heard('puerta')).toStrictEqual([[ONE], 0, false, 'search']);
         api.search.mockResolvedValue(FOUND);
         expect((await ask({ type: 'say', text: 'xyz' })).error).toBe('nothing');
     });
@@ -220,13 +222,15 @@ describe('CarStore', () => {
         api.home.mockResolvedValue({ views: [], habits: [], recent: [], latest: [PATIO] });
         await begin();
         await ask({ type: 'say', text: ' ' });
-        expect(playing.play).toHaveBeenLastCalledWith([expect.anything(), expect.anything()], 0, false);
+        expect(playing.play).toHaveBeenLastCalledWith(
+            ...[[expect.anything(), expect.anything()], 0, false, 'album'],
+        );
 
         api.mine.get.mockResolvedValue({ favorites: ['two'], lists: [] });
         api.mine.favorites.mockResolvedValue({ songs: [TWO], more: false });
         await TestBed.inject(MineStore).load();
         await ask({ type: 'say', text: '' });
-        expect(playing.playShuffled).toHaveBeenLastCalledWith([TWO]);
+        expect(playing.playShuffled).toHaveBeenLastCalledWith([TWO], 'list');
 
         playing.song.mockReturnValue(ONE);
         await ask({ type: 'say', text: '' });
@@ -254,7 +258,9 @@ describe('CarStore', () => {
             ...records,
         ]);
         await ask({ type: 'play', item: 'album:patio/' });
-        expect(playing.play).toHaveBeenLastCalledWith([expect.anything(), expect.anything()], 0, false);
+        expect(playing.play).toHaveBeenLastCalledWith(
+            ...[[expect.anything(), expect.anything()], 0, false, 'album'],
+        );
 
         await lose();
         expect(await shelf()).toStrictEqual([]);

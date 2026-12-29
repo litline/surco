@@ -22,7 +22,7 @@
                 <button ll-button="filled" type="button" [disabled]="working()" (click)="play(artist.id)">
                     <ll-icon fill>play_arrow</ll-icon> {{ 'player.play' | transloco }}
                 </button>
-                <a ll-button routerLink="/explore" [queryParams]="{ artists: artist.id }">
+                <a ll-button routerLink="/explore/songs" [queryParams]="{ artists: artist.id }">
                     {{ 'artists.songs' | transloco }}
                 </a>
                 @if (session.curates()) {
@@ -41,7 +41,7 @@
         }
         @if (artist.also.length) {
             <ll-shelf [label]="'artists.also' | transloco">
-                <a llShelfAside routerLink="/explore" [queryParams]="{ artists: artist.id, everyName: true }">{{
+                <a llShelfAside routerLink="/explore/songs" [queryParams]="{ artists: artist.id, everyName: true }">{{
                     'artists.everything' | transloco
                 }}</a>
                 @for (other of artist.also; track other.id) {
@@ -89,7 +89,7 @@
                             <a
                                 ll-button
                                 size="sm"
-                                routerLink="/explore"
+                                routerLink="/explore/songs"
                                 [queryParams]="{ artists: [artist.id, other.id] }"
                                 ><ll-glyph name="crossing" /> {{ other.name }}</a
                             >

@@ -10,7 +10,7 @@ To start it locally, see [Quick start](../README.md#quick-start).
 | ------------------------------------- | ---------------------------------------------------------------------------- |
 | `start`                               | Dev server with `.env`                                                       |
 | `dev:up` / `dev:setup`                | PostgreSQL, and the two OAuth2 clients with the profile of Surco in Vitral   |
-| `grant-access -- <account> [profile]` | Creates the profiles in Keto and gives one: `admin`, `curator` or `listener` |
+| `grant-access -- <account> [profile]` | Creates the profiles in Keto and gives one: `admin`, `uploader`, `curator` or `listener` |
 | `build`                               | Contract, `dist/surco` (browser and server) and the package                  |
 | `build:package`                       | `dist/package`: what other applications install as `@litline/surco`          |
 | `start:prod`                          | Runs the build                                                               |
@@ -50,6 +50,17 @@ before installing are `public/install-*`, taken from the screens with invented m
 **The icons** come from a font with only the ones that the screens and `@litline/design` use: whole, it is 1.5 MB. With a
 new one, a test asks to run `npm run build:icons`, which needs internet, and to commit `src/fonts`. A name that is put
 together from pieces is not found: write it whole.
+
+**What is proposed to each person** is in `src/server/taste/`. Its functions are pure: `buildMap` puts together what is
+known of the songs, and `suggest` chooses for somebody, always the same with the same seed. `TasteService` asks the
+database and remembers. How it decides, and why, is in the [design](diseno.md#recomendaciones).
+
+**What is asked outside** is in `src/server/outside/`, and `SourcesService` is the only one that knows those APIs. It
+needs `METADATA_CONTACT`: without it nothing is asked. Each one gets a question every two seconds, at most, and the specs ask nobody.
+
+**What is measured** is in `src/server/crosscutting/metrics/`: a new number goes in `metrics.const.ts`, and never says who.
+`StateService` counts what is in the database, and `Audit` writes who changed the catalogue. Everything they have is in
+[Logs and metrics](monitoring.md).
 
 **Devices give each other songs** (`src/ssr/app/sharing/` and `src/server/sharing/`). `SongLoader` decides what each part
 comes from: another device, the transfer service or, when WebRTC does not open, the relay (`src/ssr/app/relay/`). What is

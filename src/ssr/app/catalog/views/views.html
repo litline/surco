@@ -5,7 +5,7 @@
             <h1 class="ll-headline-lg">{{ 'views.title' | transloco }}</h1>
             <p class="ll-body-md surco-muted">{{ 'views.about' | transloco }}</p>
         </div>
-        <a ll-button="filled" routerLink="/explore"><ll-icon>add</ll-icon> {{ 'views.new' | transloco }}</a>
+        <a ll-button="filled" routerLink="/explore/songs"><ll-icon>add</ll-icon> {{ 'views.new' | transloco }}</a>
     </header>
     @if (views(); as views) {
         <ol class="rows" llReorder (reordered)="move($event)">
@@ -30,7 +30,7 @@
                             <button ll-menu-item type="button" (triggered)="edit(view)">
                                 <ll-icon>edit</ll-icon> {{ 'views.change' | transloco }}
                             </button>
-                            <a ll-menu-item routerLink="/explore" [queryParams]="toAddress(view)">
+                            <a ll-menu-item routerLink="/explore/songs" [queryParams]="toAddress(view)">
                                 <ll-glyph name="smart-list" /> {{ 'views.songs' | transloco }}
                             </a>
                             <button ll-menu-item type="button" (triggered)="changeCover(view)">

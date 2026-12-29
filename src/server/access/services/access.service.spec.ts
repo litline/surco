@@ -37,12 +37,17 @@ describe('AccessService', () => {
     it('should ask Keto for each part', async () => {
         await expect(can('surco use')).resolves.toStrictEqual(['use']);
         await expect(can('surco use', 'surco/catalog update')).resolves.toStrictEqual(['catalog:manage', 'use']);
+        await expect(can('surco use', 'surco/catalog update', 'surco/uploads update')).resolves.toStrictEqual([
+            ...['catalog:manage', 'uploads:manage', 'use'],
+        ]);
         await expect(can('surco use', 'surco manageMembers')).resolves.toStrictEqual(['members', 'use']);
     });
 
     it('should give nothing without the door, and everything to who administrates', async () => {
         await expect(can('surco/catalog update')).resolves.toStrictEqual([]);
-        await expect(can('surco configure')).resolves.toStrictEqual(['catalog:manage', 'configure', 'members', 'use']);
+        await expect(can('surco configure')).resolves.toStrictEqual([
+            ...['catalog:manage', 'configure', 'members', 'uploads:manage', 'use'],
+        ]);
     });
 
     it('should remember the answer for a moment', async () => {

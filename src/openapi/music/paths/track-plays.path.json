@@ -16,6 +16,16 @@
         ],
         "operationId": "addPlay",
         "summary": "It has been listened to",
+        "requestBody": {
+            "required": false,
+            "content": {
+                "application/json": {
+                    "schema": {
+                        "$ref": "../models/play.model.json"
+                    }
+                }
+            }
+        },
         "responses": {
             "204": {
                 "description": "Done"

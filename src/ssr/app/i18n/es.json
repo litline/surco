@@ -252,6 +252,7 @@
             "loose": {
                 "title": "Sueltos",
                 "text": "Ficheros que están en Vitral y en ningún disco. Para ponerlos en uno, elígelos en «Subir música»: no se suben otra vez.",
+                "others": "Ficheros que están en Vitral y en ningún disco. Los pone en uno quien puede subir música.",
                 "none": "No hay ficheros sueltos."
             },
             "trashed": {
@@ -264,7 +265,37 @@
             "error": "Pendiente de Vitral",
             "arriving": "Subiendo: {{count}}",
             "pending": "Guardando",
-            "missing": "Faltan: {{count}}"
+            "missing": "Faltan: {{count}}",
+            "unlabelled": "Sin etiquetar: {{count}}"
+        },
+        "review": {
+            "title": "Repasar etiquetas",
+            "text": "Discos con canciones sin género o sin año. Con eso, Surco sabe qué proponer a cada persona.",
+            "songs": "Canciones sin género o sin año: {{count}}",
+            "all": "Buscar datos de todos",
+            "stop": "Parar",
+            "none": "Todas las canciones tienen género y año.",
+            "more": "Se ven los {{count}} primeros. Los demás aparecen según se completan estos.",
+            "off": "Este servidor no pregunta a nadie por los discos. Quien lo administra puede activarlo con METADATA_CONTACT; mientras tanto, se etiquetan a mano.",
+            "edit": "Editar «{{title}}»",
+            "done": "«{{title}}» ya tiene sus etiquetas."
+        },
+        "suggestion": {
+            "ask": "Buscar datos",
+            "again": "Buscar otra vez",
+            "asking": "Preguntando a MusicBrainz…",
+            "none": "MusicBrainz no conoce este disco.",
+            "failed": "MusicBrainz no responde. Prueba dentro de un rato.",
+            "found": "{{title}}, de {{artist}}",
+            "year": "Publicado: {{released}}",
+            "genres": "Géneros que se añaden",
+            "noGenres": "Nadie ha dicho de qué género es.",
+            "hint": "Solo se rellena lo que falta.",
+            "apply": "Completar",
+            "applyAll": "Completar y guardar",
+            "title": "¿Faltan etiquetas?",
+            "text": "Surco puede preguntar el género y el año de este disco.",
+            "source": "Ver en MusicBrainz"
         }
     },
     "album": {
@@ -342,7 +373,7 @@
     },
     "explore": {
         "title": "Explorar",
-        "text": "Elige lo que te apetece y escúchalo del tirón.",
+        "text": "Música que no conoces, elegida por lo que escuchas.",
         "clear": "Quitar todo",
         "addArtist": "Elegir artista",
         "andArtist": "Junto a otro artista",
@@ -374,13 +405,37 @@
             "favorites": "Las favoritas de todos"
         },
         "also": "También como {{names}}",
-        "everyName": "Con todos sus nombres"
+        "everyName": "Con todos sus nombres",
+        "songs": {
+            "title": "Elegir por etiquetas",
+            "text": "Elige lo que te apetece y escúchalo del tirón."
+        },
+        "lists": "Hecho para ti",
+        "start": "Para empezar",
+        "albums": "Discos que no has escuchado",
+        "because": "Porque escuchas a {{name}}",
+        "ways": {
+            "genres": "Por género",
+            "moods": "Por estado de ánimo",
+            "decades": "Por década"
+        },
+        "nothing": "Todavía no hay música que explorar.",
+        "taste": {
+            "title": "Tu perfil de música",
+            "heard": "Conoces {{heard}} de {{songs}} canciones.",
+            "genres": "Géneros",
+            "decades": "Décadas",
+            "artists": "Lo que más escuchas",
+            "private": "Sale de lo que escuchas, tus favoritas y tus listas. Solo lo ves tú.",
+            "part": "{{part}} %"
+        }
     },
     "song": {
         "menu": "Opciones de {{title}}",
         "next": "Escuchar después de esta",
         "last": "Añadir a la cola",
-        "album": "Ir al disco"
+        "album": "Ir al disco",
+        "similar": "Más como esta"
     },
     "player": {
         "title": "Reproductor",
@@ -523,6 +578,7 @@
             "names": {
                 "listener": "Oyente",
                 "curator": "Curador",
+                "uploader": "Curador que sube",
                 "admin": "Administración"
             },
             "delete": {
@@ -544,7 +600,8 @@
         },
         "can": {
             "use": "Escuchar",
-            "catalog:manage": "Subir y publicar música",
+            "catalog:manage": "Etiquetar, ordenar y publicar música",
+            "uploads:manage": "Subir música",
             "members": "Decidir quién entra",
             "configure": "Administrarlo todo"
         },
@@ -642,6 +699,17 @@
             "repeatText": "Tus canciones de los últimos 30 días",
             "forgotten": "Olvidadas",
             "forgottenText": "Las ponías mucho y hace tiempo que no suenan",
+            "about": "Con {{names}}",
+            "discover": "Descubrimientos de hoy",
+            "discoverText": "No las has escuchado y te pueden gustar. Mañana habrá otras",
+            "mix1": "Mezcla 1",
+            "mix1Text": "Lo que ya te gusta y lo que se le parece. Mañana habrá otra",
+            "mix2": "Mezcla 2",
+            "mix2Text": "Lo que ya te gusta y lo que se le parece. Mañana habrá otra",
+            "mix3": "Mezcla 3",
+            "mix3Text": "Lo que ya te gusta y lo que se le parece. Mañana habrá otra",
+            "mix4": "Mezcla 4",
+            "mix4Text": "Lo que ya te gusta y lo que se le parece. Mañana habrá otra",
             "none": "Escucha música unos días y se llenará sola."
         },
         "delete": {

@@ -72,6 +72,7 @@ export class MusicStore {
     };
 
     public readonly home = loaded('HOME', () => this.api.home());
+    public readonly explore = loaded('EXPLORE', () => this.api.explore());
     public readonly albums = loaded('ALBUMS', () => this.api.albums.list());
     public readonly album = loaded('ALBUM', this.ask.album);
     public readonly artists = loaded('ARTISTS', () => this.api.artists.list());

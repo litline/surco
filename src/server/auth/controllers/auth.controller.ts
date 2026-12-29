@@ -125,5 +125,8 @@ export class AuthController implements IHTTPController {
         const { name, options } = this.sessionCookie;
 
         response.cookie(name, await this.sessionService.create(user, tokens), options);
+        this.loggerService.audit('session.create success', {
+            ...{ action: 'session.create', outcome: 'success', actor_id: user.id },
+        });
     }
 }

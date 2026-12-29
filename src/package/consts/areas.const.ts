@@ -4,6 +4,7 @@
  */
 export const AREAS = {
     catalog: ['manage'],
+    uploads: ['manage'],
 } as const;
 
 export type Area = keyof typeof AREAS;

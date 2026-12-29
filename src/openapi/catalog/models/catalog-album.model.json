@@ -47,6 +47,10 @@
             "type": "integer",
             "description": "Songs that are not in Vitral anymore"
         },
+        "unlabelled": {
+            "type": "integer",
+            "description": "Songs without a genre or without a year"
+        },
         "pending": {
             "type": "boolean",
             "description": "Something is not written in Vitral yet. It is tried again by itself"
@@ -81,6 +85,7 @@
         "arriving",
         "unpublished",
         "missing",
+        "unlabelled",
         "pending",
         "updatedAt"
     ]

@@ -4,7 +4,7 @@ import { Router } from '@angular/router';
 
 import { TranslocoService } from '@jsverse/transloco';
 
-import { Album, Song } from '@package';
+import { Album, HabitSummary, PlaySource, Song } from '@package';
 
 import { CommonTokens } from '@common/common.tokens';
 import { coverUrl } from '@common/functions/cover-url.function';
@@ -15,15 +15,18 @@ import { DeviceStore } from '../device/device.store';
 import { DownloadsStore } from '../device/downloads.store';
 import { songsOf } from '../device/functions/songs-of.function';
 import { FAVORITES } from '../mine/favorites.const';
+import { lineOf } from '../mine/habits.const';
 import { MineStore } from '../mine/mine.store';
 import { withAlbum } from '../music/functions/with-album.function';
 import { MusicStore } from '../music/music.store';
 import { carLine, ICarLine } from '../native/car-line.function';
+import { sourceOfList } from '../player/functions/source-of.function';
 import { PlayerStore } from '../player/player.store';
 
 import { CarAnswer, CarMode, CarProblem, CarQuestion, ICarItem } from './car.interface';
 import { hasWords, plain } from './functions/plain.function';
 
+const SOURCES: Record<string, PlaySource> = { album: 'album', artist: 'artist', find: 'search', view: 'view' };
 /** After a place: all of it, in any order. The app draws it with its own icon */
 const SHUFFLED = '*';
 /** The most that fits in the biggest widget */
@@ -33,6 +36,13 @@ class Refusal extends Error {
     constructor(public readonly problem: CarProblem) {
         super(problem);
     }
+}
+
+/** `list:discover` is of the recommendations, and `album:<id>`, of a record */
+function sourceOfPlace(place: string) {
+    const [kind, id = ''] = place.split(':');
+
+    return kind === 'list' ? sourceOfList(id) : (SOURCES[kind] ?? 'other');
 }
 
 /**
@@ -194,14 +204,20 @@ export class CarStore {
                 ...{ id: `view:${id}`, title: name, text, cover: coverId, opens: true },
                 group: group('views'),
             })),
-            ...habits.map(({ id, coverId }) => ({
-                ...{ id: `list:${id}`, title: this.words.translate<string>(`mine.habits.${id}`), cover: coverId },
-                ...{ text: this.words.translate<string>(`mine.habits.${id}Text`), opens: true },
+            ...habits.map((habit) => ({
+                ...{ id: `list:${habit.id}`, title: this.words.translate<string>(`mine.habits.${habit.id}`) },
+                ...{ text: this.lineOf(habit), cover: habit.coverId, opens: true },
                 group: group('habits'),
             })),
             ...recent.map((album) => ({ ...this.showAlbum(album), group: group('recent') })),
             ...latest.map((album) => ({ ...this.showAlbum(album), group: group('latest') })),
         ];
+    }
+
+    private lineOf(habit: HabitSummary) {
+        const { key, params } = lineOf(habit);
+
+        return this.words.translate<string>(key, params);
     }
 
     /** What is one press away in the phone. Each one plays */
@@ -357,25 +373,28 @@ export class CarStore {
     private async play(item: string) {
         const at = item.lastIndexOf('/');
         const song = item.slice(at + 1);
-        const songs = await this.songsIn(item.slice(0, at));
+        const place = item.slice(0, at);
+        const songs = await this.songsIn(place);
 
         if (song === SHUFFLED) {
-            this.playAll(songs, true);
+            this.playAll(songs, sourceOfPlace(place), true);
         } else {
             // It may have been retired since the car asked for it
-            this.playAll(songs, false, Math.max(0, songs.findIndex(({ id }) => id === song)));
+            const start = songs.findIndex(({ id }) => id === song);
+
+            this.playAll(songs, sourceOfPlace(place), false, Math.max(0, start));
         }
     }
 
-    private playAll(songs: Song[], shuffle = false, start = 0) {
+    private playAll(songs: Song[], source: PlaySource, shuffle = false, start = 0) {
         if (!songs.length) {
             throw new Refusal('nothing');
         }
 
         if (shuffle) {
-            this.player.playShuffled(songs);
+            this.player.playShuffled(songs, source);
         } else {
-            this.player.play(songs, start, false);
+            this.player.play(songs, start, false, source);
         }
     }
 
@@ -399,9 +418,9 @@ export class CarStore {
         const place = exact ?? (song < 0 ? (places.find(({ own }) => !own) ?? undefined) : undefined);
 
         if (place) {
-            this.playAll(await this.songsIn(place.place));
+            this.playAll(await this.songsIn(place.place), sourceOfPlace(place.place));
         } else {
-            this.playAll(songs, false, Math.max(0, song));
+            this.playAll(songs, 'search', false, Math.max(0, song));
         }
     }
 
@@ -444,14 +463,14 @@ export class CarStore {
         const favorites = this.mine.favorites() ? await this.songsIn(`list:${FAVORITES}`).catch(() => []) : [];
 
         if (favorites.length) {
-            this.playAll(favorites, true);
+            this.playAll(favorites, 'list', true);
         } else if (this.session.offline()) {
-            this.playAll([...this.device.kept().values()].map(({ song }) => song), true);
+            this.playAll([...this.device.kept().values()].map(({ song }) => song), 'other', true);
         } else {
             const { recent, latest } = await this.api.home();
             const [album] = [...recent, ...latest];
 
-            this.playAll(album ? await this.songsIn(`album:${album.id}`) : []);
+            this.playAll(album ? await this.songsIn(`album:${album.id}`) : [], 'album');
         }
     }
 }

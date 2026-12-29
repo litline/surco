@@ -1,6 +1,6 @@
 import { Component, computed, DestroyRef, inject, linkedSignal, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Params, Router } from '@angular/router';
+import { ActivatedRoute, Params, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -59,6 +59,7 @@ type Kind = (typeof KINDS)[number];
         LlTagSet,
         Nothing,
         PlayButtons,
+        RouterLink,
         SongList,
         TranslocoPipe,
     ],
@@ -78,7 +79,7 @@ export class Explore {
     private readonly going = computed(() => {
         const url = this.router.currentNavigation()?.extractedUrl;
 
-        return url && this.router.serializeUrl(url).split('?')[0] === '/explore' ? url.queryParams : undefined;
+        return url && this.router.serializeUrl(url).split('?')[0] === '/explore/songs' ? url.queryParams : undefined;
     });
     private readonly address = computed<Params>(() => this.going() ?? this.arrived());
 
@@ -308,6 +309,6 @@ export class Explore {
 
     /** Each word is not another screen to go back to */
     private navigate(queryParams: object) {
-        return this.router.navigate(['/explore'], { queryParams, replaceUrl: true });
+        return this.router.navigate(['/explore/songs'], { queryParams, replaceUrl: true });
     }
 }

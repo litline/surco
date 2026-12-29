@@ -7,7 +7,10 @@ import { CatalogName } from '../../../../music/catalog-name.interface';
 import { CommonTokens } from '@common/common.tokens';
 import { onceRendered } from '@common/functions/once-rendered.function';
 
-const NO_WORDS: Vocabulary = { artists: [], aliases: [], genres: [], moods: [], tags: [] };
+import { toDraft, toUpdate } from '../functions/album-form.function';
+import { completeLabels, ILabels } from '../functions/complete-labels.function';
+
+const NO_WORDS: Vocabulary = { artists: [], aliases: [], genres: [], moods: [], tags: [], suggestions: false };
 
 /** The records as who keeps them sees them */
 @Injectable({ providedIn: 'root' })
@@ -31,6 +34,12 @@ export class CatalogStore {
     /** What Vitral says that is left, if it says it */
     public readonly space = computed(() => this.all()?.space);
     public readonly unfinished = computed(() => this.all()?.unfinished ?? 0);
+    /** Records with songs that lack something for the recommendations. First, the ones that people can listen to */
+    public readonly unlabelled = computed(() =>
+        this.albums()
+            .filter(({ state, unlabelled }) => unlabelled && state !== 'trashed')
+            .sort((one, other) => Number(other.state === 'published') - Number(one.state === 'published')),
+    );
     /** The one that is open */
     public readonly album = this.one.asReadonly();
     public readonly vocabulary = this.known.asReadonly();
@@ -83,6 +92,22 @@ export class CatalogStore {
 
     public async update(id: string, changes: AlbumUpdate) {
         this.show(await this.api.catalog.update(id, changes));
+    }
+
+    /** What is said outside of a record. Nothing is changed */
+    public async suggestionFor(id: string) {
+        return (await this.api.catalog.suggestion(id)).suggestion;
+    }
+
+    /** Completes what is not written in a record that may not be open, and shows it as it is */
+    public async complete(id: string, labels: ILabels) {
+        const album = await this.api.catalog.update(
+            id,
+            toUpdate(completeLabels(toDraft(await this.api.catalog.album(id)), labels)),
+        );
+
+        this.show(album);
+        this.all.update((all) => all && { ...all, albums: all.albums.map((one) => (one.id === id ? album : one)) });
     }
 
     public async setState(id: string, state: AlbumOrder) {

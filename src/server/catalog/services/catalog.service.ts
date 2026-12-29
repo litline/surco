@@ -31,6 +31,7 @@ interface IAlbumRow {
     arriving: number;
     unpublished: number;
     missing: number;
+    unlabelled: number;
     pending: boolean;
     error: string | null;
     publishedAt: Date | null;
@@ -45,12 +46,14 @@ const ALBUMS = `
         albums.trashed_at as "trashedAt",
         (albums.dirty > 0 or next_state is not null or coalesce(sums.dirty, false)) as pending,
         coalesce(sums.tracks, 0) as tracks, coalesce(sums.arriving, 0) as arriving,
-        coalesce(sums.missing, 0) as missing, coalesce(sums.unpublished, 0) as unpublished
+        coalesce(sums.missing, 0) as missing, coalesce(sums.unpublished, 0) as unpublished,
+        coalesce(sums.unlabelled, 0) as unlabelled
     from albums join artists on artists.id = artist_id
     left join lateral (
         select count(*)::int as tracks, bool_or(tracks.dirty > 0 and arrived_at is not null) as dirty,
             count(*) filter (where arrived_at is null and missing_at is null)::int as arriving,
             count(*) filter (where missing_at is not null)::int as missing,
+            count(*) filter (where genres = '{}' or year is null)::int as unlabelled,
             count(*) filter (where not tracks.published and not withdrawn and missing_at is null)::int as unpublished
         from tracks join files on files.id = file_id
         where album_id = albums.id and (files.trashed_at is null or files.trashed_at = albums.trashed_at)
@@ -148,7 +151,7 @@ export class CatalogService implements ICatalogService {
         return withoutNulls({ ...toAlbum(row), ...more, songs: songs.map((song) => withoutNulls(song)) });
     }
 
-    public async vocabulary(): Promise<Vocabulary> {
+    public async vocabulary(): Promise<Omit<Vocabulary, 'suggestions'>> {
         const words = async (sql: string) =>
             (await this.database.query<{ word: string }>(`select distinct ${sql} order by word`)).map(({ word }) => word);
         const [artists, aliases, genres, moods, tags] = await Promise.all([

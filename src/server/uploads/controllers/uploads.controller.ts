@@ -13,6 +13,7 @@ import {
 import { EHTTPMethod } from '../../crosscutting/http-server/enums/http-method.enum';
 import { IHTTPController, IHTTPMiddleware, IHTTPRoute } from '../../crosscutting/http-server/interfaces';
 
+import { kindOf } from '../functions/kind-of.function';
 import { IUploadService } from '../interfaces/upload.service.interface';
 import { UploadsTokens } from '../uploads.tokens';
 
@@ -65,12 +66,21 @@ export class UploadsController implements IHTTPController {
     ) {
         const withId = { before: [new ValidateParams(ID_PARAMS)] };
 
+        const songs = guard.can('uploads:manage');
+        /** Who keeps the catalogue also changes its covers, without being able to bring songs */
+        const canBring: IHTTPMiddleware = {
+            handle: (request, response, next) =>
+                kindOf(request.body.type, request.body.name) === 'image'
+                    ? next()
+                    : songs.handle(request, response, next),
+        };
+
         this.middlewares = { before: [guard.can('catalog:manage')] };
         this.routes = [
             {
                 method: EHTTPMethod.POST,
                 action: this.create.bind(this),
-                middlewares: { before: [new ValidateBody(CREATE)] },
+                middlewares: { before: [new ValidateBody(CREATE), canBring] },
             },
             {
                 method: EHTTPMethod.POST,

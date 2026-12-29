@@ -2,11 +2,13 @@ import { Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 
-import { getApi, PATIO } from '@mocks/api.mock';
+import { ADA_ME, getApi, PATIO } from '@mocks/api.mock';
 import { provideAppTesting } from '@mocks/app-testing.mock';
 import { getScreen } from '@mocks/screen.mock';
 
 import { Catalog, CatalogAlbumDetail, CatalogTrack } from '@package';
+
+import { SessionStore } from '@common/stores/session.store';
 
 import { CatalogAlbumPage } from './album/album';
 import { CatalogPage } from './catalog/catalog';
@@ -44,7 +46,10 @@ describe('Catalog', () => {
         api.catalog.check.mockResolvedValue(undefined as never);
         api.catalog.deleteFile.mockResolvedValue();
         api.catalog.restoreFile.mockResolvedValue();
+        api.me.mockResolvedValue(ADA_ME);
         TestBed.configureTestingModule({ providers: provideAppTesting(api) });
+
+        return TestBed.inject(SessionStore).load();
     });
     afterEach(() => vi.restoreAllMocks());
 
@@ -68,6 +73,18 @@ describe('Catalog', () => {
             screen.fixture.componentRef.setInput('place', 'published');
             await screen.settle();
             expect(screen.text()).toContain('No hay discos publicados');
+        });
+
+        it('should not offer to bring songs to who only keeps the catalogue', async () => {
+            const before = await render(CatalogPage, { place: 'loose' });
+            expect(before.text()).toContain('Subir música');
+
+            api.me.mockResolvedValue({ ...ADA_ME, permissions: ['use', 'catalog:manage'] });
+            await TestBed.inject(SessionStore).refresh();
+            await before.settle();
+            expect(before.text()).not.toContain('Subir música');
+            expect(before.text()).not.toContain('Ficheros a medio subir');
+            expect(before.text()).toContain('Los pone en uno quien puede subir música');
         });
 
         it('should move files to the trash and back', async () => {

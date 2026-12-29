@@ -17,6 +17,7 @@ import { BytesPipe } from '@common/pipes/bytes.pipe';
 import { DurationPipe } from '@common/pipes/duration.pipe';
 import { JoinPipe } from '@common/pipes/join.pipe';
 import { FeedbackService } from '@common/services/feedback.service';
+import { SessionStore } from '@common/stores/session.store';
 
 import { CatalogStore } from '../stores/catalog.store';
 
@@ -52,6 +53,7 @@ export class CatalogPage {
     private readonly feedback = inject(FeedbackService);
 
     protected readonly catalog = inject(CatalogStore);
+    protected readonly session = inject(SessionStore);
     protected readonly checking = signal(false);
     protected readonly tabs = computed(() =>
         PLACES.map((place) => ({

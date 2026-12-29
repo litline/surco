@@ -1,8 +1,9 @@
 <main class="surco-main">
+    <a class="back ll-body-sm" routerLink="/explore">{{ 'explore.title' | transloco }}</a>
     <header class="surco-header">
         <div>
-            <h1 class="ll-headline-lg">{{ 'explore.title' | transloco }}</h1>
-            <p class="ll-body-md surco-muted">{{ 'explore.text' | transloco }}</p>
+            <h1 class="ll-headline-lg">{{ 'explore.songs.title' | transloco }}</h1>
+            <p class="ll-body-md surco-muted">{{ 'explore.songs.text' | transloco }}</p>
         </div>
         @if (chosen()) {
             <button ll-button="text" type="button" (click)="clear()">{{ 'explore.clear' | transloco }}</button>

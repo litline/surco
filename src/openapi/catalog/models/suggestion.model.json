@@ -1,0 +1,39 @@
+{
+    "type": "object",
+    "description": "What is said outside of a record, to complete what is not written. Nothing is changed with it",
+    "properties": {
+        "title": {
+            "type": "string",
+            "description": "As it is written there"
+        },
+        "artist": {
+            "type": "string"
+        },
+        "type": {
+            "$ref": "../../music/models/album-type.model.json"
+        },
+        "released": {
+            "type": "string",
+            "description": "The first time that it came out",
+            "pattern": "^\\d{4}(-\\d{2}(-\\d{2})?)?$"
+        },
+        "genres": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            },
+            "description": "As they are written here, when they are"
+        },
+        "url": {
+            "type": "string",
+            "format": "uri",
+            "description": "Where it says so"
+        }
+    },
+    "required": [
+        "title",
+        "artist",
+        "genres",
+        "url"
+    ]
+}

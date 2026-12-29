@@ -15,13 +15,16 @@ import { MusicService } from '../src/server/music/services/music.service';
 import { SongService } from '../src/server/music/services/song.service';
 import { DeviceService } from '../src/server/sharing/services/device.service';
 import { SharingService } from '../src/server/sharing/services/sharing.service';
+import { TasteService } from '../src/server/taste/services/taste.service';
+import { ExploreService } from '../src/server/taste/services/explore.service';
 import { UploadService } from '../src/server/uploads/services/upload.service';
 
 import { ADA } from './database.mock';
 import { getLoggerService } from './logger-service.mock';
+import { getMetrics } from './metrics.mock';
 import { getVitral } from './vitral.mock';
 
-const TABLES = 'activity, albums, artist_names, artists, covers, favorites, files, memberships, playlist_tracks, playlists, plays, prints, sharing, tracks, views';
+const TABLES = 'activity, albums, artist_likes, artist_links, artist_names, artists, covers, favorites, files, memberships, playlist_tracks, playlists, plays, prints, sharing, tracks, views';
 
 /** Everything that Surco does with the music, over a database of the test and a Vitral in memory */
 export async function getSurco(database: IDatabase) {
@@ -29,15 +32,18 @@ export async function getSurco(database: IDatabase) {
 
     const vitral = getVitral();
     const logger = getLoggerService();
+    const metrics = getMetrics();
     const sync = new SyncService(database, vitral.service, logger);
     const albums = new AlbumService(database, sync);
     const uploads = new UploadService(database, vitral.service, sync);
-    const habits = new HabitService(database);
+    const taste = new TasteService(database, metrics);
+    const habits = new HabitService(database, taste);
     // It has its own test: here everything is asked again
     const memory = { of: <T>(_name: string, ask: () => Promise<T>) => ask() };
     const music = new MusicService(database, vitral.service, habits, memory);
     const artists = new ArtistService(database, music, memory);
     const songs = new SongService(database, vitral.service, music, artists, memory);
+    const explore = new ExploreService(taste, habits, music, artists, songs);
     const devices = new DeviceService();
     /** Who keeps the catalogue */
     const curators = new Set<string>();
@@ -94,17 +100,20 @@ export async function getSurco(database: IDatabase) {
         check: new CheckService(database, vitral.service, sync, logger),
         curators,
         devices,
+        explore,
         habits,
         files: new FileService(database, vitral.service, sync),
         lists: new ListService(database, songs),
         logger,
-        listen: new ListenService(database, vitral.service, sharing, devices),
+        metrics,
+        listen: new ListenService(database, vitral.service, sharing, devices, metrics),
         music,
         record,
         sharing,
         song,
         songs,
         sync,
+        taste,
         upload,
         uploads,
         names: new ArtistNamesService(database, sync, views, logger),

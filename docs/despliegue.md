@@ -89,7 +89,17 @@ Para no esperar:
 kubectl -n identity create job --from=cronjob/app-administrators app-administrators-manual
 ```
 
-## 7. Las aplicaciones
+### Quién puede subir
+
+Subir música es un permiso aparte del catálogo. **Los perfiles creados antes de este cambio se quedan sin él:** un "Curador" sigue ordenando y publicando, pero no sube. Para devolvérselo, un administrador marca "Subir música" en ese perfil, en Administrar → Perfiles. Los administradores ya lo tienen.
+
+## 7. Preguntar por la música
+
+Opcional. Con `METADATA_CONTACT` en el entorno de Surco, los curadores pueden pedir el género y el año de un disco, y las recomendaciones saben qué artistas se parecen. Tiene que ser un correo o una página **de verdad**: Wikidata rechaza los inventados. Esa dirección la reciben MusicBrainz, Wikidata y ListenBrainz en cada pregunta, así que mejor una que no sea personal.
+
+El servidor tiene que poder salir a `musicbrainz.org`, `query.wikidata.org` y `labs.api.listenbrainz.org`. Aprende 5 artistas cada 5 minutos, primero los más escuchados: con 1.000 tarda unas 17 horas, una sola vez, y los repasa a los 90 días.
+
+## 8. Las aplicaciones
 
 El flujo de Forgejo las compila cuando cambia `native/` y las publica en las versiones de GitHub. Necesita dos cosas, que ya están en los manifiestos:
 
@@ -98,7 +108,15 @@ El flujo de Forgejo las compila cuando cambia `native/` y las publica en las ver
 
 La de Linux necesita una versión de Vitral que deje a las aplicaciones conectar por QUIC.
 
-## 8. Comprobar
+## 9. Los logs y las métricas
+
+Los logs no necesitan nada: el clúster ya recoge lo que escribe cada contenedor. Las métricas salen por otro puerto, el de `METRICS_PORT`, y solo entra VictoriaMetrics. Todo está en `xuty-dev`: la recogida en `observability/victoria-metrics/scrape.yml`, el panel "Surco" de Grafana y dos avisos por correo.
+
+**Primero la imagen, después los manifiestos.** Si VictoriaMetrics pregunta a una versión de Surco sin métricas, a los 15 minutos llega el aviso `MetricsMissing`.
+
+Qué significa cada cosa, en [Logs y métricas](monitoring.md).
+
+## 10. Comprobar
 
 ```bash
 kubectl -n surco get pods && curl -s https://surco.litline.dev/health-check

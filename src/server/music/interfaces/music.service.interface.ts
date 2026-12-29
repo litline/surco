@@ -7,6 +7,7 @@ import {
     Habit,
     HabitSummary,
     Home,
+    Play,
     SearchResults,
     Song,
     SongFilter,
@@ -52,14 +53,16 @@ export interface ISongService {
 export interface IHabitService {
     /** The ones with enough songs */
     all(userId: string): Promise<HabitSummary[]>;
+    /** Of them, only what Surco proposes */
+    suggested(userId: string): Promise<HabitSummary[]>;
     one(userId: string, habit: Habit): Promise<Songs>;
 }
 
 export interface IListenService {
     /** Permission for this person to ask for the parts of a song. It fails when it is not published */
     download(userId: string, id: string): Promise<TrackDownload>;
-    /** It has listened to it */
-    play(userId: string, id: string): Promise<void>;
+    /** It has listened to it, or left it at the beginning */
+    play(userId: string, id: string, play?: Play): Promise<void>;
 }
 
 /** What everybody sees the same */

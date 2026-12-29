@@ -1,0 +1,113 @@
+<main class="surco-main discover">
+    <header class="surco-header">
+        <div>
+            <h1 class="ll-headline-lg">{{ 'explore.title' | transloco }}</h1>
+            <p class="ll-body-md surco-muted">{{ 'explore.text' | transloco }}</p>
+        </div>
+        <div class="surco-header__buttons">
+            <a ll-button routerLink="/explore/songs">
+                <ll-glyph name="smart-list" /> {{ 'explore.songs.title' | transloco }}
+            </a>
+        </div>
+    </header>
+    @if (found(); as found) {
+        @if (found.lists.length) {
+            <app-habit-shelf
+                [label]="(found.taste ? 'explore.lists' : 'explore.start') | transloco"
+                [habits]="found.lists"
+            />
+        }
+        @if (found.albums.length) {
+            <app-album-shelf [label]="'explore.albums' | transloco" [albums]="found.albums" />
+        }
+        @for (one of found.because; track one.artist.id) {
+            <ll-shelf [label]="'explore.because' | transloco: { name: one.artist.name }">
+                @for (artist of one.artists; track artist.id) {
+                    <a
+                        ll-cover-tile
+                        shape="round"
+                        [name]="artist.name"
+                        [line]="
+                            (artist.tracks === 1 ? 'albums.song' : 'albums.songs') | transloco: { count: artist.tracks }
+                        "
+                        [src]="coverUrl(artist.photoId)"
+                        [routerLink]="['/artists', artist.id]"
+                    ></a>
+                }
+            </ll-shelf>
+        }
+        @for (one of ways(); track one.kind) {
+            <section>
+                <h2 class="ll-headline-md">{{ 'explore.ways.' + one.kind | transloco }}</h2>
+                <ul class="ways">
+                    @for (way of one.words; track way.word) {
+                        <li>
+                            <a class="way" routerLink="/explore/songs" [queryParams]="way.query">
+                                <ll-cover size="56" [src]="coverUrl(way.coverId, 'small')" [name]="'' + way.word" />
+                                <span class="way__name">
+                                    <span class="ll-label-lg">{{
+                                        one.kind === 'decades' ? ('explore.decade' | transloco: { year: way.word }) : way.word
+                                    }}</span>
+                                    <span class="ll-body-sm surco-muted ll-tabular">{{
+                                        (way.tracks === 1 ? 'albums.song' : 'albums.songs') | transloco: { count: way.tracks }
+                                    }}</span>
+                                </span>
+                            </a>
+                        </li>
+                    }
+                </ul>
+            </section>
+        }
+        @if (found.taste; as taste) {
+            <section class="taste">
+                <div>
+                    <h2 class="ll-headline-md">{{ 'explore.taste.title' | transloco }}</h2>
+                    <p class="ll-body-md ll-tabular">
+                        {{ 'explore.taste.heard' | transloco: { heard: taste.heard, songs: taste.songs } }}
+                    </p>
+                    <p class="ll-body-sm surco-muted">
+                        <ll-icon [size]="16">lock</ll-icon> {{ 'explore.taste.private' | transloco }}
+                    </p>
+                </div>
+                @if (taste.artists.length) {
+                    <div>
+                        <h3 class="ll-label-md">{{ 'explore.taste.artists' | transloco }}</h3>
+                        <ol class="artists">
+                            @for (artist of taste.artists; track artist.id) {
+                                <li><a [routerLink]="['/artists', artist.id]">{{ artist.name }}</a></li>
+                            }
+                        </ol>
+                    </div>
+                }
+                @for (one of parts(); track one.kind) {
+                    <div>
+                        <h3 class="ll-label-md">{{ 'explore.taste.' + one.kind | transloco }}</h3>
+                        <ul class="parts">
+                            @for (word of one.words; track word.word) {
+                                <li>
+                                    <span>{{
+                                        one.kind === 'decades'
+                                            ? ('explore.decade' | transloco: { year: word.word })
+                                            : word.word
+                                    }}</span>
+                                    <span class="surco-muted ll-tabular">{{
+                                        'explore.taste.part' | transloco: { part: word.part }
+                                    }}</span>
+                                    <span class="bar" aria-hidden="true" [style.width.%]="word.width"></span>
+                                </li>
+                            }
+                        </ul>
+                    </div>
+                }
+            </section>
+        }
+        @if (empty()) {
+            <div class="surco-empty">
+                <ll-icon [size]="32">explore</ll-icon>
+                <p class="ll-body-md surco-muted">{{ 'explore.nothing' | transloco }}</p>
+            </div>
+        }
+    } @else {
+        <app-nothing [problem]="problem()" />
+    }
+</main>

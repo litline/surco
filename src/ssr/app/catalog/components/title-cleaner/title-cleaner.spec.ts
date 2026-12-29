@@ -32,7 +32,9 @@ class Screen {
 describe('TitleCleaner', () => {
     const render = async () => {
         const api = getApi();
-        api.catalog.vocabulary.mockResolvedValue({ artists: ['Triana'], aliases: [], genres: [], moods: [], tags: [] });
+        api.catalog.vocabulary.mockResolvedValue({
+            ...{ artists: ['Triana'], aliases: [], genres: [], moods: [], tags: [], suggestions: false },
+        });
         TestBed.configureTestingModule({ providers: provideAppTesting(api) });
         await TestBed.inject(CatalogStore).loadVocabulary();
         const fixture = TestBed.createComponent(Screen);

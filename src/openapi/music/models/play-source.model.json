@@ -1,0 +1,18 @@
+{
+    "type": "string",
+    "enum": [
+        "album",
+        "artist",
+        "discover",
+        "explore",
+        "forgotten",
+        "list",
+        "mix",
+        "other",
+        "repeat",
+        "search",
+        "similar",
+        "view"
+    ],
+    "description": "Where a song was chosen"
+}

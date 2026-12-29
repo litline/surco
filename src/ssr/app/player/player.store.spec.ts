@@ -11,6 +11,7 @@ import { SessionStore } from '@common/stores/session.store';
 
 import { DeviceStore } from '../device/device.store';
 
+import { sourceOf } from './functions/source-of.function';
 import { AudioSource } from './audio-source.service';
 import { AUDIO, PlayerStore } from './player.store';
 import { SongLoader } from './song-loader.class';
@@ -186,7 +187,44 @@ describe('PlayerStore', () => {
         expect(api.songs.play).not.toHaveBeenCalled();
         heard().reaches(190);
         expect(api.songs.play).toHaveBeenCalledOnce();
-        expect(api.songs.play).toHaveBeenCalledWith('one');
+        expect(api.songs.play).toHaveBeenCalledWith('one', { from: 'other' });
+        // It was already listened to: this is not leaving it
+        player.play([TWO]);
+        expect(api.songs.play).toHaveBeenCalledOnce();
+    });
+
+    it('should say when a song was left, and where it was chosen', async () => {
+        player.play([ONE, TWO], 0, false, 'discover');
+        // Nothing has been heard yet
+        player.play([ONE, TWO], 0, false, 'mix');
+        await settle();
+        heard().opens(200);
+        heard().reaches(4);
+        player.next();
+        expect(api.songs.play).toHaveBeenCalledTimes(1);
+        expect(api.songs.play).toHaveBeenLastCalledWith('one', { from: 'mix', skipped: true });
+
+        await settle();
+        heard().opens(200);
+        heard().reaches(4);
+        // Paused, it was not left for another one
+        player.pause();
+        player.jump(player.queue()[0].key);
+        expect(api.songs.play).toHaveBeenCalledTimes(1);
+        // After closing Surco it is still known
+        expect(JSON.parse(localStorage.getItem('surco-queue-ada')!).from).toStrictEqual(['mix', 'mix']);
+    });
+
+    it('should know where songs were chosen by the address', () => {
+        const all = [
+            ...['/albums/one', '/artists/one?a=b', '/explore/songs?genres=Rock', '/search', '/views/pop'],
+            ...['/mine/one', '/mine/mix3', '/mine/discover', '/mine/repeat', '/', '/now'],
+        ];
+
+        expect(all.map(sourceOf)).toStrictEqual([
+            ...['album', 'artist', 'explore', 'search', 'view'],
+            ...['list', 'mix', 'discover', 'repeat', 'other', 'other'],
+        ]);
     });
 
     it('should obey the lock screen and the headphones', async () => {

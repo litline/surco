@@ -40,6 +40,11 @@
                     <button ll-menu-item type="button" (triggered)="player.add([song], 'last')">
                         <ll-icon>playlist_add</ll-icon> {{ 'song.last' | transloco }}
                     </button>
+                    @if (!session.offline()) {
+                        <button ll-menu-item type="button" (triggered)="playSimilar(song)">
+                            <ll-icon>explore</ll-icon> {{ 'song.similar' | transloco }}
+                        </button>
+                    }
                     <button ll-menu-item type="button" (triggered)="mine.toggleFavorite(song)">
                         <ll-icon [fill]="mine.isFavorite(song.id)">favorite</ll-icon>
                         {{ (mine.isFavorite(song.id) ? 'mine.unlike' : 'mine.like') | transloco }}

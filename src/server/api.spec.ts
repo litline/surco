@@ -9,6 +9,7 @@ import { CoversController } from './music/controllers/covers.controller';
 import { MusicController } from './music/controllers/music.controller';
 import { AccessController } from './people/controllers/access.controller';
 import { PeopleService } from './people/services/people.service';
+import { TasteController } from './taste/controllers/taste.controller';
 import { ConnectionsController } from './uploads/controllers/connections.controller';
 import { UploadsController } from './uploads/controllers/uploads.controller';
 
@@ -20,7 +21,7 @@ describe('The API', () => {
 
     /** Curators see more covers than listeners */
     const start = async (
-        kind: 'access' | 'catalog' | 'connections' | 'listening' | 'music' | 'uploads' | 'views',
+        kind: 'access' | 'catalog' | 'connections' | 'explore' | 'listening' | 'music' | 'uploads' | 'views',
         curator = true,
     ) => {
         const guard = getGuard(curator ? [] : ['catalog:manage', 'members']);
@@ -28,7 +29,15 @@ describe('The API', () => {
 
         switch (kind) {
             case 'catalog':
-                return serve(new CatalogController(guard, surco.catalog, surco.albums, surco.files, surco.check));
+                return serve(
+                    new CatalogController(guard, surco.catalog, surco.albums, surco.files, surco.check, {
+                        ready: true,
+                        suggest: async (id: string) =>
+                            id === ADA ? undefined : { title: 'B', artist: 'A', genres: ['Rock'], url: 'http://music' },
+                    }),
+                );
+            case 'explore':
+                return serve(new TasteController(guard, surco.explore));
             case 'uploads':
                 return serve(new UploadsController(guard, surco.uploads));
             case 'views':
@@ -75,6 +84,25 @@ describe('The API', () => {
     });
     afterEach(() => {
         vi.unstubAllGlobals();
+    });
+
+    it('should let who only keeps the catalogue change a cover, but not bring songs', async () => {
+        const { call } = await serve(new UploadsController(getGuard(['uploads:manage']), surco.uploads));
+        const listener = await serve(new UploadsController(getGuard(['catalog:manage']), surco.uploads));
+
+        await expect(call('POST', '/uploads', { name: 'one.flac', size: 3 })).resolves.toMatchObject({ status: 403 });
+        // Whatever it says that it is, its name is of a song
+        await expect(call('POST', '/uploads', { name: 'one.mp3', size: 3, type: 'image/png' })).resolves.toMatchObject({
+            status: 403,
+        });
+        await expect(call('POST', '/uploads', { name: 'notes.txt', size: 3 })).resolves.toMatchObject({ status: 400 });
+        const { status, body } = await call('POST', '/uploads', { name: 'cover.png', size: 3, type: 'image/png' });
+        expect(status).toBe(201);
+        await expect(call('POST', `/uploads/${body.id}/complete`)).resolves.toMatchObject({ status: 204 });
+        // Bringing songs without being able to write them is nothing
+        await expect(listener.call('POST', '/uploads', { name: 'one.flac', size: 3 })).resolves.toMatchObject({
+            status: 403,
+        });
     });
 
     it('should take a record from its files to the listeners', async () => {
@@ -127,7 +155,30 @@ describe('The API', () => {
         await expect(catalog.call('POST', `/catalog/files/${upload.id}/restore`)).resolves.toMatchObject({ status: 204 });
         await expect(catalog.call('POST', '/catalog/check')).resolves.toMatchObject({ status: 204 });
         await expect(catalog.call('GET', '/catalog')).resolves.toMatchObject({ body: { albums: [{ title: 'C' }] } });
-        await expect(catalog.call('GET', '/catalog/vocabulary')).resolves.toMatchObject({ body: { artists: ['A', 'Triana'] } });
+        await expect(catalog.call('GET', '/catalog/vocabulary')).resolves.toMatchObject({
+            body: { artists: ['A', 'Triana'], suggestions: true },
+        });
+        await expect(catalog.call('GET', `${path}/suggestion`)).resolves.toMatchObject({
+            body: { suggestion: { title: 'B', genres: ['Rock'] } },
+        });
+        await expect(catalog.call('GET', `/catalog/albums/${ADA}/suggestion`)).resolves.toMatchObject({ status: 200, body: {} });
+    });
+
+    it('should say how many songs lack a genre or a year', async () => {
+        const { id } = await surco.record(['Uno', 'Dos']);
+        const { call } = await start('catalog');
+        const lacking = async (genres: string[], year: number | null) => {
+            await database.query('update tracks set genres = $1, year = $2 where title = $3 and album_id = $4', [
+                ...[genres, year, 'Uno', id],
+            ]);
+
+            return (await call('GET', '/catalog')).body.albums.find((album: { id: string }) => album.id === id).unlabelled;
+        };
+
+        await database.query("update tracks set genres = '{Rock}', year = 1975 where album_id = $1", [id]);
+        await expect(lacking(['Rock'], 1975)).resolves.toBe(0);
+        await expect(lacking([], 1975)).resolves.toBe(1);
+        await expect(lacking(['Rock'], null)).resolves.toBe(1);
     });
 
     it('should let find and listen to a song', async () => {
@@ -143,7 +194,17 @@ describe('The API', () => {
         await expect(call('GET', '/filters')).resolves.toMatchObject({ body: { types: ['album'] } });
         await expect(call('GET', '/search?q=UNO')).resolves.toMatchObject({ body: { songs: [{ title: 'Uno' }] } });
         await expect(call('GET', `/tracks/${ids[0]}/download`)).resolves.toMatchObject({ body: { partSize: 65_536 } });
+        // The apps of before say nothing else
         await expect(call('POST', `/tracks/${ids[0]}/plays`)).resolves.toMatchObject({ status: 204 });
+        for (const body of [{ from: 'mix' }, { from: 'mix', skipped: true }]) {
+            await expect(call('POST', `/tracks/${ids[0]}/plays`, body)).resolves.toMatchObject({ status: 204 });
+        }
+        await expect(call('POST', `/tracks/${ids[0]}/plays`, { from: 'x' })).resolves.toMatchObject({ status: 400 });
+        await expect(surco.metrics.read('surco_plays_total{from="other",new="yes"}')).resolves.toBe(1);
+        await expect(surco.metrics.read('surco_plays_total{from="mix",new="no"}')).resolves.toBe(1);
+        await expect(surco.metrics.read('surco_skips_total{from="mix"}')).resolves.toBe(1);
+        // What was left was not listened to
+        await expect(database.query('select sum(times) as times from plays')).resolves.toStrictEqual([{ times: 2 }]);
         await expect(call('GET', '/home')).resolves.toMatchObject({ body: { recent: [{ id }], views: [] } });
 
         for (const wrong of ['/songs?order=random', '/songs?decades=1965', '/songs?artists=me', '/search', '/views/1']) {

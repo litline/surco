@@ -59,7 +59,7 @@ describe('mine', () => {
                 provideAppTesting(api, [
                     { path: 'mine', component: MinePage, resolve: { mine: mineResolver } },
                     { path: 'mine/:id', component: ListPage, resolve: { mine: mineResolver, list: listResolver } },
-                    { path: 'explore', component: Explore, resolve: { songs: exploreResolver } },
+                    { path: 'explore/songs', component: Explore, resolve: { songs: exploreResolver } },
                     { path: '**', children: [] },
                 ]),
                 { provide: PlayerStore, useValue: getPlayer() },
@@ -334,7 +334,7 @@ describe('mine', () => {
         await mine.load();
         api.songs.filters.mockResolvedValue({ artists: [], types: [], genres: ['Rock'], decades: [], moods: [], tags: [] });
         api.songs.list.mockResolvedValue({ songs: [ONE], more: false });
-        const { press, write } = await open('/explore?genres=Rock');
+        const { press, write } = await open('/explore/songs?genres=Rock');
         api.mine.create.mockResolvedValue({ ...SEVENTIES, id: 'rock' });
         await press('Guardar como lista');
         await write('Nombre', 'Rock');

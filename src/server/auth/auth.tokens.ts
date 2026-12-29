@@ -1,4 +1,5 @@
 export const AuthTokens = {
+    IAudit: Symbol.for('IAudit'),
     IAppLoginService: Symbol.for('IAppLoginService'),
     IAuthController: Symbol.for('IAuthController'),
     IGuard: Symbol.for('IGuard'),

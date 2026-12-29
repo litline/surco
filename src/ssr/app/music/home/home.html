@@ -15,17 +15,7 @@
             </ll-shelf>
         }
         @if (home.habits.length) {
-            <ll-shelf [label]="'home.habits' | transloco">
-                @for (habit of home.habits; track habit.id) {
-                    <a
-                        ll-cover-tile
-                        [name]="'mine.habits.' + habit.id | transloco"
-                        [line]="'mine.habits.' + habit.id + 'Text' | transloco"
-                        [src]="coverUrl(habit.coverId)"
-                        [routerLink]="['/mine', habit.id]"
-                    ></a>
-                }
-            </ll-shelf>
+            <app-habit-shelf [label]="'home.habits' | transloco" [habits]="home.habits" />
         }
         @if (home.recent.length) {
             <app-album-shelf [label]="'home.recent' | transloco" [albums]="home.recent" />
@@ -41,7 +31,7 @@
             <div class="surco-empty">
                 <ll-glyph name="album" size="32" />
                 <h2 class="ll-title-md">{{ 'albums.none' | transloco }}</h2>
-                @if (session.curates()) {
+                @if (session.uploads()) {
                     <p class="ll-body-md surco-muted">{{ 'albums.noneCurator' | transloco }}</p>
                     <a ll-button="filled" routerLink="/catalog/upload">
                         <ll-icon>upload</ll-icon> {{ 'uploads.title' | transloco }}

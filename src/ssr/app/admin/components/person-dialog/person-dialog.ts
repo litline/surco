@@ -15,7 +15,7 @@ import { SessionStore } from '@common/stores/session.store';
 import { AdminStore, hasPermission, IMember } from '../../admin.store';
 import { accessError } from '../../functions/access-error.function';
 
-const GIVEN = ['catalog:manage', 'members', 'configure'] as const;
+const GIVEN = ['catalog:manage', 'uploads:manage', 'members', 'configure'] as const;
 
 /** Card of someone: its profiles, and what they let it do */
 @Component({

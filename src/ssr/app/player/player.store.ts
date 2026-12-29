@@ -1,7 +1,8 @@
 import { DOCUMENT } from '@angular/common';
 import { computed, effect, inject, Injectable, InjectionToken, signal, untracked } from '@angular/core';
+import { Router } from '@angular/router';
 
-import { Song } from '@package';
+import { PlaySource, Song } from '@package';
 
 import { CommonTokens } from '@common/common.tokens';
 import { coverUrl } from '@common/functions/cover-url.function';
@@ -15,6 +16,7 @@ import { Phone } from '../native/phone.service';
 import { AudioSource } from './audio-source.service';
 import { ILockScreenActions, listenToLockScreen, placeInLockScreen, showInLockScreen } from './functions/lock-screen.function';
 import { shuffled } from './functions/shuffled.function';
+import { sourceOf } from './functions/source-of.function';
 import { LoaderService } from './loader.service';
 
 export const AUDIO = new InjectionToken<() => HTMLAudioElement>('AUDIO', {
@@ -28,6 +30,7 @@ export interface IQueued {
     /** The same song can be twice. It also says in which order they were before mixing them */
     key: number;
     song: Song;
+    from: PlaySource;
 }
 
 interface ISaved {
@@ -37,6 +40,8 @@ interface ISaved {
     repeat: Repeat;
     /** Which place had each song before mixing them. Only when they are mixed */
     order?: number[];
+    /** Where each one was chosen */
+    from?: PlaySource[];
 }
 
 /** Songs that are brought whole before they are needed */
@@ -68,6 +73,7 @@ export class PlayerStore {
     private readonly session = inject(SessionStore);
     private readonly source = inject(AudioSource);
     private readonly phone = inject(Phone);
+    private readonly router = inject(Router);
     private readonly create = inject(AUDIO);
     private readonly document = inject(DOCUMENT);
     private readonly window = this.document.defaultView;
@@ -190,11 +196,13 @@ export class PlayerStore {
         this.restore();
     }
 
-    /** These songs, from one of them */
-    public play(all: Song[], start = 0, shuffle = this.mixed()) {
+    /** These songs, from one of them. `source`: when they are not of the screen that is open */
+    public play(all: Song[], start = 0, shuffle = this.mixed(), source = this.here()) {
         if (!all.length) {
             return;
         }
+
+        this.leave();
 
         // Without network, only what is here. If there is nothing, it waits
         const here = all.filter((song) => this.reachable(song));
@@ -202,7 +210,7 @@ export class PlayerStore {
         const from = Math.max(0, songs.indexOf(all[start]));
 
         this.start();
-        const items = songs.map((song) => ({ key: ++this.keys, song }));
+        const items = songs.map((song) => ({ key: ++this.keys, song, from: source }));
         const first = items[from];
 
         this.mixed.set(shuffle);
@@ -215,6 +223,7 @@ export class PlayerStore {
     /** What has just begun was only a part. The others arrive later, so nobody waits for them to hear something */
     public async complete(ask: () => Promise<Song[]>) {
         const { begun } = this;
+        const from = this.current()?.from ?? 'other';
         const songs = await ask();
 
         // Something else plays now
@@ -223,7 +232,7 @@ export class PlayerStore {
         }
 
         const known = new Set(this.items().map(({ song }) => song.id));
-        const items = songs.filter(({ id }) => !known.has(id)).map((song) => ({ key: ++this.keys, song }));
+        const items = songs.filter(({ id }) => !known.has(id)).map((song) => ({ key: ++this.keys, song, from }));
 
         this.items.update((queue) => {
             const next = this.place() + 1;
@@ -238,8 +247,8 @@ export class PlayerStore {
     }
 
     /** All of them in any order, also the first one */
-    public playShuffled(songs: Song[]) {
-        this.play(songs, Math.floor(Math.random() * songs.length), true);
+    public playShuffled(songs: Song[], source?: PlaySource) {
+        this.play(songs, Math.floor(Math.random() * songs.length), true, source);
     }
 
     public toggle() {
@@ -258,6 +267,7 @@ export class PlayerStore {
 
     public next() {
         this.failures = 0;
+        this.leave();
         this.advance(true);
     }
 
@@ -299,6 +309,7 @@ export class PlayerStore {
         if (index === this.place()) {
             this.toggle();
         } else if (index >= 0) {
+            this.leave();
             this.go(index);
         }
     }
@@ -310,7 +321,8 @@ export class PlayerStore {
             return;
         }
 
-        const items = songs.map((song) => ({ key: ++this.keys, song }));
+        const from = this.here();
+        const items = songs.map((song) => ({ key: ++this.keys, song, from }));
         const at = where === 'next' ? this.place() + 1 : this.items().length;
 
         this.items.update((queue) => [...queue.slice(0, at), ...items, ...queue.slice(at)]);
@@ -378,6 +390,20 @@ export class PlayerStore {
         this.items.set([]);
         this.loader.want([]);
         this.save();
+    }
+
+    private here() {
+        return sourceOf(this.router.url);
+    }
+
+    /** Somebody wants another one, and this one had begun. How many times says whether what is proposed is liked */
+    private leave() {
+        const current = this.current();
+
+        if (current && this.wants() && this.heard && !this.counted) {
+            this.counted = true;
+            this.api.songs.play(current.song.id, { from: current.from, skipped: true }).catch(() => {});
+        }
     }
 
     private beside(index: number, ring: boolean) {
@@ -455,7 +481,7 @@ export class PlayerStore {
         }
     }
 
-    private async put(turn: number, { key, song }: IQueued) {
+    private async put(turn: number, { key, song }: Omit<IQueued, 'from'>) {
         this.loaded[turn] = key;
         const address = await this.source.of(song.id, this.loader);
 
@@ -515,7 +541,9 @@ export class PlayerStore {
         if (!this.counted && this.duration() && this.heard >= Math.min(LISTENED, this.duration() / 2)) {
             this.counted = true;
             // It is only to know what people like: it does not matter if one is lost
-            this.api.songs.play(this.song()!.id).catch(({ status }: { status?: number }) => {
+            const { song, from } = this.current()!;
+
+            this.api.songs.play(song.id, { from }).catch(({ status }: { status?: number }) => {
                 // What is kept here would go on playing for whoever can not listen anymore
                 if (status === 401 || status === 403) {
                     void this.session.refresh();
@@ -685,6 +713,7 @@ export class PlayerStore {
             index: this.place(),
             time: this.second(),
             repeat: this.repeats(),
+            from: this.items().map(({ from }) => from),
             order: this.mixed() ? this.items().map(({ key }) => key) : undefined,
         };
 
@@ -701,9 +730,13 @@ export class PlayerStore {
             const saved = JSON.parse(this.window?.localStorage.getItem(this.key()) ?? 'null') as ISaved | null;
 
             if (saved?.songs.length && !this.items().length) {
-                const { order } = saved;
+                const { order, from } = saved;
 
-                this.items.set(saved.songs.map((song, index) => ({ key: order?.[index] ?? index + 1, song })));
+                this.items.set(
+                    saved.songs.map((song, index) => ({
+                        ...{ key: order?.[index] ?? index + 1, song, from: from?.[index] ?? 'other' },
+                    })),
+                );
                 this.keys = Math.max(...this.items().map(({ key }) => key));
                 this.mixed.set(!!order);
                 this.place.set(Math.min(saved.index, saved.songs.length - 1));

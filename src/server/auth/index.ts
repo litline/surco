@@ -1,11 +1,12 @@
 import { ContainerModule } from 'inversify';
 
-import { IHTTPController } from '../crosscutting/http-server/interfaces';
+import { IHTTPController, IHTTPMiddleware } from '../crosscutting/http-server/interfaces';
 
 import { AuthTokens } from './auth.tokens';
 import { AuthController } from './controllers/auth.controller';
 import { MeController } from './controllers/me.controller';
 import { IAppLoginService, ICurrentSession, IGuard, IOAuthService, ISessionService } from './interfaces';
+import { Audit } from './middlewares/audit.middleware';
 import { Guard } from './middlewares/guard.middleware';
 import { AppLoginService } from './services/app-login.service';
 import { OAuthService } from './services/oauth.service';
@@ -16,6 +17,7 @@ const authModule = new ContainerModule(({ bind }) => {
     bind<IOAuthService>(AuthTokens.IOAuthService).to(OAuthService).inSingletonScope();
     bind<ISessionService>(AuthTokens.ISessionService).to(SessionService).inSingletonScope();
     bind<IGuard>(AuthTokens.IGuard).to(Guard).inSingletonScope();
+    bind<IHTTPMiddleware>(AuthTokens.IAudit).to(Audit);
     bind<IHTTPController>(AuthTokens.IAuthController).to(AuthController);
     bind<IHTTPController>(AuthTokens.IMeController).to(MeController);
 });

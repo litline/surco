@@ -4,10 +4,15 @@ import { AuthTokens, ISessionService } from './auth';
 import { CatalogTokens, ICheckService, ISyncService, IViewService } from './catalog';
 import { CommonTokens, ILoggerService } from './crosscutting/common';
 import { DatabaseTokens, IDatabaseService } from './crosscutting/database';
+import { IMetricsService, MetricsTokens } from './crosscutting/metrics';
 import { IMemoryService, MusicTokens } from './music';
+import { IOutsideService, OutsideTokens } from './outside';
+import { IStateService, StateTokens } from './state';
 
 const MINUTE = 60_000;
 const HOUR = 60;
+/** What is asked to others is asked little by little */
+const CALM = 5;
 /** When nobody is uploading */
 const NIGHT = 4;
 
@@ -15,9 +20,12 @@ const NIGHT = 4;
 export async function startBackground(container: Container): Promise<() => Promise<void>> {
     const logger = container.get<ILoggerService>(CommonTokens.ILoggerService);
     const database = container.get<IDatabaseService>(DatabaseTokens.IDatabase);
+    const metrics = container.get<IMetricsService>(MetricsTokens.IMetricsService);
+    const state = container.get<IStateService>(StateTokens.IStateService);
     const sessions = container.get<ISessionService>(AuthTokens.ISessionService);
     const sync = container.get<ISyncService>(CatalogTokens.ISyncService);
     const views = container.get<IViewService>(CatalogTokens.IViewService);
+    const outside = container.get<IOutsideService>(OutsideTokens.IOutsideService);
     const check = container.get<ICheckService>(CatalogTokens.ICheckService);
 
     await database.migrate();
@@ -34,13 +42,17 @@ export async function startBackground(container: Container): Promise<() => Promi
             running = true;
 
             try {
-                await task();
+                await metrics.measure('tasks', { task: name }, task);
             } catch (error) {
+                metrics.count('failures', { task: name });
                 logger.error('Task failed', { task: name, error });
             } finally {
                 running = false;
             }
         };
+
+        // Known from the beginning: the first failure is seen as one more
+        metrics.start('failures', { task: name });
 
         return setInterval(run, minutes * MINUTE);
     };
@@ -48,6 +60,8 @@ export async function startBackground(container: Container): Promise<() => Promi
     const timers = [
         every(1, 'sync', () => sync.retry()),
         every(1, 'views', () => views.refresh()),
+        every(CALM, 'outside', () => outside.learn()),
+        every(CALM, 'state', () => state.look()),
         every(HOUR, 'sessions', () => sessions.clean()),
         every(HOUR, 'check', async () => {
             if (new Date().getHours() === NIGHT) {
@@ -57,7 +71,12 @@ export async function startBackground(container: Container): Promise<() => Promi
         }),
     ];
 
+    const stopMetrics = await metrics.serve();
+    // The numbers are there from the beginning, and nobody waits for them
+    void state.look().catch((error) => logger.error('Task failed', { task: 'state', error }));
+
     return async () => {
+        stopMetrics();
         timers.forEach(clearInterval);
         await database.close();
     };

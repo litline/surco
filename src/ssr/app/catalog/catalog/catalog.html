@@ -8,16 +8,24 @@
             <button ll-button type="button" [loading]="checking()" (click)="check()">
                 <ll-icon>sync</ll-icon> {{ 'catalog.check' | transloco }}
             </button>
+            @if (catalog.unlabelled().length) {
+                <a ll-button routerLink="/catalog/review">
+                    <ll-icon>edit</ll-icon> {{ 'catalog.review.title' | transloco }}
+                    <span class="surco-muted ll-tabular">{{ catalog.unlabelled().length }}</span>
+                </a>
+            }
             <a ll-button routerLink="/catalog/views"><ll-icon>home</ll-icon> {{ 'views.title' | transloco }}</a>
-            <a ll-button="filled" routerLink="/catalog/upload">
-                <ll-icon>upload</ll-icon> {{ 'uploads.title' | transloco }}
-            </a>
+            @if (session.uploads()) {
+                <a ll-button="filled" routerLink="/catalog/upload">
+                    <ll-icon>upload</ll-icon> {{ 'uploads.title' | transloco }}
+                </a>
+            }
         </div>
     </header>
     @if (catalog.failure()) {
         <ll-alert class="space" color="error" icon="error">{{ 'broken.text' | transloco }}</ll-alert>
     } @else {
-        @if (catalog.unfinished(); as count) {
+        @if (session.uploads() && catalog.unfinished(); as count) {
             <ll-alert class="space" color="info" icon="info">{{ 'catalog.unfinished' | transloco: { count } }}</ll-alert>
         }
         <nav ll-tab-nav-bar class="space" [attr.aria-label]="'catalog.title' | transloco">
@@ -35,7 +43,12 @@
             }
         </nav>
         @if (here() === 'loose' || here() === 'trashed') {
-            <p class="space ll-body-md surco-muted">{{ 'catalog.places.' + here() + '.text' | transloco }}</p>
+            <p class="space ll-body-md surco-muted">{{
+                    (here() === 'loose' && !session.uploads()
+                        ? 'catalog.places.loose.others'
+                        : 'catalog.places.' + here() + '.text'
+                    ) | transloco
+                }}</p>
         }
         <ul class="rows">
             @for (album of albums(); track album.id) {
@@ -68,6 +81,9 @@
                                 <ll-badge color="warning">{{
                                     'catalog.badges.missing' | transloco: { count: album.missing }
                                 }}</ll-badge>
+                            }
+                            @if (album.unlabelled) {
+                                <ll-badge>{{ 'catalog.badges.unlabelled' | transloco: { count: album.unlabelled } }}</ll-badge>
                             }
                         </span>
                         <ll-icon class="surco-muted">chevron_right</ll-icon>

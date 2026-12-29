@@ -29,6 +29,12 @@ export interface IEnvironmentService {
     /** Release that runs. Only the image has it */
     /** `owner/name` in GitHub: its releases have the installers of the app. Without it, none is offered */
     readonly installersRepository?: string;
+    /**
+     * Address, of mail or of a page, that MusicBrainz asks for to whoever asks it. Without it, nothing is asked outside
+     */
+    readonly metadataContact?: string;
+    /** Where the metrics are read, apart from the web. Without it, nowhere */
+    readonly metricsPort?: string;
     readonly appVersion?: string;
     /** Commit the image was built from */
     readonly appRevision?: string;

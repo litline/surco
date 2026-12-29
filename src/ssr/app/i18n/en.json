@@ -252,6 +252,7 @@
             "loose": {
                 "title": "Loose",
                 "text": "Files that are in Vitral and in no record. To put them in one, choose them in “Upload music”: they are not uploaded again.",
+                "others": "Files that are in Vitral and in no record. Whoever can upload music puts them in one.",
                 "none": "There are no loose files."
             },
             "trashed": {
@@ -264,7 +265,37 @@
             "error": "Waiting for Vitral",
             "arriving": "Uploading: {{count}}",
             "pending": "Saving",
-            "missing": "Missing: {{count}}"
+            "missing": "Missing: {{count}}",
+            "unlabelled": "Not labelled: {{count}}"
+        },
+        "review": {
+            "title": "Review the labels",
+            "text": "Records with songs without a genre or a year. With them, Surco knows what to propose to each person.",
+            "songs": "Songs without a genre or a year: {{count}}",
+            "all": "Look all of them up",
+            "stop": "Stop",
+            "none": "Every song has a genre and a year.",
+            "more": "These are the first {{count}}. The others show up as these ones are completed.",
+            "off": "This server does not ask anybody about the records. Whoever runs it can turn it on with METADATA_CONTACT. Until then, they are labelled by hand.",
+            "edit": "Edit “{{title}}”",
+            "done": "“{{title}}” has its labels now."
+        },
+        "suggestion": {
+            "ask": "Look it up",
+            "again": "Look it up again",
+            "asking": "Asking MusicBrainz…",
+            "none": "MusicBrainz does not know this record.",
+            "failed": "MusicBrainz does not answer. Try again in a while.",
+            "found": "{{title}}, by {{artist}}",
+            "year": "Published: {{released}}",
+            "genres": "Genres to add",
+            "noGenres": "Nobody has said what its genre is.",
+            "hint": "Only what is missing is filled in.",
+            "apply": "Fill in",
+            "applyAll": "Fill in and save",
+            "title": "Are there labels missing?",
+            "text": "Surco can ask for the genre and the year of this record.",
+            "source": "See it in MusicBrainz"
         }
     },
     "album": {
@@ -342,7 +373,7 @@
     },
     "explore": {
         "title": "Explore",
-        "text": "Choose what you feel like, and listen to all of it.",
+        "text": "Music you do not know, chosen by what you listen to.",
         "clear": "Clear all",
         "addArtist": "Choose an artist",
         "andArtist": "Together with another artist",
@@ -374,13 +405,37 @@
             "favorites": "Everybody's favourites"
         },
         "also": "Also as {{names}}",
-        "everyName": "With all their names"
+        "everyName": "With all their names",
+        "songs": {
+            "title": "Choose by labels",
+            "text": "Choose what you feel like, and listen to all of it."
+        },
+        "lists": "Made for you",
+        "start": "To begin with",
+        "albums": "Records you have not listened to",
+        "because": "Because you listen to {{name}}",
+        "ways": {
+            "genres": "By genre",
+            "moods": "By mood",
+            "decades": "By decade"
+        },
+        "nothing": "There is no music to explore yet.",
+        "taste": {
+            "title": "Your music profile",
+            "heard": "You know {{heard}} of {{songs}} songs.",
+            "genres": "Genres",
+            "decades": "Decades",
+            "artists": "What you listen to the most",
+            "private": "It comes from what you listen to, your favourites and your lists. Only you see it.",
+            "part": "{{part}}%"
+        }
     },
     "song": {
         "menu": "Options of {{title}}",
         "next": "Play next",
         "last": "Add to the queue",
-        "album": "Go to the record"
+        "album": "Go to the record",
+        "similar": "More like this"
     },
     "player": {
         "title": "Player",
@@ -523,6 +578,7 @@
             "names": {
                 "listener": "Listener",
                 "curator": "Curator",
+                "uploader": "Curator who uploads",
                 "admin": "Administration"
             },
             "delete": {
@@ -544,7 +600,8 @@
         },
         "can": {
             "use": "Listen",
-            "catalog:manage": "Upload and publish music",
+            "catalog:manage": "Tag, arrange and publish music",
+            "uploads:manage": "Upload music",
             "members": "Decide who enters",
             "configure": "Administrate everything"
         },
@@ -642,6 +699,17 @@
             "repeatText": "Your songs of the last 30 days",
             "forgotten": "Forgotten",
             "forgottenText": "You used to play them a lot, and have not for a while",
+            "about": "With {{names}}",
+            "discover": "Discoveries of today",
+            "discoverText": "You have not listened to them and may like them. Tomorrow there will be others",
+            "mix1": "Mix 1",
+            "mix1Text": "What you already like, and what is like it. Tomorrow there will be another one",
+            "mix2": "Mix 2",
+            "mix2Text": "What you already like, and what is like it. Tomorrow there will be another one",
+            "mix3": "Mix 3",
+            "mix3Text": "What you already like, and what is like it. Tomorrow there will be another one",
+            "mix4": "Mix 4",
+            "mix4Text": "What you already like, and what is like it. Tomorrow there will be another one",
             "none": "Listen to music for some days and it will fill by itself."
         },
         "delete": {

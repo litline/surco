@@ -18,7 +18,7 @@ import { AdminStore } from '../../admin.store';
 import { accessError } from '../../functions/access-error.function';
 import { slug } from '../../functions/slug.function';
 
-const GIVEN = ['configure', 'catalog:manage', 'members'] as const;
+const GIVEN = ['configure', 'catalog:manage', 'uploads:manage', 'members'] as const;
 
 /** Creates a profile, or changes what it gives. All of them let listen */
 @Component({
@@ -51,7 +51,20 @@ export class ProfileDialog {
         this.gives.update((gives) => {
             const changed = new Set(gives);
 
-            return has ? changed.add(permission) : (changed.delete(permission), changed);
+            if (has) {
+                changed.add(permission);
+            } else {
+                changed.delete(permission);
+            }
+
+            // Who brings songs has to be able to write them
+            if (permission === 'uploads:manage' && has) {
+                changed.add('catalog:manage');
+            } else if (permission === 'catalog:manage' && !has) {
+                changed.delete('uploads:manage');
+            }
+
+            return changed;
         });
     }
 

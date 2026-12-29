@@ -11,6 +11,13 @@
             "type": "string",
             "format": "uuid",
             "description": "Of its first song that has one"
+        },
+        "about": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            },
+            "description": "Names of the artists that a mix comes from, the most listened to first"
         }
     },
     "required": [

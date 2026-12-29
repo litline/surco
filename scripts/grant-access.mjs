@@ -2,7 +2,7 @@
  * Prepares the profiles of Surco in Keto and gives one to an account. Only for the first one: the rest is done in Surco,
  * in Administration. It can be run again: it only writes what is missing.
  *
- *   npm run grant-access -- <email or username> [listener|curator|admin]     without saying it, admin
+ *   npm run grant-access -- <email or username> [listener|curator|uploader|admin]     without saying it, admin
  *   npm run grant-access                                                     only the profiles
  *
  * A profile is `Role:surco/<name>`. What it gives is in `Application:surco` (enter, invite, administrate) and in
@@ -22,6 +22,7 @@ const {
 const PROFILES = {
     listener: {},
     curator: { manage: ['catalog'] },
+    uploader: { manage: ['catalog', 'uploads'] },
     admin: { configure: true },
 };
 

@@ -44,6 +44,10 @@
                     "artist"
                 ]
             }
+        },
+        "suggestions": {
+            "type": "boolean",
+            "description": "There is somebody outside to ask about a record"
         }
     },
     "required": [
@@ -51,6 +55,7 @@
         "aliases",
         "genres",
         "moods",
-        "tags"
+        "tags",
+        "suggestions"
     ]
 }

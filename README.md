@@ -39,6 +39,10 @@ dressed with [Litline](https://github.com/litline/design).
   Nobody else sees them.
 - **An app for Linux, Windows and Android.** The same web in a window of its own. In a phone it goes on playing and
   downloading with the screen off, it is in the car with Android Auto, and it has widgets for the home screen.
+- **It proposes music.** Lists that change every day, records and artists that you do not know, by what you listen to. It
+  is worked out in your server, and says why.
+- **It helps to label.** Whoever keeps the catalogue can ask MusicBrainz and Wikidata for the genre and the year of a
+  record, and decides what is written. Only if you turn it on.
 - **Home fills by itself.** A view is a filter with a name and an image: what is published and meets it, appears.
 - **What is not published does not exist** for who listens: not even its title is in the API.
 - **Everything can be undone.** A record or a song can be withdrawn and shown again, and what is deleted waits 30 days in
@@ -106,6 +110,7 @@ know that it is there. The songs never go through Surco or its tunnel.
 | --- | --- |
 | [Development](docs/development.md) | Scripts, folders and releases |
 | [Design](docs/diseno.md) | How everything works, with what was measured to decide it. In Spanish |
+| [Logs and metrics](docs/monitoring.md) | What Surco says of itself, who changed the catalogue, and what to adjust with it |
 | [Deploy](docs/despliegue.md) | Step by step, in a Kubernetes cluster with Flux. In Spanish |
 
 ## License

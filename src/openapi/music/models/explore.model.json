@@ -1,0 +1,200 @@
+{
+    "type": "object",
+    "description": "Where to find something new. What comes from what this person listens to, nobody else sees",
+    "properties": {
+        "lists": {
+            "type": "array",
+            "items": {
+                "$ref": "./habit-summary.model.json"
+            },
+            "description": "Their songs are in `/api/mine/habits`"
+        },
+        "albums": {
+            "type": "array",
+            "items": {
+                "$ref": "./album.model.json"
+            },
+            "description": "Records this person may like and has not listened to"
+        },
+        "because": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "artist": {
+                        "$ref": "./artist.model.json"
+                    },
+                    "artists": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "./artist-summary.model.json"
+                        }
+                    }
+                },
+                "required": [
+                    "artist",
+                    "artists"
+                ]
+            },
+            "description": "Artists close to one that this person listens to a lot"
+        },
+        "ways": {
+            "type": "object",
+            "description": "To begin with something. What this person listens to goes first",
+            "properties": {
+                "genres": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "word": {
+                                "type": "string"
+                            },
+                            "tracks": {
+                                "type": "integer"
+                            },
+                            "coverId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "description": "Of one of its songs"
+                            }
+                        },
+                        "required": [
+                            "word",
+                            "tracks"
+                        ],
+                        "description": "A genre"
+                    }
+                },
+                "moods": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "word": {
+                                "type": "string"
+                            },
+                            "tracks": {
+                                "type": "integer"
+                            },
+                            "coverId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "description": "Of one of its songs"
+                            }
+                        },
+                        "required": [
+                            "word",
+                            "tracks"
+                        ],
+                        "description": "A mood"
+                    }
+                },
+                "decades": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "word": {
+                                "type": "integer"
+                            },
+                            "tracks": {
+                                "type": "integer"
+                            },
+                            "coverId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "description": "Of one of its songs"
+                            }
+                        },
+                        "required": [
+                            "word",
+                            "tracks"
+                        ],
+                        "description": "A decade, by its first year"
+                    }
+                }
+            },
+            "required": [
+                "genres",
+                "moods",
+                "decades"
+            ]
+        },
+        "taste": {
+            "type": "object",
+            "description": "What this person likes. Without having listened to anything there is none",
+            "properties": {
+                "artists": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "./artist.model.json"
+                    }
+                },
+                "genres": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "word": {
+                                "type": "string"
+                            },
+                            "part": {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 1,
+                                "description": "How much of the total it is"
+                            }
+                        },
+                        "required": [
+                            "word",
+                            "part"
+                        ]
+                    }
+                },
+                "decades": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "word": {
+                                "type": "integer"
+                            },
+                            "part": {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 1,
+                                "description": "How much of the total it is"
+                            }
+                        },
+                        "required": [
+                            "word",
+                            "part"
+                        ]
+                    }
+                },
+                "heard": {
+                    "type": "integer",
+                    "description": "Different songs it has listened to, or keeps"
+                },
+                "songs": {
+                    "type": "integer",
+                    "description": "All that there are"
+                }
+            },
+            "required": [
+                "artists",
+                "genres",
+                "decades",
+                "heard",
+                "songs"
+            ]
+        }
+    },
+    "required": [
+        "lists",
+        "albums",
+        "because",
+        "ways"
+    ]
+}

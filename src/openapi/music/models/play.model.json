@@ -1,0 +1,14 @@
+{
+    "type": "object",
+    "description": "How a song was listened to. It is only counted: nobody can know who, nor which song",
+    "properties": {
+        "from": {
+            "$ref": "./play-source.model.json"
+        },
+        "skipped": {
+            "type": "boolean",
+            "description": "It was left at the beginning: it does not count as listened to"
+        }
+    },
+    "additionalProperties": false
+}

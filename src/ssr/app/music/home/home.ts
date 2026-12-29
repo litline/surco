@@ -13,13 +13,25 @@ import { coverUrl } from '@common/functions/cover-url.function';
 import { SessionStore } from '@common/stores/session.store';
 
 import { AlbumShelf } from '../components/album-shelf/album-shelf';
+import { HabitShelf } from '../components/habit-shelf/habit-shelf';
 import { Nothing } from '../components/nothing/nothing';
 import { MusicStore } from '../music.store';
 
 /** The first screen: what the curators have chosen, what this person was listening to, and what is new */
 @Component({
     selector: 'app-home',
-    imports: [AlbumShelf, LlButton, LlCoverTile, LlGlyph, LlIcon, LlShelf, Nothing, RouterLink, TranslocoPipe],
+    imports: [
+        AlbumShelf,
+        HabitShelf,
+        LlButton,
+        LlCoverTile,
+        LlGlyph,
+        LlIcon,
+        LlShelf,
+        Nothing,
+        RouterLink,
+        TranslocoPipe,
+    ],
     templateUrl: './home.html',
     styleUrl: './home.scss',
 })

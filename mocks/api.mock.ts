@@ -12,12 +12,13 @@ export function getApi() {
         healthCheck: no(),
         me: no(),
         home: no(),
+        explore: no(),
         search: no(),
         access: no(),
         artists: { list: no(), get: no() },
         songs: {
             ...{ list: no(), filters: no(), artists: no(), view: no() },
-            ...{ available: no(), download: no(), play: no() },
+            ...{ similar: no(), available: no(), download: no(), play: no() },
         },
         mine: {
             get: vi.fn().mockResolvedValue({ favorites: [], lists: [] }),
@@ -37,12 +38,15 @@ export function getApi() {
         catalog: {
             get: no(),
             check: no(),
-            vocabulary: vi.fn().mockResolvedValue({ artists: [], aliases: [], genres: [], moods: [], tags: [] }),
+            vocabulary: vi
+                .fn()
+                .mockResolvedValue({ artists: [], aliases: [], genres: [], moods: [], tags: [], suggestions: false }),
             create: no(),
             album: no(),
             update: no(),
             setState: no(),
             setCover: no(),
+            suggestion: no(),
             withdrawTrack: no(),
             deleteFile: no(),
             restoreFile: no(),
@@ -68,7 +72,7 @@ export const ADA_ME: Me = {
     id: 'ada',
     name: 'Ada',
     email: 'ada@example.com',
-    permissions: ['use', 'catalog:manage'],
+    permissions: ['use', 'catalog:manage', 'uploads:manage'],
     authUrl: 'http://bia',
 };
 
@@ -83,6 +87,7 @@ export const PATIO: CatalogAlbumDetail = {
     arriving: 0,
     unpublished: 2,
     missing: 0,
+    unlabelled: 2,
     pending: false,
     updatedAt: '2026-12-01T10:00:00.000Z',
     songs: [

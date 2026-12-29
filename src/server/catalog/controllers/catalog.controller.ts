@@ -13,6 +13,8 @@ import {
 import { EHTTPMethod } from '../../crosscutting/http-server/enums/http-method.enum';
 import { IHTTPController, IHTTPMiddleware, IHTTPRoute } from '../../crosscutting/http-server/interfaces';
 
+import { IOutsideService, OutsideTokens } from '../../outside';
+
 import { CatalogTokens } from '../catalog.tokens';
 import {
     ALBUM_CREATE,
@@ -38,6 +40,7 @@ export class CatalogController implements IHTTPController {
         @inject(CatalogTokens.IAlbumService) private readonly albumService: IAlbumService,
         @inject(CatalogTokens.IFileService) private readonly fileService: IFileService,
         @inject(CatalogTokens.ICheckService) private readonly checkService: Pick<ICheckService, 'compare'>,
+        @inject(OutsideTokens.IOutsideService) outside: Pick<IOutsideService, 'ready' | 'suggest'>,
     ) {
         const { GET, POST, PUT, PATCH, DELETE } = EHTTPMethod;
         const albums = this.albumService;
@@ -48,7 +51,10 @@ export class CatalogController implements IHTTPController {
         this.middlewares = { before: [guard.can('catalog:manage')] };
         this.routes = [
             this.route(GET, '/', () => this.catalogService.all()),
-            this.route(GET, '/vocabulary', () => this.catalogService.vocabulary()),
+            this.route(GET, '/vocabulary', async () => ({
+                ...(await this.catalogService.vocabulary()),
+                suggestions: outside.ready,
+            })),
             this.route(POST, '/check', () => this.checkService.compare()),
             {
                 method: POST,
@@ -57,6 +63,9 @@ export class CatalogController implements IHTTPController {
                 middlewares: { before: [new ValidateBody(ALBUM_CREATE)] },
             },
             this.route(GET, '/albums/:id', (request) => this.catalogService.album(id(request))),
+            this.route(GET, '/albums/:id/suggestion', async (request) => ({
+                suggestion: await outside.suggest(id(request)),
+            })),
             this.change(PATCH, '/albums/:id', ALBUM_UPDATE, (request, response) =>
                 albums.update(who(response), id(request), request.body),
             ),

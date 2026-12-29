@@ -4,31 +4,16 @@ import { inject, injectable } from 'inversify';
 import { KnownFile, UploadCreate, UploadsKnown } from '../../../package';
 
 import { CatalogTokens, ISyncService } from '../../catalog';
-import { HTTPError, notFound } from '../../crosscutting/common/errors/http-error';
+import { notFound } from '../../crosscutting/common/errors/http-error';
 import { DatabaseTokens, IDatabase } from '../../crosscutting/database';
 import { IVitralService, VitralTokens } from '../../vitral';
 
+import { kindOf } from '../functions/kind-of.function';
 import { IUploadService } from '../interfaces/upload.service.interface';
-
-const AUDIO = /\.(aac|aif|aiff|alac|flac|m4a|m4b|mka|mp3|mp4|oga|ogg|opus|wav|weba|wma)$/i;
-const IMAGE = /\.(avif|gif|jpe?g|png|webp)$/i;
 
 /** The record of a file, also when it is its cover */
 const ALBUM_OF = `coalesce((select album_id from tracks where file_id = $1),
     (select albums.id from albums join covers on covers.id = cover_id where file_id = $1 limit 1))`;
-
-/** Some browsers do not know what a FLAC is: then, its name says it */
-function kindOf(type: string, name: string) {
-    if (type.startsWith('audio/') || AUDIO.test(name)) {
-        return 'audio';
-    }
-
-    if (type.startsWith('image/') || IMAGE.test(name)) {
-        return 'image';
-    }
-
-    throw new HTTPError(400, 'NOT_MUSIC', 'It is neither a song nor a cover');
-}
 
 @injectable()
 export class UploadService implements IUploadService {
