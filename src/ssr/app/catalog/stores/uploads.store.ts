@@ -254,6 +254,8 @@ export class UploadsStore {
             await this.propose(songs, images);
         } finally {
             this.looking.set(undefined);
+            // What arrived meanwhile
+            this.paint();
         }
     }
 
@@ -750,6 +752,11 @@ export class UploadsStore {
 
     /** When there is nothing left, it starts to count again. Only what is still in a draft is needed */
     private settle() {
+        // A song can arrive before its record is proposed: until then, nobody knows whose it is
+        if (this.looking()) {
+            return;
+        }
+
         const moved = [...this.files.values()].filter(({ transfer }) => transfer);
 
         if (moved.every(({ transfer }) => transfer!.current === 'done')) {

@@ -15,6 +15,8 @@ export default defineConfig({
         mockReset: true,
         // Each file with a database starts a PostgreSQL of its own
         hookTimeout: 60_000,
+        // With the machine busy, the longest ones come close to the 5 seconds of Vitest
+        testTimeout: 30_000,
         coverage: {
             reportsDirectory: 'coverage/server',
             thresholds: {

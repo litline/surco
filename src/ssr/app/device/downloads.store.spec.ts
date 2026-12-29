@@ -57,6 +57,8 @@ describe('what is downloaded', () => {
         device = TestBed.inject(DeviceStore);
         downloads = TestBed.inject(DownloadsStore);
         await session.refresh();
+        // Its key takes a while to be made, and what is asked for before is not kept
+        await vi.waitFor(() => expect(device.ready()).toBe(true));
         downloads.start();
         await settle();
     });

@@ -132,6 +132,26 @@ describe('UploadPage', () => {
         await vi.waitFor(() => expect(store.progress()).toBeUndefined());
     });
 
+    it('should not forget the songs that arrive before their record is proposed', async () => {
+        let look = () => {};
+        const looked = new Promise<void>((resolve) => (look = resolve));
+        vi.stubGlobal('createImageBitmap', async () => {
+            await looked;
+
+            return { width: 1, height: 1, close: () => {} };
+        });
+        const adding = store.add(MUSIC);
+        await vi.waitFor(() => expect(api.uploads.complete).toHaveBeenCalledTimes(2));
+        // The screen has already seen that nothing is on its way
+        await vi.waitFor(() => expect([...store.views().values()].map(({ status }) => status)).toContain('done'));
+        await vi.waitFor(() => expect(store.progress()).toBeUndefined());
+        look();
+        await adding;
+
+        await expect(store.save(store.drafts()[0].key, true)).resolves.toBe(true);
+        expect(api.catalog.create).toHaveBeenCalledOnce();
+    });
+
     it('should clean every record at once, and go back', async () => {
         const screen = await render();
         const guest = (path: string) => song(path, '01 - Abre la puerta (con Smash).mp3');
