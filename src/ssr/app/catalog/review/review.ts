@@ -69,9 +69,11 @@ export class ReviewPage {
     protected async complete({ id, title }: CatalogAlbum, labels: ILabels) {
         this.saving.set(id);
 
-        if (await this.feedback.attempt(() => this.catalog.complete(id, labels))) {
-            this.feedback.tell('catalog.review.done', { title });
-        }
+        await this.feedback.attempt(async () => {
+            const { unlabelled } = await this.catalog.complete(id, labels);
+
+            this.feedback.tell(unlabelled ? 'catalog.review.still' : 'catalog.review.done', { title });
+        });
 
         this.saving.set(undefined);
     }

@@ -41,6 +41,7 @@ interface IAlbumRow {
     unpublished: number;
     missing: number;
     unlabelled: number;
+    undated: number;
     pending: boolean;
     error: string | null;
     publishedAt: Date | null;
@@ -60,13 +61,14 @@ const ALBUMS = `
         (albums.dirty > 0 or next_state is not null or coalesce(sums.dirty, false)) as pending,
         coalesce(sums.tracks, 0) as tracks, coalesce(sums.arriving, 0) as arriving,
         coalesce(sums.missing, 0) as missing, coalesce(sums.unpublished, 0) as unpublished,
-        coalesce(sums.unlabelled, 0) as unlabelled
+        coalesce(sums.unlabelled, 0) as unlabelled, coalesce(sums.undated, 0) as undated
     from albums join artists on artists.id = artist_id
     left join lateral (
         select count(*)::int as tracks, bool_or(tracks.dirty > 0 and arrived_at is not null) as dirty,
             count(*) filter (where arrived_at is null and missing_at is null)::int as arriving,
             count(*) filter (where missing_at is not null)::int as missing,
             count(*) filter (where genres = '{}' or year is null)::int as unlabelled,
+            count(*) filter (where year is null)::int as undated,
             json_agg(json_build_object('title', tracks.title, 'disc', disc, 'track', track, 'year', year,
                 'duration', (metadata->>'duration')::float) order by disc, track nulls last, tracks.title, file_id) as songs,
             count(*) filter (where not tracks.published and not withdrawn and missing_at is null)::int as unpublished

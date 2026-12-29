@@ -41,15 +41,27 @@
                             }}
                         </p>
                     </div>
-                    @if (catalog.vocabulary().suggestions) {
-                        <app-tag-suggestion
-                            saves
-                            class="row__more"
-                            [album]="album.id"
-                            [working]="saving() === album.id"
-                            (accepted)="complete(album, $event)"
-                        />
-                    }
+                    <div class="row__more">
+                        @if (catalog.vocabulary().suggestions) {
+                            <app-tag-suggestion
+                                saves
+                                [album]="album.id"
+                                [working]="saving() === album.id"
+                                (accepted)="complete(album, $event)"
+                            />
+                        }
+                        @if (album.undated && album.released; as released) {
+                            <button
+                                ll-button
+                                size="sm"
+                                type="button"
+                                [loading]="saving() === album.id"
+                                (click)="complete(album, { genres: [], released })"
+                            >
+                                {{ 'catalog.review.fill' | transloco: { year: released.slice(0, 4) } }}
+                            </button>
+                        }
+                    </div>
                     <a
                         ll-icon-button="text"
                         class="row__edit"

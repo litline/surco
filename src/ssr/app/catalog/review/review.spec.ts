@@ -106,6 +106,33 @@ describe('What is not labelled', () => {
         expect(screen.all('.row')).toHaveLength(1);
     });
 
+    it('should give the year of the record to the songs without one', async () => {
+        await start(false);
+        const screen = await render(ReviewPage);
+        api.catalog.album.mockResolvedValue({ ...EMPTY, released: '1975-04-14' });
+        api.catalog.update.mockResolvedValue({ ...PATIO, unlabelled: 1, undated: 0 });
+
+        await screen.press('Poner 1975, el año del disco');
+        const [, { released, songs }] = api.catalog.update.mock.calls[0];
+        expect(released).toBe('1975-04-14');
+        expect(songs!.map(({ year }) => year)).toStrictEqual([1975, 1974]);
+        // It has no genre yet
+        expect(document.body.textContent).toContain('aún le faltan etiquetas');
+        expect(screen.all('.row')).toHaveLength(2);
+    });
+
+    it('should save the year as it is written', async () => {
+        const store = await start(false);
+        api.catalog.album.mockResolvedValue(PATIO);
+        await store.loadAlbum('patio');
+        const screen = await render(CatalogAlbumPage);
+        expect(screen.text()).not.toContain('Guardar');
+
+        await screen.write('Año de las canciones', '1975');
+        await screen.press('Guardar');
+        expect(api.catalog.update.mock.calls[0][1].songs!.map(({ year }) => year)).toStrictEqual([1975, 1975]);
+    });
+
     it('should say when nobody knows a record, or nobody answers', async () => {
         await start();
         const screen = await render(ReviewPage);

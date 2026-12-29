@@ -57,11 +57,22 @@
             min="1000"
             max="2999"
             [value]="year() ?? ''"
+            (input)="typeYear(years)"
             (change)="setYear(years)"
         />
-        <ll-hint>{{ (year() === undefined ? 'editor.yearsSome' : 'editor.yearsHint') | transloco }}</ll-hint>
+        <ll-hint>{{ yearHint() | transloco }}</ll-hint>
     </ll-form-field>
 </div>
+@if (undated(); as none) {
+    <ll-alert color="info" icon="info">
+        {{ (none.all ? 'editor.undated.all' : 'editor.undated.some') | transloco: none }}
+        <div class="choices">
+            <button ll-button size="sm" type="button" (click)="fillYears(none.year)">
+                {{ 'editor.undated.fill' | transloco: none }}
+            </button>
+        </div>
+    </ll-alert>
+}
 @if (apart(); as years) {
     <ll-alert color="info" icon="info">
         {{ 'editor.apart.text' | transloco: years }}
@@ -281,6 +292,7 @@
                                 min="1000"
                                 max="2999"
                                 [value]="song.year ?? ''"
+                                (input)="typeSongYear(song.key, year)"
                                 (change)="setNumber(song.key, 'year', year)"
                             />
                         </ll-form-field>

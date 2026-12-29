@@ -364,6 +364,7 @@ Sin género ni año, Surco sabe poco de una canción. "Repasar etiquetas", en Ca
 
 - **Surco pregunta y el curador decide.** Propone el disco que ha encontrado, con su enlace, su fecha y hasta 6 géneros. Nada se guarda sin pulsar.
 - **Solo se rellena lo que falta.** Lo que alguien escribió no se toca.
+- **Si el disco tiene fecha y sus canciones no tienen año**, un botón se lo pone a las que falta, aquí y al editar el disco. No lo hace solo: en una reedición o un recopilatorio, el año de las canciones es otro.
 - **El género se escribe como en el catálogo:** `hip hop` es el `Hip-Hop` que ya hay.
 - **Se reconoce por las canciones, no solo por el título.** Un disco vale si coincide su título, o si está dentro más de la mitad de sus canciones, y al menos tres. Los recopilatorios no valen así.
 

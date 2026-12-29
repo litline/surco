@@ -106,6 +106,7 @@ export const PATIO: CatalogAlbumDetail = {
     unpublished: 2,
     missing: 0,
     unlabelled: 2,
+    undated: 2,
     pending: false,
     unsure: [],
     warnings: [{ code: 'cover', what: '' }],

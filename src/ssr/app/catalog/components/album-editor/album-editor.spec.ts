@@ -183,6 +183,18 @@ describe('AlbumEditor', () => {
             await screen.settle();
         };
 
+        // The record has one, and its songs do not
+        expect(screen.text()).toContain('Ninguna canción tiene año. El disco es de 1975.');
+        await screen.press('Poner 1975');
+        expect(years()).toStrictEqual([1975, 1975]);
+        expect(screen.text()).not.toContain('Ninguna canción tiene año');
+
+        // It counts while it is written, once it is a whole year
+        await screen.write('Año de las canciones', '197');
+        expect(years()).toStrictEqual([1975, 1975]);
+        await screen.write('Año de las canciones', '1974');
+        expect(years()).toStrictEqual([1974, 1974]);
+
         await setYear('1975');
         expect(years()).toStrictEqual([1975, 1975]);
         expect(screen.text()).not.toContain('y sus canciones, de');

@@ -206,13 +206,13 @@ describe('The API', () => {
                 ...[genres, year, 'Uno', id],
             ]);
 
-            return (await call('GET', '/catalog')).body.albums.find((album: { id: string }) => album.id === id).unlabelled;
+            return (await call('GET', '/catalog')).body.albums.find((album: { id: string }) => album.id === id);
         };
 
         await database.query("update tracks set genres = '{Rock}', year = 1975 where album_id = $1", [id]);
-        await expect(lacking(['Rock'], 1975)).resolves.toBe(0);
-        await expect(lacking([], 1975)).resolves.toBe(1);
-        await expect(lacking(['Rock'], null)).resolves.toBe(1);
+        await expect(lacking(['Rock'], 1975)).resolves.toMatchObject({ unlabelled: 0, undated: 0 });
+        await expect(lacking([], 1975)).resolves.toMatchObject({ unlabelled: 1, undated: 0 });
+        await expect(lacking(['Rock'], null)).resolves.toMatchObject({ unlabelled: 1, undated: 1 });
     });
 
     it('should let find and listen to a song', async () => {

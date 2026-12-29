@@ -29,6 +29,12 @@
     overflow-wrap: anywhere;
 }
 
+.row__more {
+    display: grid;
+    justify-items: start;
+    gap: 10px;
+}
+
 .row__edit {
     grid-column: 4;
 }

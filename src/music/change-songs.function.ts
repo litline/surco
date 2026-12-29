@@ -60,6 +60,9 @@ export const setWord = (songs: ISongDraft[], kind: Words, word: string, on: bool
 export const yearOfAll = (songs: ISongDraft[]): number | undefined =>
     songs.every(({ year }) => year === songs[0].year) ? songs[0]?.year : undefined;
 
+/** The ones that nobody has written. The others may have been recorded before their record */
+export const fillYears = (songs: ISongDraft[], year: number): ISongDraft[] => songs.map((song) => ({ ...song, year: song.year ?? year }));
+
 export const setYearOfAll = (songs: ISongDraft[], year?: number): ISongDraft[] => songs.map((song) => ({ ...song, year }));
 
 /** Of the folder and the songs, the year that is right. The songs that did not say any of them stay as they are */

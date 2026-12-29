@@ -20,6 +20,7 @@ import { IAlbumDraft, ISongDraft } from '../../../../../music/album-draft.interf
 import { applyCleaning, confirmedAliases, findAliases, NO_CLEANING, toggleAlias, wasBefore } from '../../../../../music/apply-cleaning.function';
 import {
     chooseYear,
+    fillYears,
     moveSong,
     setWord,
     setWordsOfAll,
@@ -54,6 +55,13 @@ const YEAR = /^\d{4}/;
 type Kind = (typeof KINDS)[number];
 /** What is written in the rest of the records that are being uploaded */
 export type IWords = Record<Kind | 'artists', string[]>;
+
+/** Nothing while it is not a year that a song can have: `201` is on its way to be `2019` */
+function yearIn({ value, min, max }: HTMLInputElement) {
+    const year = Number(value);
+
+    return value !== '' && Number.isInteger(year) && year >= Number(min) && year <= Number(max) ? year : undefined;
+}
 
 /** Everything that is written about a record. The same for the ones that are proposed and for the ones that there are */
 @Component({
@@ -138,6 +146,21 @@ export class AlbumEditor {
     /** How its files sound, while they are here */
     protected readonly sound = computed(() => sayQualities(this.album().songs));
     protected readonly year = computed(() => yearOfAll(this.album().songs));
+    /** The year of the record, when some songs have none. It is offered: theirs can be another one */
+    protected readonly undated = computed(() => {
+        const { released, songs } = this.album();
+        const [year] = YEAR.exec(released) ?? [];
+        const count = songs.filter((song) => !song.year).length;
+
+        return year && count ? { year, count, all: count === songs.length } : undefined;
+    });
+    protected readonly yearHint = computed(() => {
+        if (this.year() !== undefined) {
+            return 'editor.yearsHint';
+        }
+
+        return this.album().songs.some(({ year }) => year) ? 'editor.yearsSome' : 'editor.yearsNone';
+    });
     /** They were the same, and only one of them has changed */
     private readonly together = signal(false);
     protected readonly apart = computed(() => {
@@ -188,12 +211,28 @@ export class AlbumEditor {
     }
 
     protected setYear(input: HTMLInputElement) {
-        const year = Number(input.value);
-        const valid = input.value !== '' && Number.isInteger(year) && year >= Number(input.min) && year <= Number(input.max);
+        const year = yearIn(input);
 
         this.compareYears();
-        this.set({ songs: setYearOfAll(this.album().songs, valid ? year : undefined) });
-        input.value = valid ? `${year}` : '';
+        this.set({ songs: setYearOfAll(this.album().songs, year) });
+        input.value = `${year ?? ''}`;
+    }
+
+    /** As soon as it is a whole year it counts, for the button that saves to be there before leaving the field */
+    protected typeYear(input: HTMLInputElement) {
+        if (yearIn(input) !== undefined) {
+            this.setYear(input);
+        }
+    }
+
+    protected typeSongYear(key: string, input: HTMLInputElement) {
+        if (yearIn(input) !== undefined) {
+            this.setNumber(key, 'year', input);
+        }
+    }
+
+    protected fillYears(year: string) {
+        this.set({ songs: fillYears(this.album().songs, Number(year)) });
     }
 
     protected matchYears(year: string, field: 'released' | 'songs') {

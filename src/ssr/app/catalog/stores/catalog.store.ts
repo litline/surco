@@ -132,6 +132,8 @@ export class CatalogStore {
 
         this.show(album);
         this.all.update((all) => all && { ...all, albums: all.albums.map((one) => (one.id === id ? album : one)) });
+
+        return album;
     }
 
     public async setState(id: string, state: AlbumOrder) {

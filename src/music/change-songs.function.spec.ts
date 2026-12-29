@@ -5,6 +5,7 @@ import {
     renameArtist,
     setWord,
     setWordsOfAll,
+    fillYears,
     setYearOfAll,
     wordsOfAll,
     wordsOfSome,
@@ -58,6 +59,7 @@ describe('years and artists of the whole record', () => {
         expect(yearOfAll(setYearOfAll(songs, 1996))).toBe(1996);
         expect(yearOfAll([...setYearOfAll(songs, 1996), song('C', 1, 3)])).toBeUndefined();
         expect(yearOfAll([])).toBeUndefined();
+        expect(fillYears([{ ...songs[0], year: 1987 }, songs[1]], 1996).map(({ year }) => year)).toStrictEqual([1987, 1996]);
     });
 
     it('should choose between the folder and the songs', () => {
