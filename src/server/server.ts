@@ -94,6 +94,7 @@ const api: IHTTPController = {
     routes: [],
     subControllers: [
         AuthTokens.IMeController,
+        AuthTokens.IKeysController,
         MusicTokens.IAlbumsController,
         MusicTokens.ICoversController,
         MusicTokens.IMusicController,

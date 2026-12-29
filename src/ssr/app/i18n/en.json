@@ -69,7 +69,10 @@
         "add": "Add cover",
         "change": "Change cover",
         "none": "There is no cover in the folder or in the songs.",
-        "unreadable": "The browser can not open that image."
+        "unreadable": "The browser can not open that image.",
+        "size": "{{width}} × {{height}} px",
+        "inside": "The one inside of the song",
+        "found": "Images that were found"
     },
     "editor": {
         "title": "Title",
@@ -102,7 +105,16 @@
             "noTrack": "Without track number: {{what}}",
             "repeatedTrack": "Repeated tracks: {{what}}",
             "gap": "Missing tracks: {{what}}",
-            "repeatedSong": "Songs that look repeated: {{what}}"
+            "repeatedSong": "Songs that look repeated: {{what}}",
+            "released": "The folder and the songs do not say the same year: {{what}}",
+            "years": "Songs with different years: {{what}}",
+            "names": "The file has another name: {{what}}",
+            "quality": "They sound worse than usual: {{what}}",
+            "cover": "Without a cover",
+            "icon": "The image that there is is also in other records, so it was not chosen. It is usually the icon of a program.",
+            "twins": "An artist that is nearly the same as another one: {{what}}",
+            "pieces": "It seems to be a piece of another record: {{what}}",
+            "mistakes": "The title, the artist or something of a song is missing"
         },
         "clean": {
             "title": "Clean titles and artists",
@@ -123,7 +135,9 @@
                 "capitals": "Capitals",
                 "names": "Artists of the catalogue",
                 "aliases": "Another name (aka)",
-                "split": "Split artists"
+                "split": "Split artists",
+                "longer": "More complete in the file",
+                "files": "Use the names of the files"
             },
             "count": "{{name}} · {{count}}",
             "was": "Before: {{text}}",
@@ -150,12 +164,51 @@
         "choose": "Type to search",
         "aliases": "Are they the same person?",
         "aliasesHint": "The songs say so. What you check is linked when it is saved.",
-        "alias": "{{artist}} is also {{other}}"
+        "alias": "{{artist}} is also {{other}}",
+        "twin": {
+            "text": "“{{name}}” would be a new artist. Is it {{like}}?",
+            "button": "Change to {{like}}"
+        },
+        "chooseYear": "It is {{year}}",
+        "years": "Year of the songs",
+        "yearsHint": "It changes all of them at once",
+        "yearsSome": "It is not the same in all of them. What you write will be",
+        "apart": {
+            "text": "The record is from {{released}}, and its songs from {{songs}}.",
+            "songs": "Songs from {{year}}",
+            "released": "Record from {{year}}"
+        },
+        "partial": "{{word}} · {{count}} of {{total}}",
+        "spread": "Put {{word}} in every song",
+        "note": "Internal note",
+        "noteHint": "What is missing, or what is not clear. Only who keeps the catalogue sees it.",
+        "sound": "Sound: {{text}}",
+        "edition": {
+            "ask": "Compare with MusicBrainz",
+            "again": "Compare again",
+            "asking": "It can take a minute. You can go on meanwhile.",
+            "none": "It has no record like this one.",
+            "failed": "It does not answer. Try again in a while.",
+            "found": "There it is “{{title}}”, by {{artist}}.",
+            "bootleg": "There it is not an official record.",
+            "fields": {
+                "name": "Record",
+                "released": "Release",
+                "title": "Title",
+                "track": "Number"
+            },
+            "accept": "Accept",
+            "acceptOne": "Accept {{to}}",
+            "acceptAll": "Accept all {{count}}",
+            "same": "It says the same as what is written.",
+            "missing": "They are there, and not here:",
+            "extra": "They are here, and not there:"
+        }
     },
     "uploads": {
         "title": "Upload music",
-        "text": "Choose a folder, or drag it here. It can have several records.",
-        "files": "Choose songs",
+        "text": "Choose a folder or some zips, or drag them here. There can be several records.",
+        "files": "Choose songs or zips",
         "folder": "Choose folder",
         "reading": "Reading the songs: {{done}} of {{total}}",
         "moving": "Uploaded files: {{done}} of {{total}}",
@@ -181,7 +234,13 @@
             "button": "Publish all",
             "title": "Publish {{count}} records?",
             "text": "They are saved as they are now. Each one will be seen when all its songs have arrived.",
-            "confirm": "Publish"
+            "confirm": "Publish",
+            "drafts": "Save all as drafts",
+            "artists": "New artists that are going to be created: {{names}}",
+            "warned": "With warnings: {{count}}",
+            "anyway": "Publish all anyway",
+            "clean": "Publish {{count}} and leave the rest as drafts",
+            "none": "Leave all of them as drafts"
         },
         "discard": {
             "button": "Discard",
@@ -196,7 +255,8 @@
         "saved": {
             "title": "Saved now",
             "draft": "Draft",
-            "published": "Published when all its songs arrive"
+            "published": "Published",
+            "waiting": "Published when all its songs arrive"
         },
         "states": {
             "waiting": "Waiting",
@@ -227,6 +287,21 @@
             "SONG_IN_USE": "One of the songs is already in another record.",
             "IN_TRASH": "That record is in the trash.",
             "UNKNOWN": "It could not be saved. Try again."
+        },
+        "opening": "Opening {{name}}",
+        "broken": "They could not be opened: {{names}}. Are they whole, and without a password?",
+        "renamed": "“{{name}}” is now {{like}}",
+        "pieces": {
+            "text": "They seem to be only one record: {{names}}",
+            "join": "Join in “{{title}}”"
+        },
+        "batch": {
+            "all": "Choose all",
+            "one": "Choose {{title}}",
+            "chosen": "Chosen: {{count}}",
+            "artistHint": "What is empty does not change",
+            "apply": "Change in {{count}}",
+            "done": "Records changed: {{count}}"
         }
     },
     "catalog": {
@@ -296,6 +371,32 @@
             "title": "Are there labels missing?",
             "text": "Surco can ask for the genre and the year of this record.",
             "source": "See it in MusicBrainz"
+        },
+        "filter": {
+            "text": "Search",
+            "artist": "Artist",
+            "warning": "Warnings",
+            "order": "Order",
+            "all": "All",
+            "none": "No record matches."
+        },
+        "orders": {
+            "updated": "Last change",
+            "artist": "Artist",
+            "title": "Title",
+            "released": "Release"
+        },
+        "warnings": {
+            "note": "With a note",
+            "cover": "No cover",
+            "gap": "Missing tracks",
+            "noTrack": "No number",
+            "repeatedSong": "Repeated song",
+            "repeatedTrack": "Repeated number",
+            "years": "Different years",
+            "names": "Another name",
+            "quality": "Low quality",
+            "released": "Unclear year"
         }
     },
     "album": {
@@ -791,5 +892,30 @@
         "partsLabel": "{{done}} of {{total}} parts",
         "reorder": "Move, with the up and down arrows",
         "movedTo": "Position {{position}} of {{total}}"
+    },
+    "close": "Close",
+    "keys": {
+        "open": "Upload from a terminal",
+        "title": "Upload from a terminal",
+        "text": "With a key, the order “surco upload” uploads a whole folder. It can only make drafts, and it stops working after 90 days.",
+        "made": "Keep it now, because it is not shown again:",
+        "name": "Name of the key",
+        "nameHint": "To know where you use it",
+        "create": "Make a key",
+        "expires": "Good until {{date}}",
+        "used": "used on {{date}}",
+        "delete": "Delete",
+        "deleteOne": "Delete {{name}}",
+        "many": "There can not be more than 10 keys. Delete one.",
+        "sure": {
+            "title": "Delete the key {{name}}?",
+            "text": "What uses it will not be able to upload.",
+            "confirm": "Delete"
+        },
+        "usage": "Usage: SURCO_URL=https://… SURCO_KEY=surco_… surco upload <folder> [--draft] [--join] [--dry-run]\n\n  --draft    Everything is a draft. It is the only thing that can be done\n  --join     Joins the pieces that seem to be only one record\n  --dry-run  Only says what it would do",
+        "done": {
+            "made": "Drafts made: {{count}}. The covers are chosen in Surco.",
+            "dry": "Records: {{count}}. Nothing was uploaded."
+        }
     }
 }

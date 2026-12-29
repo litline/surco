@@ -56,6 +56,30 @@ describe('Catalog', () => {
     describe('every record', () => {
         beforeEach(() => TestBed.inject(CatalogStore).load());
 
+        it('should find records, and say why each one is waiting', async () => {
+            api.catalog.get.mockResolvedValue({
+                ...CATALOG,
+                albums: [{ ...PATIO, note: 'Falta la pista 4' }, { ...PATIO, id: 'other', title: 'Sombra y luz', warnings: [] }],
+            });
+            await TestBed.inject(CatalogStore).refresh();
+            const screen = await render(CatalogPage);
+            const titles = () => screen.all('.row__name > :first-child').map((one) => one.textContent!.trim());
+
+            expect(screen.text()).toContain('Falta la pista 4');
+            expect(screen.text()).toContain('Sin carátula');
+            await screen.write('Buscar', 'sombra');
+            expect(titles()).toStrictEqual(['Sombra y luz']);
+            await screen.write('Buscar', 'nada');
+            expect(screen.text()).toContain('Ningún disco coincide.');
+            await screen.write('Buscar', '');
+
+            screen.all('ll-select')[0].click();
+            await screen.settle();
+            screen.all('ll-option').find((one) => one.textContent!.trim() === 'Con nota')!.click();
+            await screen.settle();
+            expect(titles()).toStrictEqual(['El patio']);
+        });
+
         it('should open where there is something, and say how each one is', async () => {
             const screen = await render(CatalogPage);
 

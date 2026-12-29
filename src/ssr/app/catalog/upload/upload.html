@@ -2,7 +2,7 @@
     class="surco-main"
     llDropTarget
     [class.dragged]="over()"
-    [disabled]="!!uploads.reading()"
+    [disabled]="busy()"
     (filesDropped)="drop($event)"
 >
     <header class="surco-header">
@@ -11,15 +11,19 @@
             <p class="ll-body-md surco-muted">{{ 'uploads.text' | transloco }}</p>
         </div>
         <div class="surco-header__buttons">
-            <button ll-button type="button" [disabled]="!!uploads.reading()" (click)="pick(false)">
+            <button ll-button="text" type="button" (click)="openKeys()">{{ 'keys.open' | transloco }}</button>
+            <button ll-button type="button" [disabled]="busy()" (click)="pick(false)">
                 <ll-icon>audio_file</ll-icon> {{ 'uploads.files' | transloco }}
             </button>
-            <button ll-button="filled" type="button" [disabled]="!!uploads.reading()" (click)="pick(true)">
+            <button ll-button="filled" type="button" [disabled]="busy()" (click)="pick(true)">
                 <ll-icon>create_new_folder</ll-icon> {{ 'uploads.folder' | transloco }}
             </button>
         </div>
     </header>
     <div class="notices" aria-live="polite">
+        @if (uploads.opening(); as name) {
+            <p class="ll-body-md">{{ 'uploads.opening' | transloco: { name } }}</p>
+        }
         @if (uploads.reading(); as reading) {
             <p class="ll-body-md">{{ 'uploads.reading' | transloco: reading }}</p>
         }
@@ -55,6 +59,11 @@
                 </ll-alert>
             }
         }
+        @if (uploads.broken().length) {
+            <ll-alert color="error" icon="error">{{
+                'uploads.broken' | transloco: { names: uploads.broken().join(', ') }
+            }}</ll-alert>
+        }
         @if (uploads.known(); as count) {
             <ll-alert color="info" icon="info">{{ 'uploads.known' | transloco: { count } }}</ll-alert>
         }
@@ -63,15 +72,53 @@
         <div class="surco-header drafts__head">
             <h2 class="ll-title-md">{{ 'uploads.drafts' | transloco: { count: rows().length } }}</h2>
             @if (rows().length > 1) {
-                <button ll-button type="button" [loading]="savingAll()" (click)="saveAll()">
-                    {{ 'uploads.all.button' | transloco }}
-                </button>
+                <div class="surco-header__buttons">
+                    <button ll-button type="button" [disabled]="savingAll()" (click)="saveAll()">
+                        {{ 'uploads.all.drafts' | transloco }}
+                    </button>
+                    <button ll-button type="button" [loading]="savingAll()" (click)="publishAll()">
+                        {{ 'uploads.all.button' | transloco }}
+                    </button>
+                </div>
             }
         </div>
+        @for (group of pieces(); track group.keys[0]) {
+            <ll-alert class="pieces" color="warning" icon="warning">
+                {{ 'uploads.pieces.text' | transloco: { names: group.names } }}
+                <button llAlertAction ll-button size="sm" type="button" (click)="join(group.keys)">
+                    {{ 'uploads.pieces.join' | transloco: { title: group.title } }}
+                </button>
+            </ll-alert>
+        }
+        @if (rows().length > 1) {
+            <div class="batch">
+                <ll-checkbox
+                    [checked]="allChosen()"
+                    [indeterminate]="!!chosen().length && !allChosen()"
+                    (change)="chooseAll($event.checked)"
+                    >{{
+                        chosen().length
+                            ? ('uploads.batch.chosen' | transloco: { count: chosen().length })
+                            : ('uploads.batch.all' | transloco)
+                    }}</ll-checkbox
+                >
+                @if (chosen().length) {
+                    <app-batch-editor [count]="chosen().length" [known]="known()" (applied)="changeChosen($event)" />
+                }
+            </div>
+        }
         <ul class="drafts">
             @for (draft of rows(); track draft.key) {
                 <li class="draft">
-                    <div class="draft__row">
+                    <div class="draft__row" [class.draft__row--many]="rows().length > 1">
+                        @if (rows().length > 1) {
+                            <ll-checkbox
+                                [aria-label]="'uploads.batch.one' | transloco: { title: draft.album.title }"
+                                [checked]="chosen().includes(draft.key)"
+                                [disabled]="draft.saving || !!draft.savedAs"
+                                (change)="choose(draft.key, $event.checked)"
+                            />
+                        }
                         <app-album-cover [name]="draft.album.title" [src]="draft.cover?.url" />
                         <div class="draft__name">
                             <span class="ll-body-md">{{ draft.album.title || ('uploads.untitled' | transloco) }}</span>
@@ -81,8 +128,8 @@
                                         draft.album.artist,
                                         draft.album.released.slice(0, 4),
                                         (draft.album.songs.length === 1 ? 'albums.song' : 'albums.songs') | transloco: { count: draft.album.songs.length },
-                                        draft.warnings
-                                            ? ('uploads.warnings' | transloco: { count: draft.warnings })
+                                        draft.warnings.length
+                                            ? ('uploads.warnings' | transloco: { count: draft.warnings.length })
                                             : '',
                                     ] | join
                                 }}
@@ -123,8 +170,37 @@
                                     <ll-glyph name="cover" />
                                     {{ (draft.cover ? 'cover.change' : 'cover.add') | transloco }}
                                 </button>
-                                @if (!draft.cover) {
-                                    <p class="ll-body-sm surco-muted">{{ 'cover.none' | transloco }}</p>
+                                @if (draft.cover; as cover) {
+                                    <p class="ll-body-sm surco-muted ll-tabular surco-break">
+                                        {{ 'cover.size' | transloco: { width: cover.width, height: cover.height } }}
+                                        <br />{{ cover.inside ? ('cover.inside' | transloco) : cover.name }}
+                                    </p>
+                                } @else {
+                                    <p class="ll-body-sm surco-muted">{{
+                                        (hasIcon(draft) ? 'editor.warnings.icon' : 'cover.none') | transloco
+                                    }}</p>
+                                }
+                                @if (draft.covers.length > (draft.cover ? 1 : 0)) {
+                                    <div class="covers" role="group" [attr.aria-label]="'cover.found' | transloco">
+                                        @for (one of draft.covers; track one.key) {
+                                            @let isChosen = one.key === draft.cover?.key;
+                                            <button
+                                                type="button"
+                                                [attr.aria-pressed]="isChosen"
+                                                [attr.aria-label]="
+                                                    [
+                                                        one.inside ? ('cover.inside' | transloco) : one.name,
+                                                        'cover.size' | transloco: { width: one.width, height: one.height },
+                                                    ] | join
+                                                "
+                                                [title]="one.name"
+                                                (click)="chooseCover(draft.key, one, isChosen)"
+                                            >
+                                                <img alt="" loading="lazy" [src]="one.url" />
+                                                <span class="ll-caption ll-tabular">{{ one.width }}×{{ one.height }}</span>
+                                            </button>
+                                        }
+                                    </div>
                                 }
                             </div>
                             <div class="draft__fields">
@@ -143,6 +219,9 @@
                                     [checked]="draft.failure === 'mistakes'"
                                     [aside]="aside"
                                     [several]="rows().length > 1"
+                                    [twins]="draft.twins"
+                                    [words]="uploads.words()"
+                                    (renamed)="rename($event)"
                                     (cleanAll)="cleanAll($event)"
                                     (albumChange)="uploads.change(draft.key, { album: $event })"
                                 />
@@ -201,7 +280,7 @@
                 </li>
             }
         </ul>
-    } @else if (!uploads.reading() && !uploads.saved().length && !uploads.progress()) {
+    } @else if (!busy() && !uploads.saved().length && !uploads.progress()) {
         <div class="surco-empty">
             <ll-icon [size]="32">library_music</ll-icon>
             <h2 class="ll-title-md">{{ 'uploads.empty.title' | transloco }}</h2>
@@ -215,7 +294,7 @@
                 <li>
                     <a [routerLink]="['/catalog/albums', one.id]">{{ one.title }}</a>
                     <span class="ll-body-sm surco-muted">{{
-                        (one.published ? 'uploads.saved.published' : 'uploads.saved.draft') | transloco
+                        'uploads.saved.' + (one.seen ? 'published' : one.published ? 'waiting' : 'draft') | transloco
                     }}</span>
                 </li>
             }

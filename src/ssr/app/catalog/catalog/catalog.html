@@ -50,6 +50,47 @@
                     ) | transloco
                 }}</p>
         }
+        @if (canSearch()) {
+            <div class="filters">
+                <ll-form-field>
+                    <ll-label>{{ 'catalog.filter.text' | transloco }}</ll-label>
+                    <input #text llInput type="search" [value]="filter().text" (input)="set({ text: text.value })" />
+                </ll-form-field>
+                @if (artists().length > 1) {
+                    <ll-form-field>
+                        <ll-label>{{ 'catalog.filter.artist' | transloco }}</ll-label>
+                        <ll-select [value]="filter().artist" (valueChange)="set({ artist: $any($event) })">
+                            <ll-option value="">{{ 'catalog.filter.all' | transloco }}</ll-option>
+                            @for (name of artists(); track name) {
+                                <ll-option [value]="name">{{ name }}</ll-option>
+                            }
+                        </ll-select>
+                    </ll-form-field>
+                }
+                @if (warnings().length || noted()) {
+                    <ll-form-field>
+                        <ll-label>{{ 'catalog.filter.warning' | transloco }}</ll-label>
+                        <ll-select [value]="filter().warning" (valueChange)="set({ warning: $any($event) })">
+                            <ll-option value="">{{ 'catalog.filter.all' | transloco }}</ll-option>
+                            @if (noted()) {
+                                <ll-option [value]="withNote">{{ 'catalog.warnings.note' | transloco }}</ll-option>
+                            }
+                            @for (code of warnings(); track code) {
+                                <ll-option [value]="code">{{ 'catalog.warnings.' + code | transloco }}</ll-option>
+                            }
+                        </ll-select>
+                    </ll-form-field>
+                }
+                <ll-form-field>
+                    <ll-label>{{ 'catalog.filter.order' | transloco }}</ll-label>
+                    <ll-select [value]="filter().order" (valueChange)="set({ order: $any($event) })">
+                        @for (order of orders; track order) {
+                            <ll-option [value]="order">{{ 'catalog.orders.' + order | transloco }}</ll-option>
+                        }
+                    </ll-select>
+                </ll-form-field>
+            </div>
+        }
         <ul class="rows">
             @for (album of albums(); track album.id) {
                 <li>
@@ -66,6 +107,9 @@
                                     ] | join
                                 }}
                             </span>
+                            @if (album.note) {
+                                <span class="row__note ll-body-sm">{{ album.note }}</span>
+                            }
                         </span>
                         <span class="row__badges">
                             @if (album.error) {
@@ -84,6 +128,13 @@
                             }
                             @if (album.unlabelled) {
                                 <ll-badge>{{ 'catalog.badges.unlabelled' | transloco: { count: album.unlabelled } }}</ll-badge>
+                            }
+                            @for (warning of album.warnings; track warning.code) {
+                                <ll-badge
+                                    color="warning"
+                                    [title]="'editor.warnings.' + warning.code | transloco: { what: warning.what }"
+                                    >{{ 'catalog.warnings.' + warning.code | transloco }}</ll-badge
+                                >
                             }
                         </span>
                         <ll-icon class="surco-muted">chevron_right</ll-icon>
@@ -120,7 +171,9 @@
         @if (!albums().length && !files().length) {
             <div class="surco-empty">
                 <ll-icon [size]="32">library_music</ll-icon>
-                <p class="ll-body-md surco-muted">{{ 'catalog.places.' + here() + '.none' | transloco }}</p>
+                <p class="ll-body-md surco-muted">{{
+                    (canSearch() ? 'catalog.filter.none' : 'catalog.places.' + here() + '.none') | transloco
+                }}</p>
             </div>
         }
     }

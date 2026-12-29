@@ -17,6 +17,7 @@ export class HTTPError extends Error {
     }
 }
 
+export const forbidden = (reason: string) => new HTTPError(403, 'FORBIDDEN', reason);
 export const notFound = (what: string) => new HTTPError(404, 'NOT_FOUND', `${what} not found`);
 export const conflict = (code: string, reason: string) => new HTTPError(409, code, reason);
 export const unavailable = (what: string) => new HTTPError(503, 'UNAVAILABLE', `${what} does not answer`);

@@ -1,6 +1,6 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 
-import { AlbumOrder, AlbumUpdate, Catalog, CatalogAlbumDetail, CoverWrite, Vocabulary } from '@package';
+import { AlbumOrder, AlbumUpdate, Catalog, CatalogAlbumDetail, CoverWrite, EditionQuery, Vocabulary } from '@package';
 
 import { CatalogName } from '../../../../music/catalog-name.interface';
 
@@ -10,6 +10,8 @@ import { onceRendered } from '@common/functions/once-rendered.function';
 import { toDraft, toUpdate } from '../functions/album-form.function';
 import { completeLabels, ILabels } from '../functions/complete-labels.function';
 
+/** ms */
+const SOON = 2000;
 const NO_WORDS: Vocabulary = { artists: [], aliases: [], genres: [], moods: [], tags: [], suggestions: false };
 
 /** The records as who keeps them sees them */
@@ -76,12 +78,12 @@ export class CatalogStore {
         }
     }
 
-    /** Several songs of it may arrive at once */
-    public refreshAlbumSoon() {
+    /** A file has arrived. Several may do it at once, and each one takes some space and can finish a record */
+    public refreshSoon() {
         this.soon ??= setTimeout(() => {
             this.soon = undefined;
-            this.refreshAlbum().catch(() => {});
-        }, 1000);
+            Promise.all([this.refreshAlbum(), this.refresh()]).catch(() => {});
+        }, SOON);
     }
 
     /** Compares Surco with Vitral, and shows what has changed */
@@ -97,6 +99,11 @@ export class CatalogStore {
     /** What is said outside of a record. Nothing is changed */
     public async suggestionFor(id: string) {
         return (await this.api.catalog.suggestion(id)).suggestion;
+    }
+
+    /** The one of MusicBrainz that is most like this record, that may not be here yet */
+    public async editionOf(album: EditionQuery) {
+        return (await this.api.catalog.edition(album)).edition;
     }
 
     /** Completes what is not written in a record that may not be open, and shows it as it is */

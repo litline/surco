@@ -5,6 +5,8 @@ import { ITokens } from './oauth.service.interface';
 export interface ICurrentSession {
     id: string;
     user: IUser;
+    /** It came with a key, and not from a screen */
+    onlyDrafts?: true;
 }
 
 export interface ISessionService {

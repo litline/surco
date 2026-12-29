@@ -13,6 +13,8 @@ import { cleanSongs, findDoubts, splitTitleByDash, toReplacer } from './clean-so
 import { CLEAN_RULES, ICleaning, SAFE_RULES } from './cleaning.interface';
 import { toReader } from './read-pattern.function';
 import { stripAds, toName } from './strip-ads.function';
+import { isNear } from './is-near.function';
+import { titleOfFile } from './title-of-file.function';
 import { toAlbums } from './to-albums.function';
 
 interface ISaid {
@@ -22,6 +24,8 @@ interface ISaid {
     track?: number;
 }
 
+/** With the names of the files there is nothing left to clean in the titles */
+const TITLE_RULES = CLEAN_RULES.filter((rule) => rule !== 'files');
 const CATALOG = ['Kase.O', 'Sho-Hai', 'SFDK', 'Zatu'];
 const clean = (songs: (ISaid | string)[], cleaning: Partial<ICleaning> = {}, album = { artist: 'Triana', title: 'El patio' }) =>
     cleanSongs(
@@ -34,7 +38,7 @@ const clean = (songs: (ISaid | string)[], cleaning: Partial<ICleaning> = {}, alb
                     ...{ disc: 1, track: track ?? index + 1 },
                 })),
         },
-        { ...NO_CLEANING, rules: CLEAN_RULES, ...cleaning },
+        { ...NO_CLEANING, rules: TITLE_RULES, ...cleaning },
         CATALOG,
     ).map(({ text }) => text);
 const titles = (...args: Parameters<typeof clean>) => clean(...args).map(({ title }) => title);
@@ -214,6 +218,30 @@ describe('stripAds', () => {
         expect(stripAds(title)).toBe(left);
     });
 
+    it('should take the names of the files when the songs say nothing of use', () => {
+        const same = ['01. No me calientes', '02 Jesucristo García', '10 Golfa'].map((file) => ({ file, title: 'Grandes.Exitos' }));
+
+        // The same title in all of them is no title
+        expect(clean(same, { rules: SAFE_RULES })).toMatchObject([
+            ...[{ title: 'No me calientes', track: 1 }, { title: 'Jesucristo García', track: 2 }, { title: '10 Golfa' }],
+        ]);
+
+        const live = [
+            { title: '1-sol', file: '01 - Sol de invierno' },
+            { title: '2-corazon', file: '02 - Tu corazón (con Zatu)' },
+            { title: 'Mi príncipes ni', file: '03 Ni príncipes ni princesas' },
+            { title: 'Bribriblibli (En el rincón)', file: '04 - Bribriblibli' },
+            { title: '400 golpes', file: '400 golpes' },
+        ];
+
+        expect(titles(live, { rules: ['number', 'longer'] })).toStrictEqual([
+            ...['Sol de invierno', 'Tu corazón (con Zatu)', 'Mi príncipes ni', 'Bribriblibli (En el rincón)', '400 golpes'],
+        ]);
+        expect(titles(live, { rules: ['files'] })).toStrictEqual([
+            ...['Sol de invierno', 'Tu corazón (con Zatu)', 'Ni príncipes ni princesas', 'Bribriblibli', '400 golpes'],
+        ]);
+    });
+
     it('should not believe the names that say nothing', () => {
         expect(['Rapsoda - www.a.b.net', 'Not Recognized', 'Desconocido', '[ http://a.net ]', ' ', undefined].map(toName)).toStrictEqual([
             ...['Rapsoda', undefined, undefined, undefined, undefined, undefined],
@@ -233,7 +261,7 @@ describe('applyCleaning', () => {
         applyCleaning(album, { ...NO_CLEANING, ...changes }, CATALOG);
 
     it('should clean, and leave everything as it was', () => {
-        const all = apply(ALBUM, { rules: CLEAN_RULES });
+        const all = apply(ALBUM, { rules: TITLE_RULES });
 
         expect(all).toMatchObject({
             ...{ artist: 'Sho-Hai', credits: 'Portada: Ana\nUno: prod. Lole' },
@@ -256,7 +284,7 @@ describe('applyCleaning', () => {
             songs: cleaned.songs.map((one) => (one.key === 'b' ? { ...one, title: 'Dos y medio' } : one)),
         };
 
-        expect(apply(written, { rules: CLEAN_RULES })).toMatchObject({
+        expect(apply(written, { rules: TITLE_RULES })).toMatchObject({
             ...{ artist: 'Otro', credits: 'Portada: Ana\nMezcla: Eva\nUno: prod. Lole' },
             songs: [{ title: 'Uno' }, { title: 'Dos y medio' }],
         });
@@ -423,5 +451,34 @@ describe('who is who', () => {
 
         expect(toAlbums(read)[0].artist).toBe('Varios artistas');
         expect(toAlbums(read.slice(0, 1))[0]).toMatchObject({ artist: 'Uno', songs: [{ title: 'A', artists: ['Uno'] }] });
+    });
+});
+
+describe('titleOfFile', () => {
+    it.each([
+        ['Triana - El patio - 04 - Sé de un lugar', { title: 'Sé de un lugar', track: 4 }],
+        ['papel secante-www.mp3-es.com', { title: 'papel secante' }],
+        ['2.0.0.8', { title: '2.0.0.8' }],
+        ['12 Marea', { title: 'Marea', track: 12 }],
+        ['07', undefined],
+        ['Track 07', undefined],
+        // The song that gives its name to the record
+        ['El patio', { title: 'El patio' }],
+        ['Smash - El patio', { title: 'Smash - El patio' }],
+    ])('should read %s', (file, title) => {
+        expect(titleOfFile(file, { artist: 'Triana', title: 'El patio', track: 12 })).toStrictEqual(title);
+    });
+});
+
+describe('isNear', () => {
+    it.each([
+        ['Extremeduro', 'Extremoduro', true],
+        ['Extremo Duro', 'Extremoduro', true],
+        ['Los Suaves de Orense', 'Los Suabes d Orense', true],
+        ['Mala', 'Maná', false],
+        ['Triana', 'Lole', false],
+        ['', '', false],
+    ])('should compare %s and %s', (one, other, near) => {
+        expect(isNear(one, other)).toBe(near);
     });
 });

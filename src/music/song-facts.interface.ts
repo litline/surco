@@ -1,3 +1,13 @@
+/** How a file sounds */
+export interface IQuality {
+    /** `MP3`, `FLAC` */
+    format?: string;
+    /** Nothing is lost in it, although it needs few bytes */
+    lossless: boolean;
+    kbps?: number;
+    khz?: number;
+}
+
 /** What a file says about itself. A lot of them say little, or nothing */
 export interface ISongFacts {
     title?: string;
@@ -17,6 +27,7 @@ export interface ISongFacts {
     license?: string;
     /** Songs of many, put together */
     compilation: boolean;
+    quality?: IQuality;
 }
 
 export const NO_FACTS: ISongFacts = { artists: [], genres: [], compilation: false };

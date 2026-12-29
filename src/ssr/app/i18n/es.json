@@ -69,7 +69,10 @@
         "add": "Poner carátula",
         "change": "Cambiar carátula",
         "none": "No hay carátula ni en la carpeta ni en las canciones.",
-        "unreadable": "El navegador no sabe abrir esa imagen."
+        "unreadable": "El navegador no sabe abrir esa imagen.",
+        "size": "{{width}} × {{height}} px",
+        "inside": "La que está dentro de la canción",
+        "found": "Imágenes encontradas"
     },
     "editor": {
         "title": "Título",
@@ -102,7 +105,16 @@
             "noTrack": "Sin número de pista: {{what}}",
             "repeatedTrack": "Pistas repetidas: {{what}}",
             "gap": "Pistas que faltan: {{what}}",
-            "repeatedSong": "Canciones que parecen repetidas: {{what}}"
+            "repeatedSong": "Canciones que parecen repetidas: {{what}}",
+            "released": "La carpeta y las canciones no dicen el mismo año: {{what}}",
+            "years": "Años distintos en las canciones: {{what}}",
+            "names": "El fichero se llama de otra manera: {{what}}",
+            "quality": "Se oyen peor de lo normal: {{what}}",
+            "cover": "Sin carátula",
+            "icon": "La imagen que hay está también en otros discos, así que no se ha elegido. Suele ser el icono de un programa.",
+            "twins": "Un artista casi igual que otro: {{what}}",
+            "pieces": "Parece un trozo de otro disco: {{what}}",
+            "mistakes": "Falta el título, el artista o algún dato de una canción"
         },
         "clean": {
             "title": "Limpiar títulos y artistas",
@@ -123,7 +135,9 @@
                 "capitals": "Mayúsculas",
                 "names": "Artistas del catálogo",
                 "aliases": "Otro nombre (aka)",
-                "split": "Separar artistas"
+                "split": "Separar artistas",
+                "longer": "Más completo en el fichero",
+                "files": "Usar los nombres de los ficheros"
             },
             "count": "{{name}} · {{count}}",
             "was": "Antes: {{text}}",
@@ -150,12 +164,51 @@
         "choose": "Escribe para buscar",
         "aliases": "¿Son la misma persona?",
         "aliasesHint": "Lo dicen las canciones. Lo que marques se enlaza al guardar.",
-        "alias": "{{artist}} también es {{other}}"
+        "alias": "{{artist}} también es {{other}}",
+        "twin": {
+            "text": "«{{name}}» sería un artista nuevo. ¿Es {{like}}?",
+            "button": "Cambiar a {{like}}"
+        },
+        "chooseYear": "Es {{year}}",
+        "years": "Año de las canciones",
+        "yearsHint": "Cambia el de todas a la vez",
+        "yearsSome": "No es el mismo en todas. Lo que escribas lo será",
+        "apart": {
+            "text": "El disco es de {{released}} y sus canciones, de {{songs}}.",
+            "songs": "Canciones de {{year}}",
+            "released": "Disco de {{year}}"
+        },
+        "partial": "{{word}} · {{count}} de {{total}}",
+        "spread": "Poner {{word}} en todas las canciones",
+        "note": "Nota interna",
+        "noteHint": "Qué falta o qué dudas hay. Solo la ve quien lleva el catálogo.",
+        "sound": "Sonido: {{text}}",
+        "edition": {
+            "ask": "Comparar con MusicBrainz",
+            "again": "Comparar otra vez",
+            "asking": "Puede tardar un minuto. Puedes seguir mientras.",
+            "none": "No tiene ningún disco que se parezca.",
+            "failed": "No contesta. Prueba dentro de un rato.",
+            "found": "Allí es «{{title}}», de {{artist}}.",
+            "bootleg": "Allí no es un disco oficial.",
+            "fields": {
+                "name": "Disco",
+                "released": "Publicación",
+                "title": "Título",
+                "track": "Número"
+            },
+            "accept": "Aceptar",
+            "acceptOne": "Aceptar {{to}}",
+            "acceptAll": "Aceptar las {{count}}",
+            "same": "Dice lo mismo que está escrito.",
+            "missing": "Allí están, y aquí no:",
+            "extra": "Aquí están, y allí no:"
+        }
     },
     "uploads": {
         "title": "Subir música",
-        "text": "Elige una carpeta, o arrástrala aquí. Puede tener varios discos.",
-        "files": "Elegir canciones",
+        "text": "Elige una carpeta o unos zips, o arrástralos aquí. Puede haber varios discos.",
+        "files": "Elegir canciones o zips",
         "folder": "Elegir carpeta",
         "reading": "Leyendo las canciones: {{done}} de {{total}}",
         "moving": "Ficheros subidos: {{done}} de {{total}}",
@@ -181,7 +234,13 @@
             "button": "Publicar todos",
             "title": "¿Publicar {{count}} discos?",
             "text": "Se guardan como están ahora. Cada uno se verá cuando hayan llegado todas sus canciones.",
-            "confirm": "Publicar"
+            "confirm": "Publicar",
+            "drafts": "Guardar todos como borrador",
+            "artists": "Artistas nuevos que se van a crear: {{names}}",
+            "warned": "Con avisos: {{count}}",
+            "anyway": "Publicar todos igualmente",
+            "clean": "Publicar {{count}} y dejar el resto en borrador",
+            "none": "Dejar todos en borrador"
         },
         "discard": {
             "button": "Descartar",
@@ -196,7 +255,8 @@
         "saved": {
             "title": "Guardados ahora",
             "draft": "Borrador",
-            "published": "Se publica cuando llegan todas sus canciones"
+            "published": "Publicado",
+            "waiting": "Se publica cuando llegan todas sus canciones"
         },
         "states": {
             "waiting": "En espera",
@@ -227,6 +287,21 @@
             "SONG_IN_USE": "Una de las canciones ya está en otro disco.",
             "IN_TRASH": "Ese disco está en la papelera.",
             "UNKNOWN": "No se ha podido guardar. Vuelve a intentarlo."
+        },
+        "opening": "Abriendo {{name}}",
+        "broken": "No se han podido abrir: {{names}}. ¿Están enteros, y sin contraseña?",
+        "renamed": "«{{name}}» ahora es {{like}}",
+        "pieces": {
+            "text": "Parecen un solo disco: {{names}}",
+            "join": "Juntar en «{{title}}»"
+        },
+        "batch": {
+            "all": "Elegir todos",
+            "one": "Elegir {{title}}",
+            "chosen": "Elegidos: {{count}}",
+            "artistHint": "Lo que dejes vacío no cambia",
+            "apply": "Cambiar en {{count}}",
+            "done": "Discos cambiados: {{count}}"
         }
     },
     "catalog": {
@@ -296,6 +371,32 @@
             "title": "¿Faltan etiquetas?",
             "text": "Surco puede preguntar el género y el año de este disco.",
             "source": "Ver en MusicBrainz"
+        },
+        "filter": {
+            "text": "Buscar",
+            "artist": "Artista",
+            "warning": "Avisos",
+            "order": "Orden",
+            "all": "Todos",
+            "none": "Ningún disco coincide."
+        },
+        "orders": {
+            "updated": "Último cambio",
+            "artist": "Artista",
+            "title": "Título",
+            "released": "Publicación"
+        },
+        "warnings": {
+            "note": "Con nota",
+            "cover": "Sin carátula",
+            "gap": "Faltan pistas",
+            "noTrack": "Sin número",
+            "repeatedSong": "Canción repetida",
+            "repeatedTrack": "Número repetido",
+            "years": "Años distintos",
+            "names": "Otro nombre",
+            "quality": "Baja calidad",
+            "released": "Año dudoso"
         }
     },
     "album": {
@@ -791,5 +892,30 @@
         "partsLabel": "{{done}} de {{total}} partes",
         "reorder": "Mover, con las flechas arriba y abajo",
         "movedTo": "Puesto {{position}} de {{total}}"
+    },
+    "close": "Cerrar",
+    "keys": {
+        "open": "Subir desde un terminal",
+        "title": "Subir desde un terminal",
+        "text": "Con una clave, la orden «surco upload» sube una carpeta entera. Solo puede crear borradores, y deja de valer a los 90 días.",
+        "made": "Guárdala ahora, porque no se vuelve a enseñar:",
+        "name": "Nombre de la clave",
+        "nameHint": "Para saber dónde la usas",
+        "create": "Crear clave",
+        "expires": "Vale hasta el {{date}}",
+        "used": "usada el {{date}}",
+        "delete": "Borrar",
+        "deleteOne": "Borrar {{name}}",
+        "many": "No puede haber más de 10 claves. Borra alguna.",
+        "sure": {
+            "title": "¿Borrar la clave {{name}}?",
+            "text": "Lo que la use dejará de poder subir.",
+            "confirm": "Borrar"
+        },
+        "usage": "Uso: SURCO_URL=https://… SURCO_KEY=surco_… surco upload <carpeta> [--draft] [--join] [--dry-run]\n\n  --draft    Todo queda en borrador. Es lo único que se puede hacer\n  --join     Junta los trozos que parecen un solo disco\n  --dry-run  Solo dice qué haría",
+        "done": {
+            "made": "Borradores creados: {{count}}. Las carátulas se eligen en Surco.",
+            "dry": "Discos: {{count}}. No se ha subido nada."
+        }
     }
 }

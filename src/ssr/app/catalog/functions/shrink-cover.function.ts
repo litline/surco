@@ -1,5 +1,12 @@
 const SMALL = 96;
 const LARGE = 512;
+/**
+ * Measured with 11 covers: from 0.85 to 0.75 each large one goes from 60 KB to 40, and nobody sees it at the size that
+ * the screens show them. Under it, flat colours begin to have steps
+ */
+const WEBP = 0.75;
+/** It needs a bit more to look the same */
+const JPEG = 0.8;
 
 function toBase64(image: Blob): Promise<string> {
     return new Promise((resolve, reject) => {
@@ -11,15 +18,17 @@ function toBase64(image: Blob): Promise<string> {
     });
 }
 
-function encode(canvas: HTMLCanvasElement, type: string): Promise<Blob> {
+function encode(canvas: HTMLCanvasElement, type: string, quality: number): Promise<Blob> {
     return new Promise((resolve, reject) =>
-        canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('It can not be drawn'))), type, 0.85),
+        canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('It can not be drawn'))), type, quality),
     );
 }
 
-async function draw(image: ImageBitmap, size: number): Promise<Blob> {
+async function draw(image: ImageBitmap, most: number): Promise<Blob> {
     const canvas = document.createElement('canvas');
     const side = Math.min(image.width, image.height);
+    // A bigger one would have more bytes and nothing else
+    const size = Math.min(most, side);
     const context = canvas.getContext('2d')!;
 
     canvas.width = size;
@@ -28,10 +37,10 @@ async function draw(image: ImageBitmap, size: number): Promise<Blob> {
     // The center of it: the screens only have squares
     context.drawImage(image, (image.width - side) / 2, (image.height - side) / 2, side, side, 0, 0, size, size);
 
-    const small = await encode(canvas, 'image/webp');
+    const small = await encode(canvas, 'image/webp', WEBP);
 
     // Safari and the app of Linux can not write it, and give a PNG without saying anything
-    return small.type === 'image/webp' ? small : encode(canvas, 'image/jpeg');
+    return small.type === 'image/webp' ? small : encode(canvas, 'image/jpeg', JPEG);
 }
 
 /** The two sizes that the screens use, in base64. The original goes to Vitral */

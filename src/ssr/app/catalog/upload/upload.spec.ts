@@ -22,6 +22,13 @@ const MUSIC = [
     { file: new File(['x'], 'notes.txt'), path: 'Triana - El patio (1975)' },
 ];
 
+/** `Triana - Sombra y luz/`, with a song and its cover */
+const ZIP =
+    'UEsDBBQAAAAAAA14nV2h7u0zBAAAAAQAAAArAAAAVHJpYW5hIC0gU29tYnJhIHkgbHV6LzAxIC0gVW5hIGhpc3RvcmlhLm1wM3NvbmdQSwMEFA' +
+    'AAAAAADXidXYMW3IwBAAAAAQAAAB8AAABUcmlhbmEgLSBTb21icmEgeSBsdXovZnJvbnQuanBneFBLAQIUAxQAAAAAAA14nV2h7u0zBAAAAAQA' +
+    'AAArAAAAAAAAAAAAAACAAQAAAABUcmlhbmEgLSBTb21icmEgeSBsdXovMDEgLSBVbmEgaGlzdG9yaWEubXAzUEsBAhQDFAAAAAAADXidXYMW3I' +
+    'wBAAAAAQAAAB8AAAAAAAAAAAAAAIABTQAAAFRyaWFuYSAtIFNvbWJyYSB5IGx1ei9mcm9udC5qcGdQSwUGAAAAAAIAAgCmAAAAiwAAAAAA';
+
 describe('UploadPage', () => {
     const api = getApi();
     const put = vi.fn();
@@ -225,10 +232,12 @@ describe('UploadPage', () => {
         expect(store.drafts()).toHaveLength(2);
 
         await screen.press('Publicar todos');
+        expect(screen.text()).toContain('Artistas nuevos que se van a crear: «Triana»');
+        expect(screen.text()).toContain('Con avisos: 1');
         await screen.press('Cancelar');
         expect(api.catalog.create).not.toHaveBeenCalled();
         await screen.press('Publicar todos');
-        screen.all('.cdk-overlay-container button').find((one) => one.textContent!.trim() === 'Publicar')!.click();
+        await screen.press('Publicar todos igualmente');
         await vi.waitFor(() => expect(store.drafts()).toHaveLength(1));
         await vi.waitFor(async () => {
             await screen.settle();
@@ -249,7 +258,14 @@ describe('UploadPage', () => {
         screen.picks({ file: new File(['y'], 'other.png', { type: 'image/png' }), path: '' });
         await screen.press('Cambiar carátula');
         await vi.waitFor(() => expect(store.drafts()[0].cover?.key).toContain('other.png'));
-        expect(URL.revokeObjectURL).toHaveBeenCalledOnce();
+        // The one that there was can still be chosen
+        expect(store.drafts()[0].covers).toHaveLength(2);
+        expect(URL.revokeObjectURL).not.toHaveBeenCalled();
+        await screen.press('cover.jpg');
+        expect(store.drafts()[0].cover?.name).toBe('cover.jpg');
+        await screen.press('cover.jpg');
+        expect(store.drafts()[0].cover).toBeUndefined();
+        await screen.press('other.png');
 
         await screen.press('Descartar');
         await screen.press('Cancelar');
@@ -257,7 +273,146 @@ describe('UploadPage', () => {
         await store.removeSong(store.drafts()[0].key, store.drafts()[0].album.songs[0].key);
         await screen.settle();
         expect(store.drafts()).toHaveLength(0);
+        expect(URL.revokeObjectURL).toHaveBeenCalledTimes(2);
         expect(api.catalog.deleteFile).toHaveBeenLastCalledWith('02 - Luminosa mañana.mp3');
+    });
+
+    it('should publish only what has nothing to look at', async () => {
+        const screen = await render();
+        const ids = ['first', 'second'];
+        api.catalog.create.mockImplementation(async () => ({ ...PATIO, id: ids.shift()! }));
+        await screen.choose([...MUSIC, song('Triana - Sombra y luz', '01 - Una historia.mp3')]);
+
+        await screen.press('Publicar todos');
+        expect(screen.text()).toContain('Sombra y luzSin carátula');
+        await screen.press('Publicar 1 y dejar el resto en borrador');
+        await vi.waitFor(() => expect(store.drafts()).toHaveLength(0));
+        expect(api.catalog.create).toHaveBeenCalledTimes(2);
+        expect(api.catalog.setState.mock.calls).toStrictEqual([['first', 'published']]);
+
+        // Once it arrives, people can listen to it
+        await screen.settle();
+        expect(screen.text()).toContain('Se publica cuando llegan todas');
+        api.catalog.get.mockResolvedValue({
+            ...{ albums: [{ ...PATIO, id: 'first', state: 'published' }], loose: [], trash: [], unfinished: 0, used: 0 },
+        });
+        await TestBed.inject(CatalogStore).refresh();
+        await screen.settle();
+        expect(screen.text()).not.toContain('Se publica cuando llegan todas');
+        expect(screen.text()).toContain('Publicado');
+    });
+
+    it('should say that nobody is written as its artist', async () => {
+        const screen = await render();
+        await screen.choose([song('', '01 - Uno.mp3')]);
+
+        store.change(store.drafts()[0].key, { album: { ...store.drafts()[0].album, artist: '' } });
+        expect(store.review().checked.get(store.drafts()[0].key)!.warnings).toContainEqual({ code: 'mistakes', what: '' });
+    });
+
+    it('should save all of them as drafts', async () => {
+        const screen = await render();
+        await screen.choose([...MUSIC, song('Triana - Sombra y luz', '01 - Una historia.mp3')]);
+
+        await screen.press('Guardar todos como borrador');
+        await vi.waitFor(() => expect(store.drafts()).toHaveLength(0));
+        expect(api.catalog.create).toHaveBeenCalledTimes(2);
+        expect(api.catalog.setState).not.toHaveBeenCalled();
+    });
+
+    it('should join the pieces of a record', async () => {
+        const screen = await render();
+        const songs = [song('Triana - El patio', '01 - Uno.mp3'), song('Triana - El patio', '02 - Dos.mp3')];
+        await screen.choose([...songs, song('Triana - Otro', '03 - Tres.mp3'), MUSIC[2]]);
+        const [patio, other] = store.drafts();
+
+        expect(screen.text()).not.toContain('Parecen un solo disco');
+        // As if its tag had said something else
+        store.change(other.key, { folders: patio.folders });
+        await screen.settle();
+        expect(screen.text()).toContain('Parecen un solo disco: El patio (2) · Otro (1)');
+        await screen.press('Juntar en «El patio»');
+        expect(store.drafts()).toHaveLength(1);
+        expect(store.drafts()[0].album.songs.map(({ title }) => title)).toStrictEqual(['Uno', 'Dos', 'Tres']);
+        store.join([patio.key]);
+        expect(store.drafts()).toHaveLength(1);
+        expect(api.catalog.deleteFile).not.toHaveBeenCalled();
+    });
+
+    it('should not take for a cover an image that is in several records', async () => {
+        const icon = (path: string) => ({ file: new File(['icon'], 'Folder.jpg', { type: 'image/jpeg', lastModified: DATE }), path });
+        const screen = await render();
+        await screen.choose([
+            ...[song('Triana - Uno', '01 - A.mp3'), song('Triana - Dos', '01 - B.mp3')],
+            ...[icon('Triana - Uno'), icon('Triana - Dos')],
+        ]);
+
+        expect(store.drafts().map(({ cover }) => cover)).toStrictEqual([undefined, undefined]);
+        await screen.press('Revisar Uno');
+        expect(screen.text()).toContain('está también en otros discos');
+        // Somebody can say that it is right
+        await screen.press('Folder.jpg');
+        expect(store.drafts()[0].cover).toMatchObject({ name: 'Folder.jpg', width: 1, height: 1 });
+    });
+
+    it('should ask for the artists that are nearly the same', async () => {
+        const screen = await render();
+        await screen.choose([
+            ...[song('Extremoduro - Uno', '01 - A.mp3'), song('Extremoduro - Uno', '02 - B.mp3')],
+            song('Extremeduro - Dos', '01 - C.mp3'),
+        ]);
+
+        await screen.press('Revisar Dos');
+        expect(screen.text()).toContain('«Extremeduro» sería un artista nuevo. ¿Es Extremoduro?');
+        await screen.press('Cambiar a Extremoduro');
+        expect(store.drafts()[1].album).toMatchObject({ artist: 'Extremoduro', songs: [{ artists: ['Extremoduro'] }] });
+        await screen.press('Deshacer');
+        expect(store.drafts()[1].album.artist).toBe('Extremeduro');
+    });
+
+    it('should change several records at once', async () => {
+        const screen = await render();
+        await screen.choose([song('Triana - Uno', '01 - A.mp3'), song('Triana - Dos', '01 - B.mp3'), song('Smash - Tres', '01 - C.mp3')]);
+        const check = async (label: string) => {
+            (screen.all(`input[aria-label="${label}"]`)[0] ?? screen.all('.batch input')[0]).click();
+            await screen.settle();
+        };
+
+        await check('all');
+        expect(screen.text()).toContain('Elegidos: 3');
+        await check('Elegir Tres');
+        expect(screen.text()).toContain('Elegidos: 2');
+        await screen.write('Artista', 'Otra');
+        await screen.pick('Géneros', 'Rock');
+        await screen.press('Cambiar en 2');
+        expect(store.drafts().map(({ album }) => [album.artist, album.songs[0].artists, album.songs[0].genres])).toStrictEqual([
+            ...[['Otra', ['Otra'], ['Rock']], ['Otra', ['Otra'], ['Rock']], ['Smash', ['Smash'], []]],
+        ]);
+        expect(screen.text()).not.toContain('Elegidos');
+        // It is not in the catalogue yet, but it is suggested
+        expect(store.words()).toStrictEqual({ artists: ['Otra', 'Smash'], genres: ['Rock'], moods: [], tags: [] });
+
+        await screen.press('Deshacer');
+        expect(store.drafts()[0].album.artist).toBe('Triana');
+    });
+
+    it('should open a zip as if it was a folder', async () => {
+        const screen = await render();
+        const bytes = Uint8Array.from(atob(ZIP), (char) => char.charCodeAt(0));
+
+        screen.picks(
+            { file: new File([bytes], 'Triana.zip'), path: '' },
+            { file: new File(['not a zip'], 'Rota.zip'), path: '' },
+        );
+        await screen.press('Elegir canciones o zips');
+        await vi.waitFor(() => expect(store.drafts()).toHaveLength(1));
+        await screen.settle();
+        expect(store.drafts()[0]).toMatchObject({
+            album: { title: 'Sombra y luz', artist: 'Triana', songs: [{ title: 'Una historia', track: 1 }] },
+            cover: { name: 'front.jpg' },
+        });
+        expect(screen.text()).toContain('No se han podido abrir: Rota.zip');
+        expect(store.opening()).toBeUndefined();
     });
 
     it('should ask the app of Linux for what is left in its window', async () => {

@@ -77,7 +77,8 @@ export class AlbumService implements IAlbumService {
 
             await transaction.query(
                 `update albums set artist_id = $2, title = $3, label = $4, released = $5, type = coalesce($6, type),
-                    license = case when $7 then $8 else license end, credits = case when $9 then $10 else credits end
+                    license = case when $7 then $8 else license end, credits = case when $9 then $10 else credits end,
+                    note = case when $11 then $12 else note end
                  where id = $1`,
                 [
                     id,
@@ -90,6 +91,8 @@ export class AlbumService implements IAlbumService {
                     changes.license?.trim() || null,
                     changes.credits !== undefined,
                     changes.credits?.trim() || null,
+                    changes.note !== undefined,
+                    changes.note?.trim() || null,
                 ],
             );
 
@@ -217,7 +220,7 @@ export class AlbumService implements IAlbumService {
     private async insert(
         transaction: IDatabase,
         userId: string,
-        { artist, title: written, type, released, license, credits }: Omit<AlbumCreate, 'albumId' | 'aliases' | 'songs'>,
+        { artist, title: written, type, released, license, credits, note }: Omit<AlbumCreate, 'albumId' | 'aliases' | 'songs'>,
     ) {
         const id = randomUUID();
         const title = toName(written);
@@ -225,9 +228,12 @@ export class AlbumService implements IAlbumService {
         const label = await this.label(transaction, { artist: artistId, title, released, id });
 
         await transaction.query(
-            `insert into albums (id, artist_id, title, label, type, released, license, credits, created_by)
-             values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-            [id, artistId, title, label, type, released ?? null, license?.trim() || null, credits?.trim() || null, userId],
+            `insert into albums (id, artist_id, title, label, type, released, license, credits, note, created_by)
+             values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+            [
+                ...[id, artistId, title, label, type, released ?? null],
+                ...[license?.trim() || null, credits?.trim() || null, note?.trim() || null, userId],
+            ],
         );
 
         return this.find(transaction, id);

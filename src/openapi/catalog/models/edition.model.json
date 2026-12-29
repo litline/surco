@@ -1,0 +1,58 @@
+{
+    "type": "object",
+    "description": "A record as MusicBrainz has it. Nothing is changed with it",
+    "properties": {
+        "title": {
+            "type": "string"
+        },
+        "artist": {
+            "type": "string"
+        },
+        "released": {
+            "type": "string",
+            "description": "The first time that it came out",
+            "pattern": "^\\d{4}(-\\d{2}(-\\d{2})?)?$"
+        },
+        "official": {
+            "type": "boolean",
+            "description": "Whether its artist wanted it to come out"
+        },
+        "songs": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "title": {
+                        "type": "string"
+                    },
+                    "disc": {
+                        "type": "integer"
+                    },
+                    "track": {
+                        "type": "integer"
+                    },
+                    "duration": {
+                        "type": "integer",
+                        "description": "In seconds"
+                    }
+                },
+                "required": [
+                    "title",
+                    "disc",
+                    "track"
+                ]
+            }
+        },
+        "url": {
+            "type": "string",
+            "format": "uri",
+            "description": "Where it says so"
+        }
+    },
+    "required": [
+        "title",
+        "artist",
+        "songs",
+        "url"
+    ]
+}

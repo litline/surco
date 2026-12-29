@@ -10,6 +10,8 @@ import {
     Vocabulary,
 } from '../../../package';
 
+import { findWarnings } from '../../../music/find-warnings.function';
+
 import { notFound } from '../../crosscutting/common/errors/http-error';
 import { DatabaseTokens, IDatabase } from '../../crosscutting/database';
 import { IVitralService, VitralTokens } from '../../vitral';
@@ -37,13 +39,15 @@ interface IAlbumRow {
     publishedAt: Date | null;
     updatedAt: Date;
     trashedAt: Date | null;
+    note: string | null;
+    songs: Pick<CatalogTrack, 'disc' | 'duration' | 'title' | 'track' | 'year'>[];
 }
 
 /** Of a record in the trash, its songs are the ones that went there with it */
 const ALBUMS = `
     select albums.id, albums.title, artist_id as "artistId", name as artist, type, released, cover_id as "coverId",
         state, next_state as wanted, error, published_at as "publishedAt", updated_at as "updatedAt",
-        albums.trashed_at as "trashedAt",
+        albums.trashed_at as "trashedAt", note, coalesce(sums.songs, '[]') as songs,
         (albums.dirty > 0 or next_state is not null or coalesce(sums.dirty, false)) as pending,
         coalesce(sums.tracks, 0) as tracks, coalesce(sums.arriving, 0) as arriving,
         coalesce(sums.missing, 0) as missing, coalesce(sums.unpublished, 0) as unpublished,
@@ -54,6 +58,8 @@ const ALBUMS = `
             count(*) filter (where arrived_at is null and missing_at is null)::int as arriving,
             count(*) filter (where missing_at is not null)::int as missing,
             count(*) filter (where genres = '{}' or year is null)::int as unlabelled,
+            json_agg(json_build_object('title', tracks.title, 'disc', disc, 'track', track, 'year', year,
+                'duration', (metadata->>'duration')::float) order by disc, track nulls last, tracks.title, file_id) as songs,
             count(*) filter (where not tracks.published and not withdrawn and missing_at is null)::int as unpublished
         from tracks join files on files.id = file_id
         where album_id = albums.id and (files.trashed_at is null or files.trashed_at = albums.trashed_at)
@@ -68,13 +74,17 @@ interface IFileRow extends Pick<LooseFile, 'id' | 'name' | 'path' | 'size' | 'ty
     createdAt: Date;
 }
 
-const toAlbum = ({ artistId, artist, publishedAt, updatedAt, trashedAt, ...row }: IAlbumRow): CatalogAlbum =>
+const toAlbum = ({ artistId, artist, publishedAt, updatedAt, trashedAt, songs, ...row }: IAlbumRow): CatalogAlbum =>
     withoutNulls({
         ...row,
         artist: { id: artistId, name: artist },
         publishedAt: publishedAt?.toISOString(),
         updatedAt: updatedAt.toISOString(),
         trashedAt: trashedAt?.toISOString(),
+        warnings: [
+            ...(row.coverId ? [] : [{ code: 'cover' as const, what: '' }]),
+            ...findWarnings({ type: row.type, songs: songs.map((song) => withoutNulls(song)) }),
+        ],
     });
 
 const toLoose = ({ metadata, createdAt, ...row }: IFileRow): LooseFile => {

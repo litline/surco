@@ -5,8 +5,9 @@ const NAME = { type: 'string', minLength: 1, maxLength: 200 };
 const RELEASED = { type: 'string', pattern: '^\\d{4}(-\\d{2}(-\\d{2})?)?$' };
 const LICENSE = { type: 'string', maxLength: 500 };
 const CREDITS = { type: 'string', maxLength: 4000 };
+const NOTE = { type: 'string', maxLength: 2000 };
 const WORDS = { type: 'array', maxItems: 20, items: { type: 'string', minLength: 1, maxLength: 50 } };
-const closed = (properties: object, required: string[]) => ({
+const closed = <T extends object>(properties: T, required: string[]) => ({
     type: 'object',
     properties,
     required,
@@ -44,17 +45,39 @@ const ALBUM = {
 const nullable = <T extends object>(schema: T) => ({ ...schema, nullable: true });
 
 export const ALBUM_CREATE = closed(
-    { ...ALBUM, released: RELEASED, license: LICENSE, credits: CREDITS, albumId: UUID },
+    { ...ALBUM, released: RELEASED, license: LICENSE, credits: CREDITS, note: NOTE, albumId: UUID },
     ['title', 'artist', 'type', 'songs'],
 );
 
 export const ALBUM_UPDATE = {
     ...closed(
-        { ...ALBUM, released: nullable(RELEASED), license: nullable(LICENSE), credits: nullable(CREDITS) },
+        {
+            ...{ ...ALBUM, released: nullable(RELEASED), license: nullable(LICENSE) },
+            ...{ credits: nullable(CREDITS), note: nullable(NOTE) },
+        },
         [],
     ),
     minProperties: 1,
 };
+
+/** A record that may not be in the catalogue yet */
+export const EDITION = closed(
+    {
+        title: NAME,
+        artist: NAME,
+        songs: {
+            ...SONGS,
+            items: closed(
+                {
+                    ...{ title: SONGS.items.properties.title, disc: SONGS.items.properties.disc },
+                    ...{ track: SONGS.items.properties.track, duration: { type: 'number', minimum: 0 } },
+                },
+                ['title', 'disc'],
+            ),
+        },
+    },
+    ['title', 'artist', 'songs'],
+);
 
 export const ALBUM_STATE = closed(
     { state: { type: 'string', enum: ['published', 'withdrawn', 'trashed', 'restored'] } },

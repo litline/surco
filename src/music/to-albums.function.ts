@@ -26,6 +26,9 @@ interface ISong extends IReadSong {
     disc?: number;
 }
 
+/** What programs write when nobody has chosen one */
+const NO_GENRE =
+    /^(other|otros?|general|general (?!midi)\S.*|unknown( genre)?|desconocido|genre|g[eé]nero|misc(ellaneous)?|none|n\/a|undefined|sin g[eé]nero)$/i;
 const VARIOUS = /^(various( artists)?|varios( artistas| int[eé]rpretes)?|va|v\.a\.)$/i;
 /** As the shops do it */
 const SINGLE = 3;
@@ -41,7 +44,7 @@ function most<T>(values: (T | undefined)[]): T | undefined {
     return [...times].sort(([, a], [, b]) => b - a)[0]?.[0];
 }
 
-function typeOf(songs: ISongDraft[], various: boolean) {
+export function typeOf(songs: Pick<ISongDraft, 'duration'>[], various: boolean) {
     const long = songs.reduce((sum, { duration = 0 }) => sum + duration, 0) > HALF_HOUR;
 
     if (various) {
@@ -127,10 +130,14 @@ function toAlbum(group: ISong[], names: Map<string, string>, catalog: CatalogNam
         disc: disc ?? 1,
         track: facts.track ?? names.track,
         year: facts.year ?? (names.released ? Number(names.released) : undefined),
-        genres: facts.genres.map((genre) => genre.slice(0, 50)).slice(0, 20),
+        genres: facts.genres
+            .filter((genre) => !NO_GENRE.test(genre))
+            .map((genre) => genre.slice(0, 50))
+            .slice(0, 20),
         moods: [],
         tags: [],
         duration: facts.duration,
+        quality: facts.quality,
     }));
 
     const cleaning: ICleaning = { rules: SAFE_RULES, replacements: [], names: namesIn(drafts, names) };
@@ -139,6 +146,10 @@ function toAlbum(group: ISong[], names: Map<string, string>, catalog: CatalogNam
         most(songs.map(({ album, facts }) => (facts.album ? album : undefined))) ??
         most(songs.map(({ album }) => album)) ??
         '';
+    const inFolder = most(songs.map(({ names }) => names.released));
+    const inSongs = most(songs.map(({ facts }) => facts.released))?.slice(0, 4);
+    // Another edition of a record says when it came out, and its songs when they did
+    const agree = !inFolder || !inSongs || inFolder === inSongs || inFolder === most(drafts.map(({ year }) => year))?.toString();
     const album: IAlbumDraft = {
         title,
         artist,
@@ -147,6 +158,7 @@ function toAlbum(group: ISong[], names: Map<string, string>, catalog: CatalogNam
         license: most(songs.map(({ facts }) => facts.license)) ?? '',
         credits: '',
         songs: drafts.sort(inOrder),
+        ...(!agree && { years: { folder: inFolder!, songs: inSongs! } }),
     };
     const clean = applyCleaning(album, cleaning, catalog);
     // Their titles may have said who they are
@@ -205,13 +217,4 @@ export function toAlbums(read: IReadSong[], catalog: CatalogName[] = []): IPropo
     );
 
     return [...whole.values()].map((group) => toAlbum(group, artists, catalog));
-}
-
-const COVER = /^(cover|front|folder|album|portada|car[aá]tula|frontal)\b/i;
-
-/** The image that is most likely to be the cover: by its name or, when it is alone, because there is no other */
-export function pickCover<T extends { name: string; path: string }>(images: T[], folders: string[]): T | undefined {
-    const near = images.filter(({ path }) => folders.includes(path));
-
-    return near.find(({ name }) => COVER.test(name)) ?? (near.length === 1 ? near[0] : undefined);
 }

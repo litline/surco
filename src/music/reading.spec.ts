@@ -4,7 +4,10 @@ import { findWarnings } from './find-warnings.function';
 import { readCover, readFacts, toFacts } from './read-facts.function';
 import { ISongFacts, NO_FACTS } from './song-facts.interface';
 import { splitArtists, splitTitle } from './split-artists.function';
-import { IReadSong, pickCover, toAlbums } from './to-albums.function';
+import { findPieces, joinAlbums } from './find-pieces.function';
+import { findNewArtists, findTwins, twinsOf } from './find-twins.function';
+import { IImage, imagesOf, repeatedPrints, sortCovers } from './pick-cover.function';
+import { IReadSong, toAlbums } from './to-albums.function';
 
 describe('splitArtists', () => {
     it.each([
@@ -80,6 +83,15 @@ describe('toFacts', () => {
         expect(
             toFacts({ common: { ...common, artists: ['A', 'B'], date: '1975-04-14' }, format: {} } as never),
         ).toMatchObject({ artists: ['A', 'B', 'Lole'], released: '1975-04-14' });
+    });
+
+    it.each([
+        [{ codec: 'MPEG 1 Layer 3', bitrate: 127_998, sampleRate: 22_050 }, { format: 'MP3', lossless: false, kbps: 128, khz: 22.1 }],
+        [{ codec: 'FLAC', lossless: true, sampleRate: 44_100 }, { format: 'FLAC', lossless: true, khz: 44.1 }],
+        [{ container: 'Rare' }, { format: 'Rare', lossless: false }],
+        [{}, undefined],
+    ])('should say how %j sounds', (format, quality) => {
+        expect(toFacts({ common: {}, format } as never).quality).toStrictEqual(quality);
     });
 
     it('should read a real file', async () => {
@@ -201,13 +213,127 @@ describe('toAlbums', () => {
         expect([many(3, 200), many(5, 200), many(8, 200), many(2, 1200)]).toStrictEqual(['single', 'ep', 'album', 'album']);
     });
 
-    it('should find the cover', () => {
-        const image = (name: string, path = 'A/B') => ({ name, path });
+    it('should not believe the genres that say nothing', () => {
+        const genres = ['Other', 'General Rock', 'Rock', 'Unknown', 'Misc'];
 
-        expect(pickCover([image('back.jpg'), image('Cover.jpg')], ['A/B'])).toMatchObject({ name: 'Cover.jpg' });
-        expect(pickCover([image('scan.jpg')], ['A/B'])).toMatchObject({ name: 'scan.jpg' });
-        expect(pickCover([image('1.jpg'), image('2.jpg')], ['A/B'])).toBeUndefined();
-        expect(pickCover([image('cover.jpg', 'C')], ['A/B'])).toBeUndefined();
+        expect(toAlbums([read('1.mp3', 'A/B', { genres })])[0].songs[0].genres).toStrictEqual(['Rock']);
+    });
+
+    it('should say when the folder and the songs do not agree', () => {
+        const years = (path: string, facts: Partial<ISongFacts>) => toAlbums([read('1.mp3', path, { album: 'Agíla', ...facts })])[0].years;
+
+        expect(years('1996 Agíla', { released: '2000-01-01', year: 2000 })).toStrictEqual({ folder: '1996', songs: '2000' });
+        expect(years('1996 Agíla', { released: '1996', year: 1996 })).toBeUndefined();
+        // Another edition of it
+        expect(years('1996 Agíla', { released: '2011', year: 1996 })).toBeUndefined();
+        expect(years('Agíla', { released: '2000', year: 2000 })).toBeUndefined();
+    });
+});
+
+describe('covers', () => {
+    const image = (name: string, side = 500, more: Partial<IImage> = {}): IImage => ({ name, path: 'A/B', width: side, height: side, ...more });
+    const best = (images: IImage[], repeated?: Set<string>) => sortCovers(images, repeated).flatMap(({ sure, name }) => (sure ? name : []))[0];
+
+    it('should find the front, wherever it says so', () => {
+        expect(best([image('back.jpg', 900), image('Cover.jpg')])).toBe('Cover.jpg');
+        expect(best([image('Trasera.jpg', 900), image('Triana_-_El_patio-front.jpg')])).toBe('Triana_-_El_patio-front.jpg');
+        expect(best([image('El patio-cd.jpg', 900), image('El patio-inlay.jpg', 900)])).toBeUndefined();
+        expect(best([image('scan.jpg')])).toBe('scan.jpg');
+        expect(best([image('Back.jpg')])).toBeUndefined();
+        expect(best([image('1.jpg'), image('2.jpg')])).toBeUndefined();
+    });
+
+    it('should offer the same drawing only once, with its best name', () => {
+        const twice = ['scan.jpg', 'front.jpg'].map((name) => image(name, 500, { print: 'same' }));
+
+        expect(sortCovers([...twice, image('back.jpg')]).map(({ name, sure }) => [name, sure])).toStrictEqual([
+            ['front.jpg', true],
+            ['back.jpg', false],
+        ]);
+        expect(best([image('1.jpg', 500, { print: 'same' }), image('2.jpg', 500, { print: 'same' })])).toBe('1.jpg');
+    });
+
+    it('should choose the biggest square, also the one that is inside of a song', () => {
+        expect(best([image('Folder.jpg', 200), image('cover.png', 500)])).toBe('cover.png');
+        expect(best([image('Folder.jpg', 200), image('inside', 953, { inside: true })])).toBe('inside');
+        // Front and back together
+        expect(best([image('front.jpg', 800, { width: 1700 }), image('cover.jpg', 500)])).toBe('cover.jpg');
+        expect(best([image('cover.jpg', 1000), image('front.jpg', 3000)])).toBe('cover.jpg');
+        expect(best([image('cover.jpg', 0), image('front.jpg', 10)])).toBe('front.jpg');
+    });
+
+    it('should not choose an icon', () => {
+        const icon = image('Folder.jpg', 200, { print: 'aa' });
+        const repeated = repeatedPrints([
+            { folders: ['A/B'], images: [icon, { print: 'bb' }] },
+            { folders: ['A/C'], images: [icon] },
+            // The same record, that was split
+            { folders: ['A/B'], images: [{ print: 'bb' }, {}] },
+        ]);
+
+        expect(repeated).toStrictEqual(new Set(['aa']));
+        expect(best([icon], repeated)).toBeUndefined();
+        expect(best([icon])).toBe('Folder.jpg');
+        expect(best([image('Folder.jpg', 200, { print: 'fbfb56bb3494aaaa' })])).toBeUndefined();
+    });
+
+    it('should look inside of its folders, but not in the ones of others', () => {
+        const paths = (folders: string[], others: string[][]) =>
+            imagesOf([{ path: 'A' }, { path: 'A/B' }, { path: 'A/B/Letras' }, { path: 'C' }], folders, others).map(({ path }) => path);
+
+        expect(paths(['A/B'], [['C']])).toStrictEqual(['A/B', 'A/B/Letras']);
+        expect(paths(['A'], [['A/B']])).toStrictEqual(['A']);
+        // Songs without a folder
+        expect(paths([''], [['A/B']])).toStrictEqual(['A', 'C']);
+    });
+});
+
+describe('a record in pieces', () => {
+    const piece = (title: string, tracks: (number | undefined)[], more: Partial<IAlbumDraft> = {}, folder = 'A') => ({
+        ...{ key: title, folders: [folder] },
+        album: {
+            ...{ title, artist: 'Triana', type: 'single', released: '', license: '', credits: '', ...more },
+            songs: tracks.map((track) => ({ title: `${track}`, artists: ['Triana'], disc: 1, track, duration: 300 }) as ISongDraft),
+        } as IAlbumDraft,
+    });
+    const titles = (...pieces: ReturnType<typeof piece>[]) => findPieces(pieces).map((group) => group.map(({ key }) => key));
+
+    it('should be found when nothing is repeated', () => {
+        expect(titles(piece('Patio (b)', [2]), piece('Patio', [1, 3]), piece('Patio (c)', [4], { artist: 'Triana y Lole' }))).toStrictEqual([
+            ['Patio', 'Patio (b)', 'Patio (c)'],
+        ]);
+        expect(titles(piece('Patio', [1, 3]), piece('Otro', [1]))).toStrictEqual([]);
+        expect(titles(piece('Patio', [1, 3]), piece('Otro', [undefined]))).toStrictEqual([]);
+        expect(titles(piece('Patio', [1, 3]), piece('Otro', [2], {}, 'B'))).toStrictEqual([]);
+        expect(titles(piece('Patio', [1, 3]), piece('Otro', [2], { artist: 'Smash' }))).toStrictEqual([]);
+        expect(titles(piece('Patio', [1, 3], {}, ''), piece('Otro', [2], {}, ''))).toStrictEqual([]);
+    });
+
+    it('should be one again', () => {
+        const [one, other] = [piece('Patio', [1, 3, 4, 5, 6]), piece('Otro', [2, 7], { released: '1975', credits: 'Voz: Ana' })];
+
+        expect(joinAlbums([one.album, other.album])).toMatchObject({
+            ...{ title: 'Patio', type: 'album', released: '1975', credits: 'Voz: Ana' },
+            songs: [1, 2, 3, 4, 5, 6, 7].map((track) => ({ track })),
+        });
+    });
+
+    it('should tell the artists that are nearly another one', () => {
+        const albums = [piece('A', [1, 2], { artist: 'Trianna' }), piece('B', [1], { artist: 'Tria Na' }), piece('C', [1], { artist: 'Smash' })].map(
+            ({ album }) => ({ ...album, songs: album.songs.map((song) => ({ ...song, artists: [album.artist] })) }),
+        );
+
+        expect(findNewArtists(albums, ['Smash'])).toStrictEqual(['Trianna', 'Tria Na']);
+        expect(findTwins(albums, ['Smash'])).toStrictEqual([{ name: 'Tria Na', like: 'Trianna' }]);
+
+        const twins = findTwins(albums, ['Smash', { name: 'Triana', artist: 'Triana de Sevilla' }]);
+
+        expect(twins).toStrictEqual([
+            { name: 'Trianna', like: 'Triana de Sevilla' },
+            { name: 'Tria Na', like: 'Triana de Sevilla' },
+        ]);
+        expect(twinsOf(albums[1], twins)).toHaveLength(1);
+        expect(twinsOf(albums[2], twins)).toHaveLength(0);
     });
 });
 
@@ -231,5 +357,38 @@ describe('findWarnings', () => {
             'repeatedSong: a',
         ]);
         expect(codes([song('A', 1), song('B', 1, 2), song('C', 3, 2)])).toStrictEqual(['gap: 2-2']);
+    });
+
+    it('should say what the files and the folder say', () => {
+        const raw = (title: string, fileName: string, year = 2000, more: Partial<ISongDraft> = {}) => ({
+            ...{ ...song(title, 1), fileName, year, raw: { title }, auto: { title } },
+            ...more,
+        });
+        const album = {
+            ...{ artist: 'Triana', title: 'El patio', years: { folder: '1996', songs: '2000' } },
+            songs: [
+                raw('sol', '01 - Sol de invierno.mp3', 1996),
+                raw('Mi príncipes', '02 - Ni príncipes ni princesas.mp3', 2000, { disc: 2 }),
+                raw('Tu corazón', '03 - Triana - Tu corazon.mp3', 2000, { disc: 3 }),
+                // Written by hand
+                raw('Otra', '04 - Una más.mp3', 2000, { disc: 4, raw: { title: 'una' }, auto: { title: 'una' } } as never),
+            ],
+        } as IAlbumDraft;
+
+        expect(findWarnings(album)).toStrictEqual([
+            { code: 'released', what: '1996, 2000' },
+            { code: 'years', what: '2000 (3), 1996 (1)' },
+            { code: 'names', what: 'sol → Sol de invierno, Mi príncipes → Ni príncipes ni princesas' },
+        ]);
+        expect(findWarnings({ ...album, type: 'compilation' }).map(({ code }) => code)).not.toContain('years');
+    });
+
+    it('should say what does not sound well', () => {
+        const sounds = (kbps: number, khz: number, lossless = false) => ({ quality: { format: 'MP3', kbps, khz, lossless } });
+        const bad = Array.from({ length: 6 }, (_, index) => ({ ...song(`${index}`, index + 1), ...sounds(96, 44.1) }));
+
+        expect(findWarnings({ songs: [{ ...song('A', 1), ...sounds(128, 44.1) }, { ...song('B', 2), ...sounds(80, 48, true) }] })).toStrictEqual([]);
+        expect(findWarnings({ songs: [{ ...song('A', 1), ...sounds(320, 22.1) }] })).toMatchObject([{ code: 'quality' }]);
+        expect(findWarnings({ songs: bad })[0].what).toMatch(/^0 \(MP3 · 96 kbps · 44[.,]1 kHz\), .*, \+3$/);
     });
 });

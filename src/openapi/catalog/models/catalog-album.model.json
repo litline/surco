@@ -73,6 +73,17 @@
             "type": "string",
             "description": "It is deleted 30 days after this",
             "format": "date-time"
+        },
+        "note": {
+            "type": "string",
+            "description": "What is missing, or what is not clear. Listeners never see it"
+        },
+        "warnings": {
+            "type": "array",
+            "description": "What looks like a mistake. Nothing of this stops anybody",
+            "items": {
+                "$ref": "./warning.model.json"
+            }
         }
     },
     "required": [
@@ -87,6 +98,7 @@
         "missing",
         "unlabelled",
         "pending",
-        "updatedAt"
+        "updatedAt",
+        "warnings"
     ]
 }

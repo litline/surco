@@ -1,7 +1,7 @@
 import { IAlbumDraft, ISongDraft } from './album-draft.interface';
 import { CatalogName } from './catalog-name.interface';
 import { cleanSongs, toNames, withoutAlias } from './clean-songs.function';
-import { CLEAN_RULES, CleanRule, IAlias, ICleaning, ISongText } from './cleaning.interface';
+import { CLEAN_RULES, CleanRule, FILE_RULES, IAlias, ICleaning, ISongText, SAFE_RULES } from './cleaning.interface';
 import { inOrder } from './in-order.function';
 import { looseKeyOf } from './key-of.function';
 
@@ -67,9 +67,22 @@ export function applyCleaning(album: IAlbumDraft, cleaning: ICleaning, catalog: 
 
 /** In how many songs each rule finds something, also the ones that are off */
 export function countRules(album: IAlbumDraft, catalog: CatalogName[]): Map<CleanRule, number> {
-    const cleaned = clean(album, { ...(album.cleaning ?? NO_CLEANING), rules: CLEAN_RULES }, catalog);
+    const cleaning = album.cleaning ?? NO_CLEANING;
+    // With the names of the files there would be nothing left to clean in the titles: each one is counted apart
+    const rest = CLEAN_RULES.filter((rule) => !FILE_RULES.includes(rule) || cleaning.rules.includes(rule));
+    const count = (rules: CleanRule[], wanted: CleanRule[]) => {
+        const cleaned = clean(album, { ...cleaning, rules }, catalog);
 
-    return new Map(CLEAN_RULES.map((rule) => [rule, cleaned.filter(({ hits }) => hits.has(rule)).length]));
+        return wanted.map((rule): [CleanRule, number] => [rule, cleaned.filter(({ hits }) => hits.has(rule)).length]);
+    };
+
+    return new Map([
+        ...count(
+            rest,
+            CLEAN_RULES.filter((rule) => !FILE_RULES.includes(rule)),
+        ),
+        ...FILE_RULES.flatMap((rule) => count([...new Set([...SAFE_RULES, rule])], [rule])),
+    ]);
 }
 
 /** How many songs are not as they were read, without what is written by hand */

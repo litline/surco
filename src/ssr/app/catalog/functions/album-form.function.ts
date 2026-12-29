@@ -6,7 +6,7 @@ import { confirmedAliases } from '../../../../music/apply-cleaning.function';
 const DATE = /^\d{4}(-\d{2}(-\d{2})?)?$/;
 
 /** What the form shows of a record that there is */
-export function toDraft({ title, artist, type, released, license, credits, songs }: CatalogAlbumDetail): IAlbumDraft {
+export function toDraft({ title, artist, type, released, license, credits, note, songs }: CatalogAlbumDetail): IAlbumDraft {
     return {
         title,
         artist: artist.name,
@@ -14,6 +14,7 @@ export function toDraft({ title, artist, type, released, license, credits, songs
         released: released ?? '',
         license: license ?? '',
         credits: credits ?? '',
+        note: note ?? '',
         songs: songs.map(({ id, fileName, title: name, artists, disc, track, year, genres, moods, tags, duration }) => ({
             ...{ key: id, fileName, title: name, artists: artists.map((one) => one.name), disc, track, year },
             ...{ genres, moods, tags, duration },
@@ -42,7 +43,7 @@ const toAliases = (draft: IAlbumDraft) => {
 };
 
 export function toCreate(draft: IAlbumDraft, ids: string[], albumId?: string): AlbumCreate {
-    const { title, artist, type, released, license, credits, songs } = draft;
+    const { title, artist, type, released, license, credits, note = '', songs } = draft;
 
     return {
         title: title.trim(),
@@ -51,6 +52,7 @@ export function toCreate(draft: IAlbumDraft, ids: string[], albumId?: string): A
         ...(released.trim() && { released: released.trim() }),
         ...(license.trim() && { license: license.trim() }),
         ...(credits.trim() && { credits: credits.trim() }),
+        ...(note.trim() && { note: note.trim() }),
         ...(albumId && { albumId }),
         ...toAliases(draft),
         songs: songs.map((song, index) => toTrack(ids[index], song)),
@@ -64,6 +66,7 @@ export const toUpdate = (draft: IAlbumDraft): AlbumUpdate => ({
     released: draft.released.trim() || null,
     license: draft.license.trim() || null,
     credits: draft.credits.trim() || null,
+    note: draft.note?.trim() || null,
     ...toAliases(draft),
     // Without songs there is nothing to say about them
     ...(draft.songs.length && { songs: draft.songs.map((song) => toTrack(song.key, song)) }),

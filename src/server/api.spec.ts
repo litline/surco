@@ -32,6 +32,7 @@ describe('The API', () => {
                 return serve(
                     new CatalogController(guard, surco.catalog, surco.albums, surco.files, surco.check, {
                         ready: true,
+                        compare: async ({ title, artist, songs }) => ({ title, artist, songs: songs.map((song) => ({ track: 1, ...song })), url: 'http://music' }),
                         suggest: async (id: string) =>
                             id === ADA ? undefined : { title: 'B', artist: 'A', genres: ['Rock'], url: 'http://music' },
                     }),
@@ -161,7 +162,34 @@ describe('The API', () => {
         await expect(catalog.call('GET', `${path}/suggestion`)).resolves.toMatchObject({
             body: { suggestion: { title: 'B', genres: ['Rock'] } },
         });
+        const wanted = { title: 'B', artist: 'A', songs: [{ title: 'One', disc: 1, duration: 3 }] };
+        await expect(catalog.call('POST', '/catalog/edition', wanted)).resolves.toMatchObject({
+            body: { edition: { title: 'B', songs: [{ title: 'One', track: 1 }] } },
+        });
+        await expect(catalog.call('POST', '/catalog/edition', { ...wanted, songs: [] })).resolves.toMatchObject({ status: 400 });
         await expect(catalog.call('GET', `/catalog/albums/${ADA}/suggestion`)).resolves.toMatchObject({ status: 200, body: {} });
+    });
+
+    it('should only make new drafts with a key', async () => {
+        const { id } = await surco.record(['Uno']);
+        const enter = { handle: (_request: unknown, response: { locals: object }, next: () => void) => {
+            Object.assign(response.locals, { session: { id: 'key', user: { id: ADA, name: 'Ada' }, onlyDrafts: true } });
+            next();
+        } };
+        const { call } = await serve(
+            new CatalogController({ can: () => enter as never }, surco.catalog, surco.albums, surco.files, surco.check, {} as never),
+        );
+        const album = async (name: string) => ({
+            ...{ title: 'B', artist: 'A', type: 'album', songs: [surco.song(await surco.upload(name), 'One')] },
+        });
+
+        await expect(call('POST', '/catalog/albums', { ...(await album('1.mp3')), albumId: id })).resolves.toMatchObject({ status: 403 });
+        await expect(
+            call('POST', '/catalog/albums', { ...(await album('2.mp3')), aliases: [{ artist: 'A', other: 'B' }] }),
+        ).resolves.toMatchObject({ status: 403 });
+        await expect(call('POST', '/catalog/albums', await album('3.mp3'))).resolves.toMatchObject({
+            ...{ status: 201, body: { state: 'draft' } },
+        });
     });
 
     it('should say how many songs lack a genre or a year', async () => {

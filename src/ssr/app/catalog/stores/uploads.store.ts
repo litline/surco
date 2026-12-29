@@ -16,17 +16,26 @@ import { IAlbumDraft } from '../../../../music/album-draft.interface';
 import { applyCleaning, NO_CLEANING } from '../../../../music/apply-cleaning.function';
 import { toNames } from '../../../../music/clean-songs.function';
 import { ICleaning } from '../../../../music/cleaning.interface';
+import { renameArtist, setWord } from '../../../../music/change-songs.function';
+import { joinAlbums } from '../../../../music/find-pieces.function';
 import { inOrder } from '../../../../music/in-order.function';
 import { keyOf, looseKeyOf } from '../../../../music/key-of.function';
 import { readCover, readFacts } from '../../../../music/read-facts.function';
+import { isAudio, isImage, isWanted } from '../../../../music/is-music.function';
+import { openZips } from '../../../../music/open-zips.function';
 import { ISongFacts, NO_FACTS } from '../../../../music/song-facts.interface';
-import { IProposedAlbum, pickCover, toAlbums } from '../../../../music/to-albums.function';
+import { imagesOf, repeatedPrints, sortCovers } from '../../../../music/pick-cover.function';
+import { uniqueNames } from '../../../../music/split-artists.function';
+import { IProposedAlbum, toAlbums } from '../../../../music/to-albums.function';
+import { toMetadata } from '../../../../music/to-metadata.function';
 
 import { CommonTokens } from '@common/common.tokens';
 import { ConnectionService } from '@common/services/connection.service';
 import { inLanes } from '@common/functions/in-lanes.function';
 
 import { findMistakes, toCreate } from '../functions/album-form.function';
+import { checkDrafts } from '../functions/check-drafts.function';
+import { measureImage } from '../functions/measure-image.function';
 import { IPicked } from '../functions/pick-files.function';
 import { shrinkCover } from '../functions/shrink-cover.function';
 
@@ -40,8 +49,6 @@ const KNOWN = 100;
 /** How often the screen is painted, in ms: the parts say something hundreds of times per second */
 const PAINT = 250;
 
-const AUDIO = /\.(aac|aif|aiff|alac|flac|m4a|m4b|mka|mp3|mp4|oga|ogg|opus|wav|weba|wma)$/i;
-const IMAGE = /\.(avif|gif|jpe?g|png|webp)$/i;
 
 /** A file on its way, or that is already there */
 interface IStoredFile extends IPicked {
@@ -59,12 +66,37 @@ export interface ICoverChoice {
     /** Its file, and its address in this page */
     key: string;
     url: string;
+    name: string;
+    /** The folder where it was */
+    path: string;
+    /** It came inside of the first song */
+    inside?: boolean;
+    width: number;
+    height: number;
+    print?: string;
+    /** Nobody has to look at it to choose it */
+    sure: boolean;
+    /** The same one is in other records: it is of the program that made them */
+    icon?: boolean;
 }
+
+/** What is put in several records at once */
+export interface IChanges {
+    artist?: string;
+    genres: string[];
+    tags: string[];
+}
+
+const KINDS = ['genres', 'moods', 'tags'] as const;
 
 export interface IDraft {
     key: string;
     album: IAlbumDraft;
+    /** Where its songs were */
+    folders: string[];
     cover?: ICoverChoice;
+    /** All the images that were found, the best one first. The chosen one is one of them */
+    covers: ICoverChoice[];
     /** There is already one like it: its songs can go there */
     into?: { id: string; title: string };
     join: boolean;
@@ -108,15 +140,40 @@ export class UploadsStore {
     private readonly repeated = signal(0);
     private readonly seen = signal(new Map<string, IFileView>());
     private readonly finished = signal<{ id: string; title: string; published: boolean }[]>([]);
+    private readonly zip = signal<string | undefined>(undefined);
+    private readonly unopened = signal<string[]>([]);
 
     /** Records to look at before saving them */
     public readonly drafts = this.proposed.asReadonly();
     /** Reading what was chosen: a folder can have thousands of songs */
     public readonly reading = this.looking.asReadonly();
+    /** The zip that is being opened */
+    public readonly opening = this.zip.asReadonly();
+    /** Zips that could not be opened */
+    public readonly broken = this.unopened.asReadonly();
+    /** What there is to look at in each one, and the ones that seem to be the same record */
+    public readonly review = computed(() => checkDrafts(this.proposed().filter(canChange), this.catalog.artistNames()));
+    /** What is written in the ones that are not saved yet, to suggest it in the rest */
+    public readonly words = computed(() => {
+        const albums = this.proposed().map(({ album }) => album);
+        const songs = albums.flatMap((album) => album.songs);
+
+        return {
+            artists: uniqueNames(albums.map(({ artist }) => artist)),
+            ...(Object.fromEntries(KINDS.map((kind) => [kind, uniqueNames(songs.flatMap((song) => song[kind]))])) as Record<
+                (typeof KINDS)[number],
+                string[]
+            >),
+        };
+    });
     /** Files that were already in the catalogue */
     public readonly known = this.repeated.asReadonly();
-    /** The ones that were saved from this page, the last one first */
-    public readonly saved = this.finished.asReadonly();
+    /** The ones that were saved from this page, the last one first. `seen`, once people can listen to it */
+    public readonly saved = computed(() => {
+        const states = new Map(this.catalog.albums().map(({ id, state }) => [id, state]));
+
+        return this.finished().map((one) => ({ ...one, seen: states.get(one.id) === 'published' }));
+    });
     public readonly queueState = this.state.asReadonly();
     /** How each file goes, by its key and by its id */
     public readonly views = this.seen.asReadonly();
@@ -153,7 +210,13 @@ export class UploadsStore {
 
     /** Uploads what is new, goes on with what was left halfway, and proposes records with the rest */
     public async add(picked: IPicked[]) {
-        const music = picked.filter(({ file }) => isAudio(file) || isImage(file));
+        const { files, broken } = await openZips(picked, isWanted, (name) => this.zip.set(name)).finally(() =>
+            this.zip.set(undefined),
+        );
+
+        this.unopened.set(broken);
+
+        const music = files.filter(({ file }) => isAudio(file) || isImage(file));
         const chosen = music.filter((one) => !this.files.has(nameOf(one)));
 
         this.repeated.set(music.length - chosen.length);
@@ -201,27 +264,64 @@ export class UploadsStore {
     /** The same cleaning for every record. What each one knows of its own songs stays. Returns how to go back */
     public cleanAll({ rules, replacements }: ICleaning) {
         const artists = this.catalog.artistNames();
-        const before = this.proposed().filter(canChange);
 
-        for (const draft of before) {
-            const cleaning = { ...NO_CLEANING, ...draft.album.cleaning, rules, replacements };
+        return this.changeSome(
+            this.proposed().map(({ key }) => key),
+            (album) => applyCleaning(album, { ...NO_CLEANING, ...album.cleaning, rules, replacements }, artists),
+        );
+    }
 
-            this.change(draft.key, { album: applyCleaning(draft.album, cleaning, artists) });
+    /** The same in all of these. What each one had besides stays. Returns how to go back */
+    public changeAll(keys: string[], { artist, genres, tags }: IChanges) {
+        return this.changeSome(keys, (album) => {
+            const named = artist ? { ...renameArtist(album, album.artist, artist), artist } : album;
+            const words = [...genres.map((word) => ['genres', word] as const), ...tags.map((word) => ['tags', word] as const)];
+
+            return { ...named, songs: words.reduce((songs, [kind, word]) => setWord(songs, kind, word, true), named.songs) };
+        });
+    }
+
+    /** An artist that was written in another way, in all the records that have it */
+    public rename(from: string, to: string) {
+        return this.changeSome(
+            this.proposed().map(({ key }) => key),
+            (album) => renameArtist(album, from, to),
+        );
+    }
+
+    /** They were one record. The first one stays, with the songs of all of them */
+    public join(keys: string[]) {
+        const [first, ...rest] = keys.flatMap((key) => this.find(key) ?? []).filter(canChange);
+
+        if (!rest.length) {
+            return;
         }
 
-        return () =>
-            before
-                .filter(({ key }) => this.proposed().some((draft) => draft.key === key && canChange(draft)))
-                .forEach(({ key, album }) => this.change(key, { album }));
+        this.change(first.key, {
+            album: joinAlbums([first, ...rest].map(({ album }) => album)),
+            folders: [...new Set([first, ...rest].flatMap(({ folders }) => folders))],
+        });
+        rest.forEach((one) => this.leave(one.key, first.key));
     }
 
     public async setCover(key: string, file: File) {
         const path = `${this.find(key)?.album.title ?? ''}`;
         const one = { key: nameOf({ file, path }), file, path };
+        const known = this.find(key)?.covers.find((cover) => cover.key === one.key);
 
         this.files.set(one.key, this.files.get(one.key) ?? one);
-        this.forgetCover(key);
-        this.change(key, { cover: { key: one.key, url: URL.createObjectURL(file) } });
+
+        const cover = known ?? {
+            ...{ key: one.key, url: URL.createObjectURL(file), name: file.name, path, sure: true },
+            ...(await measureImage(file)),
+        };
+
+        this.change(key, { cover, covers: known ? this.find(key)!.covers : [cover, ...(this.find(key)?.covers ?? [])] });
+    }
+
+    /** Another one of the images that were found */
+    public chooseCover(key: string, cover?: ICoverChoice) {
+        this.change(key, { cover });
     }
 
     /** Only one of its songs. What had arrived of it goes away */
@@ -256,23 +356,29 @@ export class UploadsStore {
 
         if (left.length) {
             this.change(from, { album: { ...source!.album, songs: left } });
-
-            return;
-        }
-
-        if (target.cover) {
-            this.forgetCover(from);
         } else {
-            this.change(to, { cover: source!.cover });
+            this.leave(from, to);
         }
+    }
 
+    /** Its songs are already in the other one, and its images too: only the ones that it did not have */
+    private leave(from: string, to: string) {
+        const [source, target] = [this.find(from)!, this.find(to)!];
+        const there = new Map(target.covers.map((cover) => [cover.key, cover]));
+        const covers = [...target.covers, ...source.covers.filter(({ key }) => !there.has(key))];
+
+        source.covers.filter(({ key }) => there.has(key)).forEach(({ url }) => URL.revokeObjectURL(url));
+        this.change(to, {
+            covers,
+            cover: target.cover ?? (source.cover && covers.find(({ key }) => key === source.cover!.key)),
+        });
         this.proposed.update((drafts) => drafts.filter(({ key }) => key !== from));
     }
 
     public async discard(key: string) {
         const songs = this.find(key)?.album.songs ?? [];
 
-        this.forgetCover(key);
+        this.forgetCovers(key);
         this.proposed.update((drafts) => drafts.filter((draft) => draft.key !== key));
         await inLanes(songs, (song) => this.drop(song.key));
     }
@@ -303,7 +409,7 @@ export class UploadsStore {
             }
 
             this.finished.update((all) => [{ id, title: draft.album.title, published: publish }, ...all]);
-            this.forgetCover(key);
+            this.forgetCovers(key);
             this.proposed.update((drafts) => drafts.filter((one) => one.key !== key));
             // What was written now is suggested to the next one
             void Promise.all([this.catalog.refresh(), this.catalog.loadVocabulary()]).catch(() => {});
@@ -316,10 +422,10 @@ export class UploadsStore {
         }
     }
 
-    /** One after another: the first one that fails does not stop the rest */
-    public async saveAll(publish: boolean) {
+    /** One after another: the first one that fails does not stop the rest. `publish` are the ones that are not drafts */
+    public async saveAll(publish: string[]) {
         for (const { key } of this.drafts()) {
-            await this.save(key, publish);
+            await this.save(key, publish.includes(key));
         }
     }
 
@@ -347,6 +453,18 @@ export class UploadsStore {
         this.enqueue(known);
 
         return id;
+    }
+
+    /** Returns how to go back */
+    private changeSome(keys: string[], change: (album: IAlbumDraft) => IAlbumDraft) {
+        const before = this.proposed().filter((draft) => keys.includes(draft.key) && canChange(draft));
+
+        before.forEach(({ key, album }) => this.change(key, { album: change(album) }));
+
+        return () =>
+            before
+                .filter(({ key }) => this.proposed().some((draft) => draft.key === key && canChange(draft)))
+                .forEach(({ key, album }) => this.change(key, { album }));
     }
 
     private find(key: string) {
@@ -377,13 +495,9 @@ export class UploadsStore {
         }
     }
 
-    private forgetCover(key: string) {
-        const url = this.find(key)?.cover?.url;
-
-        if (url) {
-            URL.revokeObjectURL(url);
-            this.change(key, { cover: undefined });
-        }
+    private forgetCovers(key: string) {
+        this.find(key)?.covers.forEach(({ url }) => URL.revokeObjectURL(url));
+        this.change(key, { cover: undefined, covers: [] });
     }
 
     /** Which ones are already in Surco, by their place in the list */
@@ -423,8 +537,10 @@ export class UploadsStore {
             songs.map(({ key, file, path, facts }) => ({ key, name: file.name, path, facts: facts! })),
             names,
         );
-        const drafts = await inLanes(albums, async (proposed): Promise<IDraft> => {
-            const { folders: _folders, ...album } = proposed;
+        const covers = await this.findCovers(albums, images);
+        const drafts = albums.map((proposed): IDraft => {
+            const { folders, ...album } = proposed;
+            const found = covers.get(proposed)!;
             // It can say another name of who has it
             const owner = called.get(looseKeyOf(album.artist)) ?? album.artist;
             const into = this.catalog
@@ -438,8 +554,8 @@ export class UploadsStore {
 
             return {
                 key: `draft-${this.count++}`,
-                album,
-                cover: await this.findCover(proposed, images),
+                ...{ album, folders },
+                ...{ cover: found[0]?.sure ? found[0] : undefined, covers: found },
                 into: into && { id: into.id, title: into.title },
                 join: !!into,
                 saving: false,
@@ -449,34 +565,64 @@ export class UploadsStore {
         this.proposed.update((before) => [...before, ...drafts]);
     }
 
-    /** The one of its folder or, without it, the one that is inside of the first song */
-    private async findCover({ folders, songs, title }: IProposedAlbum, images: IStoredFile[]) {
-        const near = pickCover(
-            images.map((one) => ({ one, name: one.file.name, path: one.path })),
-            folders,
-        )?.one;
+    /**
+     * The images of the folders of each record, and the one that is inside of its first song, with the best one first. All
+     * of them at once: the same image in two records is of neither of them
+     */
+    private async findCovers(albums: IProposedAlbum[], images: IStoredFile[]) {
+        const sizes = new Map<string, ReturnType<typeof measureImage>>();
+        const measure = ({ key, file }: IStoredFile) => {
+            sizes.set(key, sizes.get(key) ?? measureImage(file));
 
-        if (near) {
-            return { key: near.key, url: URL.createObjectURL(near.file) };
-        }
+            return sizes.get(key)!;
+        };
+        const found = await inLanes(albums, async ({ folders, songs, title }) => {
+            const others = albums.map((album) => album.folders).filter((one) => one !== folders);
+            const inside = await this.readInside(songs[0].key, title);
+            const all = [...imagesOf(images, folders, others), ...(inside ? [inside] : [])];
 
-        const [first] = songs.map(({ key }) => this.files.get(key)!);
-        const inside = await readCover(first.file).catch(() => undefined);
+            return {
+                folders,
+                images: await inLanes(all, async (one) => ({
+                    ...{ key: one.key, name: one.file.name, path: one.path, inside: one === inside },
+                    ...(await measure(one)),
+                })),
+            };
+        });
+        const repeated = repeatedPrints([
+            ...found,
+            ...this.proposed().map((draft) => ({ folders: draft.folders, images: draft.covers })),
+        ]);
+
+        return new Map(
+            found.map(({ images: own }, index) => [
+                albums[index],
+                sortCovers(own, repeated)
+                    // What the browser can not open is not of any use
+                    .filter(({ width }) => width)
+                    .map((one): ICoverChoice => ({ ...one, url: URL.createObjectURL(this.files.get(one.key)!.file) })),
+            ]),
+        );
+    }
+
+    private async readInside(song: string, title: string) {
+        const { file: from, path } = this.files.get(song)!;
+        const inside = await readCover(from).catch(() => undefined);
 
         if (!inside) {
             return undefined;
         }
 
         // With the date of the song: choosing it again finds the same file
-        const file = new File([inside], `${title || first.file.name}.${inside.type.split('/')[1] ?? 'jpg'}`, {
+        const file = new File([inside], `${title || from.name}.${inside.type.split('/')[1] ?? 'jpg'}`, {
             type: inside.type,
-            lastModified: first.file.lastModified,
+            lastModified: from.lastModified,
         });
-        const one = { key: nameOf({ file, path: first.path }), file, path: first.path };
+        const one: IStoredFile = { key: nameOf({ file, path }), file, path };
 
         this.files.set(one.key, one);
 
-        return { key: one.key, url: URL.createObjectURL(file) };
+        return one;
     }
 
     private async idOf(one: IStoredFile) {
@@ -535,7 +681,7 @@ export class UploadsStore {
 
                 this.paint();
             },
-            () => this.catalog.refreshAlbumSoon(),
+            () => this.catalog.refreshSoon(),
         );
         this.waiting.push(one);
         this.next();
@@ -624,8 +770,6 @@ export class UploadsStore {
 
 /** What was already sent does not change with what is written here */
 export const canChange = ({ saving, savedAs }: IDraft) => !saving && !savedAs;
-const isAudio = ({ type, name }: File) => type.startsWith('audio/') || AUDIO.test(name);
-const isImage = ({ type, name }: File) => type.startsWith('image/') || IMAGE.test(name);
 /** The same file, chosen twice, has the same key */
 const nameOf = ({ file, path }: IPicked) => JSON.stringify([path, file.name, file.size, file.lastModified]);
 const isMoving = ({ current }: UploadTransfer) => ['waiting', 'working', 'finishing'].includes(current);
@@ -641,15 +785,4 @@ function viewOf(transfer: UploadTransfer): IFileView {
     const { status, failure, bytes, size } = transfer.view;
 
     return { status, failure, percent: Math.floor((bytes / (size || 1)) * 100) };
-}
-
-function toMetadata({ title, artists = [], album, duration }: Partial<ISongFacts> = {}) {
-    const short = (text?: string) => text?.slice(0, 300);
-
-    return {
-        ...(title && { title: short(title) }),
-        ...(artists.length && { artist: short(artists.join(', ')) }),
-        ...(album && { album: short(album) }),
-        ...(duration && { duration }),
-    };
 }

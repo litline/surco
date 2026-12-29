@@ -1,0 +1,32 @@
+{
+    "type": "object",
+    "description": "To upload from a program. It can only make drafts",
+    "properties": {
+        "id": {
+            "type": "string",
+            "format": "uuid"
+        },
+        "name": {
+            "type": "string"
+        },
+        "createdAt": {
+            "type": "string",
+            "format": "date-time"
+        },
+        "usedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The last time"
+        },
+        "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+        }
+    },
+    "required": [
+        "id",
+        "name",
+        "createdAt",
+        "expiresAt"
+    ]
+}

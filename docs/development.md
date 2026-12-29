@@ -15,9 +15,10 @@ To start it locally, see [Quick start](../README.md#quick-start).
 | `build:package`                       | `dist/package`: what other applications install as `@litline/surco`          |
 | `start:prod`                          | Runs the build                                                               |
 | `build:app`                           | Installers of the app in `dist/app`. Needs Docker                            |
+| `surco -- upload <folder>`             | Uploads a folder without a screen. [How](#upload-from-a-terminal)            |
 | `build:icons`                         | `src/fonts/icons.*`: the font of the icons, only with the ones in use        |
 | `build:relay`                         | `public/relay.wasm` and its code, from `native/relay`. Needs Docker          |
-| `test`                                | `test:server` (server, client and music, node) and `test:web` (Angular)      |
+| `test`                                | `test:server` (server, client, music and terminal, node) and `test:web` (Angular)      |
 | `test:coverage`                       | Both with coverage, 80% thresholds                                           |
 | `typecheck`                           | `tsc --noEmit`, including specs and mocks                                    |
 
@@ -28,6 +29,7 @@ To start it locally, see [Quick start](../README.md#quick-start).
 | `src/openapi/` | Contract of the API. The types are generated from it                                                   |
 | `src/package/` | Client of the API, the only place that knows it (`@package`). It is `@litline/surco`                    |
 | `src/music/`   | What a song says about itself, and how songs become records. The browser and the server use it         |
+| `src/cli/`     | The order that uploads from a terminal, over `src/music/` and `src/package/`                            |
 | `src/server/`  | Express + Inversify, one folder per module. `vitral/` is the only one that knows the API of Vitral     |
 | `src/ssr/`     | Angular with [Litline](https://github.com/litline/design), one folder per screen                       |
 | `native/`      | Rust: the `app`, its `link` through QUIC, its `relay` for the browsers, and what is only of `android`   |
@@ -70,6 +72,27 @@ commit both.
 **What changes in Vitral waits its turn.** A change is written in PostgreSQL first (`dirty`), and `SyncService` repeats
 the calls to Vitral until both are equal. So a change is never lost because Vitral is down: the record says that it is
 waiting.
+
+## Upload from a terminal
+
+Make a key in "Subir música" → "Subir desde un terminal". Then, from this folder:
+
+```sh
+export SURCO_URL=https://surco.example.com
+read -rs SURCO_KEY && export SURCO_KEY
+npm run surco -- upload ~/Music/Triana --draft
+```
+
+| Option      | What it does                                                    |
+| ----------- | --------------------------------------------------------------- |
+| `--draft`   | Everything is a draft. It is always like this, also without it  |
+| `--join`    | Joins the pieces that seem to be only one record                |
+| `--dry-run` | Only says what it would do                                      |
+
+It ends with `1` when something could not be uploaded: run it again and it goes on. Node has no WebRTC, so it uses
+`node-datachannel`, as Vitral does: this machine has to reach the transfer service directly.
+
+**A key only opens the routes of `key-routes.const.ts`.** A new route is closed for keys until it is written there.
 
 ## The app
 

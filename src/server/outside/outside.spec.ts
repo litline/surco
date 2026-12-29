@@ -172,6 +172,51 @@ describe('Who knows about music', () => {
         expect(fetching).toHaveBeenCalledTimes(3);
     });
 
+    it('should choose the edition by its songs', async () => {
+        vi.useFakeTimers();
+        const release = (id: number, changes = {}) => ({
+            ...{ id: `${ID}${id}`, title: 'El patio', status: 'Official', 'track-count': 2, 'artist-credit': credit('Triana') },
+            ...changes,
+        });
+        const media = (...lengths: (number | null)[]) => [
+            { position: 1, tracks: lengths.map((length, index) => ({ position: index + 1, title: `Song ${index}`, length })) },
+        ];
+        const { sources, fetching } = getSources(
+            answer({
+                releases: [
+                    release(1, { 'track-count': 9 }),
+                    release(2, { title: 'Otro' }),
+                    release(3, { 'artist-credit': credit('Smash') }),
+                    release(4, { status: 'Bootleg' }),
+                    release(5),
+                ],
+            }),
+            answer(release(5, { media: media(100_000, 500_000), date: '1990', 'release-group': { 'first-release-date': '1975-04' } })),
+            answer(release(4, { status: 'Bootleg', media: media(200_400, null), date: '1980' })),
+            answer(release(1, { media: media(1000, 1000, 1000) })),
+            answer({}),
+        );
+        const songs = [
+            { title: 'Uno', disc: 1, track: 1, duration: 201 },
+            { title: 'Song 1', disc: 1, track: 2, duration: 300 },
+        ];
+        const found = expect(sources.edition({ title: 'El patio', artists: ['Triana'], songs })).resolves.toStrictEqual({
+            ...{ title: 'El patio', artist: 'Triana', released: '1980', official: false, url: `https://musicbrainz.org/release/${ID}4` },
+            songs: [
+                { title: 'Song 0', disc: 1, track: 1, duration: 200 },
+                { title: 'Song 1', disc: 1, track: 2 },
+            ],
+        });
+        await vi.advanceTimersByTimeAsync(10_000);
+        await found;
+        // Never the ones of others, and only some
+        expect(fetching.mock.calls.slice(1).map(([url]) => url.split('/release/')[1][35])).toStrictEqual(['5', '4', '1']);
+
+        const none = expect(sources.edition({ title: 'El patio', artists: ['Triana'], songs })).resolves.toBeUndefined();
+        await vi.advanceTimersByTimeAsync(5000);
+        await none;
+    });
+
     it('should say genres and who is like who', async () => {
         const row = (what: string, genre: string, lang: string) => ({
             ...{ artist: { value: `${ID}1` }, what: { value: what }, genre: { value: genre, 'xml:lang': lang } },
@@ -216,6 +261,7 @@ describe('What is said outside', () => {
             ),
             recordOf: vi.fn().mockResolvedValue(PATIO),
             record: vi.fn().mockResolvedValue(undefined),
+            edition: vi.fn().mockResolvedValue(undefined),
             genresOf: vi.fn().mockResolvedValue(new Map()),
             like: vi.fn().mockResolvedValue([]),
             ...more,
@@ -307,6 +353,26 @@ describe('What is said outside', () => {
         await outside.learn();
         await expect(outside.suggest(id)).resolves.toBeUndefined();
         expect(sources.ownersOf).not.toHaveBeenCalled();
+    });
+
+    it('should compare a record that is not here yet, by all the names of its artist', async () => {
+        await publish('El patio', 'Triana');
+        await database.query(
+            `insert into artist_names (artist_id, name, key) select id, 'Los Triana', 'los triana' from artists where name = 'Triana'`,
+        );
+        const edition = { title: 'Hijos del agobio', artist: 'Triana', songs: [], url: 'http://music' };
+        const { outside, sources } = getOutside({ edition: vi.fn().mockResolvedValue(edition) });
+        const wanted = { title: 'Hijos del agobio', artist: 'TRIANA', songs: [{ title: 'Uno', disc: 1 }] };
+
+        await expect(outside.compare(wanted)).resolves.toBe(edition);
+        expect(sources.edition).toHaveBeenCalledWith({ ...wanted, artist: undefined, artists: ['Triana', 'Los Triana'] });
+        await outside.compare({ ...wanted, artist: 'Smash' });
+        expect(sources.edition.mock.calls[1][0].artists).toStrictEqual(['Smash']);
+        await expect(outside.compare({ ...wanted, artist: 'Varios artistas' })).resolves.toBeUndefined();
+        expect(sources.edition).toHaveBeenCalledTimes(2);
+        sources.edition.mockRejectedValue(new Error('No'));
+        await expect(outside.compare(wanted)).rejects.toMatchObject({ status: 503 });
+        await expect(getOutside({ ready: false }).outside.compare(wanted)).resolves.toBeUndefined();
     });
 
     it('should say what could be written on a record, as it is written here', async () => {

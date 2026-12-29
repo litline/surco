@@ -7,9 +7,9 @@ import { IHTTPMiddleware } from '../../crosscutting/http-server/interfaces';
 import { ICurrentSession } from '../interfaces';
 
 /** What is of everybody. Lists, favourites and what is listened to are of each one: they are never written */
-const SHARED = /^\/api\/(catalog|uploads)(\/|$)/;
+const SHARED = /^\/api\/(catalog|keys|uploads)(\/|$)/;
 /** They change nothing by themselves */
-const QUESTIONS = ['uploads.known', 'catalog.check'];
+const QUESTIONS = ['uploads.known', 'catalog.check', 'catalog.edition'];
 const VERBS: Record<string, string> = { POST: 'create', PUT: 'set', PATCH: 'update', DELETE: 'delete' };
 
 /** Who changes the catalogue, in the logs, once it is known how it ended. With the same fields as Bia */
@@ -41,6 +41,7 @@ export class Audit implements IHTTPMiddleware {
             this.logger.audit(`${action} ${outcome}`, {
                 ...{ action, outcome, status, method, path },
                 actor_id: session?.user.id,
+                ...(session?.onlyDrafts && { key_id: session.id }),
                 target_id: params['id'],
                 // Their names, and not what they say
                 ...(body && typeof body === 'object' && { changed: Object.keys(body).join(',') || undefined }),
@@ -58,7 +59,7 @@ function actionOf(method: string, path: string) {
     const parts = path.split('/').filter(Boolean).slice(1);
     const names = parts.filter((part) => !ID.test(part)).map((part) => part.replace(/[^\w-]/g, '').slice(0, 30));
     // What is done to one is already a verb
-    const said = method === 'POST' && (names.length < parts.length || ['known', 'check'].includes(names.at(-1)!));
+    const said = method === 'POST' && (names.length < parts.length || ['known', 'check', 'edition'].includes(names.at(-1)!));
 
     return [...names, ...(said ? [] : [VERBS[method]])].join('.');
 }

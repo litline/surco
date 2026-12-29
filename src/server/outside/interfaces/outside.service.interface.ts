@@ -1,4 +1,4 @@
-import { AlbumType, Suggestion } from '../../../package';
+import { AlbumType, Edition, EditionQuery, Suggestion } from '../../../package';
 
 /** A record as MusicBrainz has it */
 export interface IFound {
@@ -24,6 +24,11 @@ export interface IOwner {
     release: string;
 }
 
+/** With all its songs */
+export interface IWantedEdition extends IWanted {
+    songs: EditionQuery['songs'];
+}
+
 /** Who knows about music. None of them asks who we are, except for an address to write to */
 export interface ISourcesService {
     /** There is an address to give */
@@ -34,6 +39,8 @@ export interface ISourcesService {
     recordOf(release: string): Promise<IFound | undefined>;
     /** By its name: the one that is the same without any doubt */
     record(wanted: IWanted): Promise<IFound | undefined>;
+    /** The one that is most like it, with its songs */
+    edition(wanted: IWantedEdition): Promise<Edition | undefined>;
     /** Of many artists at once. Each genre, with its name in English and in Spanish */
     genresOf(artists: string[]): Promise<Map<string, string[][]>>;
     /** Who is listened to by the same people */
@@ -47,4 +54,6 @@ export interface IOutsideService {
     learn(): Promise<void>;
     /** What could be written on a record */
     suggest(albumId: string): Promise<Suggestion | undefined>;
+    /** The edition that a record is, although it is not in the catalogue yet */
+    compare(album: EditionQuery): Promise<Edition | undefined>;
 }

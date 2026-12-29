@@ -1,8 +1,6 @@
-export interface IPicked {
-    file: File;
-    /** Folders where it was, from the one that was chosen: `Triana/El patio` */
-    path: string;
-}
+import { IMusicFile } from '../../../../music/music-file.interface';
+
+export type IPicked = IMusicFile;
 
 /** Of `Triana/El patio/01.flac`, only the folders */
 export const folderOf = (path: string) => path.split('/').slice(0, -1).join('/');

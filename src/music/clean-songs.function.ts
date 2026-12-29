@@ -4,6 +4,7 @@ import { looseKeyOf } from './key-of.function';
 import { toReader } from './read-pattern.function';
 import { splitArtists, uniqueNames } from './split-artists.function';
 import { stripAds } from './strip-ads.function';
+import { bareName, compareWithFile, isOwn, titleOfFile } from './title-of-file.function';
 
 export interface ISongToClean extends ISongText {
     fileName: string;
@@ -93,9 +94,44 @@ export function splitTitleByDash(title: string): string[] {
     return [...pieces, title.slice(start)].map((piece) => piece.trim()).filter(Boolean);
 }
 
-/** `Track 7` is not a title. The name of the file may have one, and it also knows better which one it is */
-function nameSongs({ works }: IContext) {
+/** What the file says, without what the record already does */
+const inFile = ({ file, artists, track }: IWork, { artist, album }: IContext) =>
+    titleOfFile(file, { artist, title: album, artists, track });
+
+/** Nobody has corrected them: all of them are called as their files */
+function takeFiles(context: IContext) {
+    for (const work of context.works) {
+        const { title, track } = inFile(work, context) ?? {};
+
+        if (title) {
+            work.track = NO_TITLE.test(work.title) ? (track ?? work.track) : (work.track ?? track);
+            write(work, 'files', title);
+        }
+    }
+}
+
+/**
+ * `Track 7` is not a title, and neither is the same one in nearly every song. The name of the file may have one, and it
+ * also knows better which one it is
+ */
+function nameSongs(context: IContext) {
+    const { works } = context;
+    const times = new Map<string, number>();
+
+    works.forEach(({ title }) => times.set(looseKeyOf(title), (times.get(looseKeyOf(title)) ?? 0) + 1));
+
     for (const work of works) {
+        if (isMost(times.get(looseKeyOf(work.title))!, works.length)) {
+            const { title, track } = inFile(work, context) ?? {};
+
+            if (title) {
+                write(work, 'unnamed', title);
+                work.track = track ?? work.track;
+            }
+
+            continue;
+        }
+
         const [found, number] = NUMBER.exec(work.file) ?? [];
         const title = work.file.slice(found?.length ?? 0);
 
@@ -218,13 +254,6 @@ function takeArtists({ works, artist, album, known }: IContext) {
     }
 }
 
-/** `Nega` is `El Nega` */
-const isOwn = (own: Set<string>, name: string) => {
-    const key = looseKeyOf(name);
-
-    return own.has(key) || (key.length > 3 && [...own].some((one) => /^(?:el|la|los|las|the)/.test(one) && one.endsWith(key)));
-};
-
 /** `el hijo adoptado de jacques me`. The name of the file can have the rest */
 function completeTitles({ works }: IContext) {
     for (const work of works) {
@@ -240,6 +269,17 @@ function completeTitles({ works }: IContext) {
             if (whole && /\p{L}/u.test(looseKeyOf(whole).slice(key.length))) {
                 write(work, 'cut', whole);
             }
+        }
+    }
+}
+
+/** `sol`, in `01 - Sol de invierno.mp3` */
+function takeLonger(context: IContext) {
+    for (const work of context.works) {
+        const { title } = inFile(work, context) ?? {};
+
+        if (title && compareWithFile(work.title, title, work.raw) === 'more') {
+            write(work, 'longer', title);
         }
     }
 }
@@ -413,6 +453,7 @@ export function toReplacer({ find, by, regex }: IReplacement): ((title: string) 
 }
 
 const STEPS: [CleanRule, (context: IContext) => void][] = [
+    ['files', takeFiles],
     ['unnamed', nameSongs],
     [
         'ads',
@@ -429,6 +470,7 @@ const STEPS: [CleanRule, (context: IContext) => void][] = [
     // `Triana - 04 - Sé de un lugar`: it was behind the artist
     ['number', takeNumbers],
     ['cut', completeTitles],
+    ['longer', takeLonger],
     ['guests', takeGuests],
     ['aliases', takeAliases],
     ['split', splitTogether],
@@ -458,10 +500,7 @@ export function cleanSongs(
 ): ICleanedSong[] {
     const read = pattern && toReader(pattern);
     const works = songs.map(({ fileName, ...text }): IWork => {
-        const file = fileName
-            .replace(/\.[a-z0-9]{2,5}$/i, '')
-            .replace(/_/g, ' ')
-            .trim();
+        const file = bareName(fileName);
 
         return {
             ...text,

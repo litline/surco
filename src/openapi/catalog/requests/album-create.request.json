@@ -65,6 +65,11 @@
                 ],
                 "additionalProperties": false
             }
+        },
+        "note": {
+            "type": "string",
+            "description": "Only for who keeps the catalogue",
+            "maxLength": 2000
         }
     },
     "required": [

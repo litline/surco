@@ -1,8 +1,9 @@
 import { Request, Response } from 'express';
 import { inject, injectable } from 'inversify';
 
-import { AuthTokens, IGuard } from '../../auth';
+import { AuthTokens, ICurrentSession, IGuard } from '../../auth';
 import { currentUser } from '../../auth/functions/current-user.function';
+import { forbidden } from '../../crosscutting/common/errors/http-error';
 import { ValidateBody, ValidateParams } from '../../crosscutting/common/middlewares';
 import { ID_PARAMS } from '../../crosscutting/common/schemas/id-params.schema';
 import {
@@ -21,6 +22,7 @@ import {
     ALBUM_STATE,
     ALBUM_UPDATE,
     COVER,
+    EDITION,
     TRACK_STATE,
 } from '../consts/schemas.const';
 import { IAlbumService, ICatalogService, ICheckService, IFileService } from '../interfaces/services.interface';
@@ -40,7 +42,7 @@ export class CatalogController implements IHTTPController {
         @inject(CatalogTokens.IAlbumService) private readonly albumService: IAlbumService,
         @inject(CatalogTokens.IFileService) private readonly fileService: IFileService,
         @inject(CatalogTokens.ICheckService) private readonly checkService: Pick<ICheckService, 'compare'>,
-        @inject(OutsideTokens.IOutsideService) outside: Pick<IOutsideService, 'ready' | 'suggest'>,
+        @inject(OutsideTokens.IOutsideService) outside: Pick<IOutsideService, 'compare' | 'ready' | 'suggest'>,
     ) {
         const { GET, POST, PUT, PATCH, DELETE } = EHTTPMethod;
         const albums = this.albumService;
@@ -56,6 +58,12 @@ export class CatalogController implements IHTTPController {
                 suggestions: outside.ready,
             })),
             this.route(POST, '/check', () => this.checkService.compare()),
+            this.route(
+                POST,
+                '/edition',
+                async ({ body }) => ({ edition: await outside.compare(body) }),
+                EDITION,
+            ),
             {
                 method: POST,
                 path: '/albums',
@@ -87,6 +95,11 @@ export class CatalogController implements IHTTPController {
     }
 
     public async create({ body }: Request, response: Response) {
+        // What there is, and who is who, are changed by somebody who sees it
+        if ((response.locals['session'] as ICurrentSession).onlyDrafts && (body.albumId || body.aliases)) {
+            throw forbidden('A key can only make new drafts');
+        }
+
         const id = await this.albumService.create(currentUser(response).id, body);
 
         await new CreatedHTTPResponse(await this.catalogService.album(id)).reply(response);

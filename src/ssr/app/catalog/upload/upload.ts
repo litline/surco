@@ -1,11 +1,13 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 
 import { TranslocoPipe } from '@jsverse/transloco';
 
 import { LlAlert } from '@litline/design/alert';
 import { LlButton, LlIconButton } from '@litline/design/button';
 import { LlCheckbox } from '@litline/design/checkbox';
+import { LlDialog } from '@litline/design/dialog';
 import { LlDroppedFile, LlDropTarget } from '@litline/design/dropzone';
 import { LlGlyph } from '@litline/design/glyph';
 import { LlIcon } from '@litline/design/icon';
@@ -18,13 +20,17 @@ import { JoinPipe } from '@common/pipes/join.pipe';
 import { FeedbackService } from '@common/services/feedback.service';
 
 import { ICleaning } from '../../../../music/cleaning.interface';
-import { findWarnings } from '../../../../music/find-warnings.function';
+import { findNewArtists, ITwin } from '../../../../music/find-twins.function';
+import { uniqueNames } from '../../../../music/split-artists.function';
 
 import { AlbumEditor } from '../components/album-editor/album-editor';
+import { BatchEditor } from '../components/batch-editor/batch-editor';
+import { KeysDialog } from '../components/keys-dialog/keys-dialog';
+import { IPublishing, PublishDialog } from '../components/publish-dialog/publish-dialog';
 import { UploadState } from '../components/upload-state/upload-state';
 import { folderOf, IPicked, pickFiles } from '../functions/pick-files.function';
 import { CatalogStore } from '../stores/catalog.store';
-import { canChange, IDraft, UploadsStore } from '../stores/uploads.store';
+import { canChange, ICoverChoice, IChanges, IDraft, UploadsStore } from '../stores/uploads.store';
 
 /** The ones that the user can solve, or has to know */
 const FAILURES = ['mistakes', 'QUOTA_EXCEEDED', 'STORAGE_FULL', 'FILE_TOO_LARGE', 'SONG_IN_USE', 'IN_TRASH'];
@@ -36,6 +42,7 @@ const FAILURES = ['mistakes', 'QUOTA_EXCEEDED', 'STORAGE_FULL', 'FILE_TOO_LARGE'
         ...LL_MENU,
         AlbumCover,
         AlbumEditor,
+        BatchEditor,
         BytesPipe,
         JoinPipe,
         LlAlert,
@@ -55,6 +62,7 @@ const FAILURES = ['mistakes', 'QUOTA_EXCEEDED', 'STORAGE_FULL', 'FILE_TOO_LARGE'
     host: { '(window:appdrag)': 'dragInApp($event)' },
 })
 export class UploadPage {
+    private readonly dialog = inject(LlDialog);
     private readonly feedback = inject(FeedbackService);
 
     protected readonly catalog = inject(CatalogStore);
@@ -64,10 +72,38 @@ export class UploadPage {
     protected readonly savingAll = signal(false);
     /** Something is being dragged over the app of Linux */
     protected readonly over = signal(false);
+    /** Reading what was chosen */
+    protected readonly busy = computed(() => !!this.uploads.reading() || !!this.uploads.opening());
+    /** The ones that are changed at once. Only of the ones that are still there */
+    protected readonly chosen = linkedSignal<string[], string[]>({
+        source: () => this.uploads.drafts().filter(canChange).map(({ key }) => key),
+        computation: (keys, before) => (before?.value ?? []).filter((key) => keys.includes(key)),
+    });
+    protected readonly allChosen = computed(
+        () => !!this.chosen().length && this.chosen().length === this.uploads.drafts().filter(canChange).length,
+    );
+    /** What is already in the catalogue, and in the records of this page */
+    protected readonly known = computed(() => {
+        const [there, words] = [this.catalog.vocabulary(), this.uploads.words()];
+
+        return {
+            artists: uniqueNames([...there.artists, ...words.artists]),
+            genres: uniqueNames([...there.genres, ...words.genres]),
+            tags: uniqueNames([...there.tags, ...words.tags]),
+        };
+    });
+    /** The ones that seem to be only one */
+    protected readonly pieces = computed(() =>
+        this.uploads.review().groups.map((group) => ({
+            keys: group.map(({ key }) => key),
+            title: group[0].album.title,
+            names: group.map(({ album }) => `${album.title} (${album.songs.length})`).join(' · '),
+        })),
+    );
     protected readonly rows = computed(() =>
         this.uploads.drafts().map((draft) => ({
             ...draft,
-            warnings: findWarnings(draft.album).length + (draft.cover ? 0 : 1),
+            ...(this.uploads.review().checked.get(draft.key) ?? { warnings: [], twins: [] }),
             problem: draft.failure && (FAILURES.includes(draft.failure) ? draft.failure : 'UNKNOWN'),
         })),
     );
@@ -83,7 +119,7 @@ export class UploadPage {
     /** In the app of Linux nothing arrives with what is left: the app says it, and gives it to whoever asks for a folder */
     protected async dragInApp(event: Event) {
         const { detail } = event as CustomEvent<'over' | 'out' | 'drop'>;
-        const free = !this.uploads.reading();
+        const free = !this.busy();
 
         this.over.set(free && detail === 'over');
 
@@ -103,6 +139,40 @@ export class UploadPage {
         if (image) {
             await this.uploads.setCover(key, image.file);
         }
+    }
+
+    protected chooseCover(key: string, cover: ICoverChoice, isChosen: boolean) {
+        this.uploads.chooseCover(key, isChosen ? undefined : cover);
+    }
+
+    protected openKeys() {
+        this.dialog.open(KeysDialog);
+    }
+
+    protected hasIcon({ covers }: IDraft) {
+        return covers.some(({ icon }) => icon);
+    }
+
+    protected choose(key: string, on: boolean) {
+        this.chosen.update((keys) => (on ? [...keys, key] : keys.filter((one) => one !== key)));
+    }
+
+    protected chooseAll(on: boolean) {
+        this.chosen.set(on ? this.uploads.drafts().filter(canChange).map(({ key }) => key) : []);
+    }
+
+    protected changeChosen(changes: IChanges) {
+        this.feedback.done('uploads.batch.done', { count: this.chosen().length }, this.uploads.changeAll(this.chosen(), changes));
+        this.chosen.set([]);
+    }
+
+    protected rename({ name, like }: ITwin) {
+        this.feedback.done('uploads.renamed', { name, like }, this.uploads.rename(name, like));
+    }
+
+    protected join(keys: string[]) {
+        this.uploads.join(keys);
+        this.open.set(keys[0]);
     }
 
     protected cleanAll(cleaning: ICleaning) {
@@ -130,16 +200,35 @@ export class UploadPage {
         }
     }
 
-    protected async saveAll() {
-        const count = this.uploads.drafts().length;
+    /** Nobody publishes what has something to look at without having read it */
+    protected async publishAll() {
+        const rows = this.rows();
+        const warned = rows
+            .filter(({ warnings }) => warnings.length)
+            .map(({ key, album, warnings }) => ({ key, title: album.title, warnings }));
+        const data: IPublishing = {
+            ...{ count: rows.length, warned },
+            artists: findNewArtists(
+                rows.map(({ album }) => album),
+                this.catalog.artistNames(),
+            ),
+        };
+        const answer = await firstValueFrom(this.dialog.open<'all' | 'clean'>(PublishDialog, { data }).closed);
 
-        if (await this.feedback.confirm('uploads.all', { count }, null)) {
-            this.savingAll.set(true);
-            await this.uploads.saveAll(true);
-            this.savingAll.set(false);
-            // The rest are already saved
-            this.open.set(this.uploads.drafts().find(({ failure }) => failure)?.key);
+        if (answer) {
+            const left = new Set(answer === 'clean' ? warned.map(({ key }) => key) : []);
+
+            await this.saveAll(rows.flatMap(({ key }) => (left.has(key) ? [] : key)));
         }
+    }
+
+    /** The ones that are not in `publish` are drafts */
+    protected async saveAll(publish: string[] = []) {
+        this.savingAll.set(true);
+        await this.uploads.saveAll(publish);
+        this.savingAll.set(false);
+        // The rest are already saved
+        this.open.set(this.uploads.drafts().find(({ failure }) => failure)?.key);
     }
 
     protected async discard({ key, album }: IDraft) {
@@ -158,7 +247,7 @@ export class UploadPage {
             // With only one there is nothing to choose
             if (drafts.length === 1 && !before) {
                 this.open.set(drafts[0].key);
-            } else if (drafts.length === before && !this.uploads.known() && !this.uploads.progress()) {
+            } else if (drafts.length === before && !this.uploads.known() && !this.uploads.progress() && !this.uploads.broken().length) {
                 this.feedback.refuse('uploads.nothing');
             }
         }

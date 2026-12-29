@@ -1,11 +1,13 @@
 /** What can be cleaned. Each one can be turned on and off, and the rest stay as they were */
 export type CleanRule =
+    | 'files'
     | 'unnamed'
     | 'ads'
     | 'underscores'
     | 'number'
     | 'artist'
     | 'cut'
+    | 'longer'
     | 'aliases'
     | 'guests'
     | 'split'
@@ -61,5 +63,11 @@ export interface ICleaning {
 
 /** What is right nearly always. The rest is chosen by who looks at it */
 export const SAFE_RULES: CleanRule[] = ['unnamed', 'ads', 'underscores', 'number', 'artist', 'cut', 'aliases'];
+/** They write what the file says instead of what the song says */
+export const FILE_RULES: CleanRule[] = ['longer', 'files'];
 /** In the order in which they are shown */
-export const CLEAN_RULES: CleanRule[] = [...SAFE_RULES, 'guests', 'split', 'credits', 'capitals', 'names'];
+export const CLEAN_RULES: CleanRule[] = [
+    ...SAFE_RULES,
+    ...FILE_RULES,
+    ...(['guests', 'split', 'credits', 'capitals', 'names'] as const),
+];

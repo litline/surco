@@ -1,0 +1,52 @@
+{
+    "post": {
+        "tags": [
+            "Catalogue"
+        ],
+        "operationId": "findEdition",
+        "summary": "The edition of MusicBrainz that is most like a record, by its songs. Only its title and its artist are sent to it",
+        "requestBody": {
+            "required": true,
+            "content": {
+                "application/json": {
+                    "schema": {
+                        "$ref": "../requests/edition.request.json"
+                    }
+                }
+            }
+        },
+        "responses": {
+            "200": {
+                "description": "Done",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "edition": {
+                                    "$ref": "../models/edition.model.json"
+                                }
+                            },
+                            "description": "Empty when it does not have it"
+                        }
+                    }
+                }
+            },
+            "400": {
+                "$ref": "../../common/responses/bad-request.response.json"
+            },
+            "401": {
+                "$ref": "../../common/responses/unauthorized.response.json"
+            },
+            "403": {
+                "$ref": "../../common/responses/forbidden.response.json"
+            },
+            "503": {
+                "$ref": "../../common/responses/unavailable.response.json"
+            },
+            "500": {
+                "$ref": "../../common/responses/internal-server-error.response.json"
+            }
+        }
+    }
+}

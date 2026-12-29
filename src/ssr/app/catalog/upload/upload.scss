@@ -1,3 +1,5 @@
+@use '@litline/design' as ll;
+
 // As the design system does where the browser says it
 .dragged {
     outline: 1.5px solid var(--ll-app);
@@ -53,6 +55,52 @@ main {
     grid-template-columns: 56px minmax(0, 1fr) auto;
     align-items: center;
     gap: var(--ll-space-md);
+}
+
+/* With a box to choose it with others */
+.draft__row--many {
+    grid-template-columns: auto 56px minmax(0, 1fr) auto;
+}
+
+.pieces {
+    margin-bottom: 12px;
+}
+
+.batch {
+    padding-block: 4px 12px;
+}
+
+.covers {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+    gap: 8px;
+    width: 100%;
+
+    button {
+        display: grid;
+        gap: 2px;
+        padding: 4px;
+        border: 1px solid var(--ll-rule);
+        border-radius: var(--ll-radius);
+        background: none;
+        color: inherit;
+        cursor: pointer;
+
+        &[aria-pressed='true'] {
+            border-color: var(--ll-app);
+            outline: 1px solid var(--ll-app);
+        }
+
+        &:focus-visible {
+            @include ll.focused;
+        }
+    }
+
+    img {
+        width: 100%;
+        aspect-ratio: 1;
+        object-fit: contain;
+    }
 }
 
 .draft__name {
@@ -121,6 +169,10 @@ main {
 @media (max-width: 767px) {
     .draft__row {
         grid-template-columns: 56px minmax(0, 1fr);
+    }
+
+    .draft__row--many {
+        grid-template-columns: auto 56px minmax(0, 1fr);
     }
 
     .draft__buttons {

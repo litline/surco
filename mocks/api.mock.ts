@@ -46,6 +46,7 @@ export function getApi() {
             update: no(),
             setState: no(),
             setCover: no(),
+            edition: no(),
             suggestion: no(),
             withdrawTrack: no(),
             deleteFile: no(),
@@ -55,6 +56,7 @@ export function getApi() {
             setNames: no(),
         },
         uploads: { known: vi.fn().mockResolvedValue([]), create: no(), complete: no(), cancel: no() },
+        keys: { list: vi.fn().mockResolvedValue([]), create: no(), delete: no() },
         connections: { settings: no(), connect: no(), node: no() },
         sharing: {
             stats: no(),
@@ -89,6 +91,7 @@ export const PATIO: CatalogAlbumDetail = {
     missing: 0,
     unlabelled: 2,
     pending: false,
+    warnings: [{ code: 'cover', what: '' }],
     updatedAt: '2026-12-01T10:00:00.000Z',
     songs: [
         {

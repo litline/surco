@@ -1,0 +1,19 @@
+{
+    "allOf": [
+        {
+            "$ref": "./upload-key.model.json"
+        },
+        {
+            "type": "object",
+            "properties": {
+                "key": {
+                    "type": "string",
+                    "description": "It is never shown again"
+                }
+            },
+            "required": [
+                "key"
+            ]
+        }
+    ]
+}

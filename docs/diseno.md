@@ -45,6 +45,7 @@ El modelo de permisos es el mismo, sin espacios de nombres nuevos en Keto. Se re
 
 - **Tener cuenta no basta.** Sin `use`, Surco dice que falta la invitación.
 - **Curar y subir son dos permisos.** Quien solo cura ordena y etiqueta lo que hay, pero no puede meter canciones: lo comprueba el servidor por el tipo y por el nombre del fichero, no solo la pantalla.
+- **Un programa entra con una clave**, en `authorization: Bearer surco_…`, y con ella [solo puede subir y crear borradores](#subir-sin-pantalla).
 - **Nada por disco ni por canción en Keto**, como en Vitral. Qué se ve lo dice la etiqueta `published`.
 - Si Keto no responde, no entra nadie.
 
@@ -264,9 +265,10 @@ Una carpeta es un nombre y una regla. No tiene carátula, ni fecha, ni foto, y n
 | Tabla | Qué guarda |
 |---|---|
 | `users`, `sessions` | Quién ha entrado y sus sesiones, como en Vitral |
+| `upload_keys` | Las claves para subir sin pantalla: de quién son y su SHA-256, nunca la clave |
 | `artists` | Nombre, carpeta de Vitral, foto y qué persona es |
 | `artist_names`, `memberships` | Las otras formas de escribir cada artista, y quién está en cada grupo |
-| `albums` | Carpeta de Vitral, tipo (álbum, EP, sencillo, recopilatorio), fecha de salida, carátula, créditos, licencia, estado y lo que le falta por escribir en Vitral |
+| `albums` | Carpeta de Vitral, tipo (álbum, EP, sencillo, recopilatorio), fecha de salida, carátula, créditos, licencia, nota interna, estado y lo que le falta por escribir en Vitral |
 | `files` | Todo lo que Surco tiene en Vitral, desde antes de su primer byte, y las etiquetas que le ha puesto |
 | `tracks` | La ficha de cada canción, en su disco |
 | `covers` | Carátulas ya reducidas |
@@ -287,18 +289,18 @@ Una carpeta es un nombre y una regla. No tiene carátula, ni fecha, ni foto, y n
 
 ### Los pasos
 
-1. El curador elige ficheros o una carpeta entera, o los suelta encima.
+1. El curador elige ficheros, zips o una carpeta entera, o los suelta encima. Un zip se abre en el navegador y es como una carpeta.
 2. **Su navegador los lee** antes de subir y propone los discos ya montados. No gasta servidor.
 3. Empiezan a subir **mientras** revisa los datos.
 4. Al confirmar, el álbum queda como borrador, con sus etiquetas y su carpeta en Vitral.
-5. **Publicar** es otro botón. Hasta entonces, ningún oyente recibe ni el título. Se puede pulsar sin esperar: el disco sale cuando llega su última canción.
+5. **Publicar** es otro botón. "Publicar todos" dice antes cuáles tienen avisos y qué artistas se van a crear, y ofrece publicar solo los que no tienen nada que mirar. Hasta entonces, ningún oyente recibe ni el título. Se puede pulsar sin esperar: el disco sale cuando llega su última canción.
 
 ### Qué se lee
 
 | De dónde | Qué se saca |
 |---|---|
-| Dentro del fichero, con `music-metadata` | Título, artistas, artista del álbum, álbum, fecha, género, disco, número de pista, duración, licencia y carátula |
-| La carpeta, si falta algo | `Artista/Álbum`, y `cover.jpg` o `folder.jpg` |
+| Dentro del fichero, con `music-metadata` | Título, artistas, artista del álbum, álbum, fecha, género, disco, número de pista, duración, licencia, carátula, y cómo suena: formato, kbps y kHz |
+| La carpeta, si falta algo | `Artista/Álbum`, y [la carátula](#carátulas) |
 | El nombre, si falta algo | `03 - Título` |
 | El propio título, al limpiarlo | `Kase O - Libertad`: quién la canta y cómo se llama |
 
@@ -309,9 +311,14 @@ Vitral ya usa esa librería, pero se queda con cuatro datos: título, artista, �
 - **Agrupa por álbum y artista del álbum**, no por artista: un disco con invitados no se parte en cinco, y los recopilatorios quedan en "Varios artistas".
 - **Las canciones sin etiquetas van con las de su carpeta** que sí dicen de quién es el disco, si se llama igual. Si aun así algo queda partido, cada canción se puede mover a otro de los discos por revisar.
 - **Reconoce lo que ya existe.** "los planetas" es "Los Planetas", y tres canciones de un disco a medias se suman a él.
-- **Avisa de lo raro:** falta la pista 4, hay dos pistas 7, no hay carátula, o dos años distintos.
+- **Avisa de lo raro:** falta la pista 4, hay dos pistas 7, no hay carátula, el fichero se llama de otra manera, o suena por debajo de 128 kbps o de 44,1 kHz.
+- **Avisa de los años:** si la carpeta dice 1996 y las canciones 2000, se elige con un botón. 2000 suele ser cuando se copió el CD.
+- **Junta los trozos:** si varias propuestas salen de la misma carpeta, son del mismo artista y no repiten pistas, propone juntarlas.
+- **Pregunta por los artistas casi iguales**, del catálogo o de la misma subida: "«Extremeduro» sería un artista nuevo. ¿Es Extremoduro?".
 - **Avisa de lo repetido:** el mismo fichero, o la misma canción en otro formato.
-- **Se corrige en bloque:** el artista, la fecha o el género de todo un disco a la vez. El orden, arrastrando.
+- **Se corrige en bloque:** el artista, el año o el género de todo un disco, o de varios discos, a la vez. El orden, arrastrando.
+- **Se compara con MusicBrainz** antes de guardar: busca la edición que más se parece, sobre todo por lo que dura cada canción, y enseña las diferencias. Se aceptan una a una o todas. Las canciones que faltan, solo se dicen.
+- **Un borrador dice qué le falta.** La nota interna y los avisos se leen en la lista del catálogo, y se puede filtrar por ellos. Los oyentes no reciben la nota.
 
 ### Limpiar los títulos
 
@@ -320,12 +327,15 @@ Muchos ficheros llevan en el título lo que no es el título. Medido con 2.123 c
 | Limpieza | Ejemplo | Sola |
 |---|---|---|
 | Sin título: el del fichero | `Track1` | Sí |
+| Título repetido en casi todo el disco: el del fichero | `Extremo.Duro.Grandes.Exitos`, 15 veces | Sí |
 | Webs y publicidad | `… - www.sitio.com`, `(Official Video)` | Sí |
 | Guiones bajos | `Los_Peliculistas` | Sí |
 | Número delante | `01. Caramelo` | Sí |
 | Artista en el título | `Zarman - En la ciudad`, `Los 400 golpes - Nega`, `Tosko "Sonar"` | Sí |
 | Títulos cortados a 30 letras | `…de jacques me`, con el resto en el nombre del fichero | Sí |
 | Otro nombre (aka) | `Kami aka Kiki Sound`: la canción, o el disco, es de Kami, y [pregunta si son la misma persona](#quién-es-quién) | Sí |
+| Más completo en el fichero | `corazon` y `Tu corazón` | No |
+| Usar los nombres de los ficheros | Como si nadie hubiera escrito los títulos | No |
 | Invitados a Artistas | `(con Zatu y Shotta)` | No |
 | Separar artistas | `Green Valley & Kamikaze`, si ya se conoce a uno. Si los dos juntos son un artista del catálogo, no | No |
 | Productores a Créditos | `[prod. Acción Sánchez]` | No |
@@ -393,9 +403,36 @@ Las subidas son las de Vitral: por partes, varias a la vez, y siguen tras un cor
 - **Elegir otra vez la misma carpeta** solo sube lo que falta: cada fichero se reconoce por su sitio, nombre, tamaño y fecha.
 - **Se ve cuánto ocupa la música y cuánto queda.** Vitral se lo dice a cualquier aplicación en `GET /api/quota`. Con una versión de Vitral que aún no lo tenga, solo se ve lo que ocupa. Empieza en los 20 GB de cualquiera, y se cambia en su administración.
 
+### Subir sin pantalla
+
+`surco upload <carpeta>` hace lo mismo que la pantalla, con el mismo código de `src/music/`: abre los zips, propone los discos, escribe los avisos y sube las canciones directamente a Vitral, por WebRTC. Cómo se usa está en [Development](development.md#upload-from-a-terminal).
+
+- **Todo queda en borrador.** Los avisos que el catálogo no puede volver a calcular van a la nota interna. Las carátulas las elige alguien después.
+- **La clave se crea en "Subir música"** y solo se enseña una vez. Vale 90 días, se borra cuando se quiera, y cada persona puede tener 10.
+- **Con ella solo se puede** traer ficheros, crear discos nuevos y leer los nombres del catálogo. Lo demás contesta 403, también lo que se añada mañana: la lista de lo permitido está en `key-routes.const.ts`. No puede publicar, cambiar un disco que ya existe ni decir quién es quién.
+- **Nunca puede más que su dueño:** sus permisos se miran en cada petición. En los registros sale qué clave fue.
+- **Repetirla no sube nada dos veces**, y sigue lo que quedó a medias.
+
 ### Carátulas
 
-La original se guarda en Vitral, como un fichero más. El navegador del curador la reduce a dos tamaños (96 y 512 px, WebP; o JPEG donde el navegador no sabe hacerlo, como Safari y la aplicación de Linux), y esas van a PostgreSQL. Son pocos KB cada una y así no hay otro volumen que copiar. Llegan por HTTP, detrás de la sesión.
+La original se guarda en Vitral, como un fichero más, sin tocarla. El navegador del curador la reduce a dos tamaños (96 y 512 px, WebP; o JPEG donde el navegador no sabe hacerlo, como Safari y la aplicación de Linux), y esas van a PostgreSQL. Son pocos KB cada una y así no hay otro volumen que copiar. Llegan por HTTP, detrás de la sesión.
+
+Medido con 11 carátulas, de media:
+
+| | 0,85, hasta la 1.13 | 0,75 |
+|---|---|---|
+| 512 px | 60 KB | 40 KB |
+| 96 px | 3,9 KB | 2,9 KB |
+
+- **Una imagen pequeña no se agranda:** solo pesaría más.
+- **Las que ya estaban se quedan como están.** Para rehacer una hay que volver a elegirla.
+- **La original no se comprime:** en WebP a 0,9 solo ahorraba un 8 %, y los oyentes nunca la descargan.
+
+Al subir, se mira en la carpeta del disco, en sus subcarpetas y dentro de la primera canción:
+
+- **Gana la que se llama** `front`, `frontal`, `cover` o `folder`, al principio o al final. `back`, `trasera`, `cd`, `inlay` e `inside` no valen. Entre varias, la más grande y cuadrada.
+- **La misma imagen en dos discos no es de ninguno:** suele ser el icono de un programa. No se elige sola, y se avisa.
+- **Se puede elegir otra** de las encontradas, con su tamaño a la vista.
 
 ### Retirar y borrar
 
@@ -755,7 +792,7 @@ A la izquierda, un menú; en el móvil, abajo. El reproductor está siempre a la
 | Descargado | Lo que suena sin red en este dispositivo, lo escuchado hace poco y el espacio que ocupa |
 | Tuyo | [Favoritos y listas](#tuyo) |
 | Sonando | Carátula, progreso y cola, sobre el cristal oscuro de Litline |
-| **Catálogo** | Borradores, publicado, retirado, sueltos, [etiquetas que faltan](#etiquetas-que-faltan), vistas de Inicio y papelera. Solo con su permiso. Subir pide otro |
+| **Catálogo** | Borradores, publicado, retirado, sueltos, con buscador, filtros y orden; [etiquetas que faltan](#etiquetas-que-faltan), vistas de Inicio y papelera. Solo con su permiso. Subir pide otro |
 | Ajustes | Idioma, aspecto y [compartir entre dispositivos](#entre-dispositivos). En el menú de la cuenta |
 | **Administrar** | Personas, perfiles, espacio y reparto. La actividad se apunta, y falta su pantalla. Solo para quien puede |
 

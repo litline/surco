@@ -7,6 +7,11 @@ import { RANKINGS } from './006-rankings';
 import { COVERS } from './007-covers';
 import { CATALOG_NEWS } from './008-catalog-news';
 import { OUTSIDE } from './009-outside';
+import { NOTES } from './010-notes';
+import { KEYS } from './011-keys';
 
 /** In order. The version of each one is its position */
-export const MIGRATIONS = [CATALOG, LISTENING, LISTS, SHARING, NAMES, RANKINGS, COVERS, CATALOG_NEWS, OUTSIDE];
+export const MIGRATIONS = [
+    ...[CATALOG, LISTENING, LISTS, SHARING, NAMES, RANKINGS, COVERS, CATALOG_NEWS, OUTSIDE],
+    ...[NOTES, KEYS],
+];

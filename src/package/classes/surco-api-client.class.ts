@@ -18,6 +18,8 @@ import { CatalogAlbumDetail } from '../types/catalog-album-detail.type';
 import { CatalogView } from '../types/catalog-view.type';
 import { ConnectionSettings } from '../types/connection-settings.type';
 import { CoverWrite } from '../types/cover-write.type';
+import { Edition } from '../types/edition.type';
+import { EditionQuery } from '../types/edition-query.type';
 import { Explore } from '../types/explore.type';
 import { Filters } from '../types/filters.type';
 import { SongPage } from '../types/song-page.type';
@@ -46,6 +48,8 @@ import { Suggestion } from '../types/suggestion.type';
 import { TrackDownload } from '../types/track-download.type';
 import { Upload } from '../types/upload.type';
 import { UploadCreate } from '../types/upload-create.type';
+import { UploadKey } from '../types/upload-key.type';
+import { UploadKeyCreated } from '../types/upload-key-created.type';
 import { UploadsKnown } from '../types/uploads-known.type';
 import { ViewCreate } from '../types/view-create.type';
 import { ViewDetail } from '../types/view-detail.type';
@@ -64,11 +68,15 @@ interface IAnswer<T> {
 export class SurcoApiClient {
     private readonly client: Client<paths>;
 
-    constructor(baseUrl: string, { cookie }: ISurcoApiClientOptions = {}) {
+    constructor(baseUrl: string, { cookie, key }: ISurcoApiClientOptions = {}) {
         this.client = createClient<paths>({
             baseUrl,
             credentials: 'include',
-            headers: cookie ? { cookie } : {},
+            headers: {
+                ...(cookie && { cookie }),
+                // As its own pages: browsers say it by themselves, and nobody else is listened to
+                ...(key && { authorization: `Bearer ${key}`, origin: new URL(baseUrl).origin }),
+            },
         });
     }
 
@@ -192,6 +200,8 @@ export class SurcoApiClient {
         setCover: (id: string, body: CoverWrite): Promise<CatalogAlbumDetail> =>
             this.answer(this.client.PUT('/api/catalog/albums/{id}/cover', { params: { path: { id } }, body })),
         /** What is said outside of it, when somebody has it. It changes nothing */
+        edition: (album: EditionQuery): Promise<{ edition?: Edition }> =>
+            this.answer(this.client.POST('/api/catalog/edition', { body: album })),
         suggestion: (id: string): Promise<{ suggestion?: Suggestion }> =>
             this.answer(this.client.GET('/api/catalog/albums/{id}/suggestion', { params: { path: { id } } })),
         /** One song, although its record is published */
@@ -241,6 +251,14 @@ export class SurcoApiClient {
             this.answer(this.client.POST('/api/uploads/{id}/complete', { params: { path: { id } } })),
         cancel: (id: string): Promise<void> =>
             this.answer(this.client.DELETE('/api/uploads/{id}', { params: { path: { id } } })),
+    };
+
+    /** To upload from a program. Each one only sees its own */
+    public readonly keys = {
+        list: (): Promise<UploadKey[]> => this.answer(this.client.GET('/api/keys')),
+        create: (name: string): Promise<UploadKeyCreated> => this.answer(this.client.POST('/api/keys', { body: { name } })),
+        delete: (id: string): Promise<void> =>
+            this.answer(this.client.DELETE('/api/keys/{id}', { params: { path: { id } } })),
     };
 
     public readonly connections = {

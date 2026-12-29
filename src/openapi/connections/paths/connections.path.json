@@ -28,7 +28,15 @@
             "500": {
                 "$ref": "../../common/responses/internal-server-error.response.json"
             }
-        }
+        },
+        "security": [
+            {
+                "session": []
+            },
+            {
+                "key": []
+            }
+        ]
     },
     "post": {
         "tags": [
@@ -83,6 +91,14 @@
             "500": {
                 "$ref": "../../common/responses/internal-server-error.response.json"
             }
-        }
+        },
+        "security": [
+            {
+                "session": []
+            },
+            {
+                "key": []
+            }
+        ]
     }
 }

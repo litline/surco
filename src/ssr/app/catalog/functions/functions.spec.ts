@@ -83,7 +83,12 @@ describe('shrinkCover', () => {
         await expect(shrinkCover(new Blob())).resolves.toStrictEqual({ small: btoa('drawn'), large: btoa('drawn') });
         expect(drawImage.mock.calls.map(([, ...place]) => place)).toStrictEqual([
             [50, 0, 200, 200, 0, 0, 96, 96],
-            [50, 0, 200, 200, 0, 0, 512, 512],
+            // It is not made bigger than it is
+            [50, 0, 200, 200, 0, 0, 200, 200],
+        ]);
+        expect(toBlob.mock.calls.map(([, ...how]) => how)).toStrictEqual([
+            ['image/webp', 0.75],
+            ['image/webp', 0.75],
         ]);
         expect(close).toHaveBeenCalledOnce();
     });

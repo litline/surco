@@ -1,6 +1,6 @@
 import { inject, injectable } from 'inversify';
 
-import { Suggestion } from '../../../package';
+import { Edition, EditionQuery, Suggestion } from '../../../package';
 
 import { keyOf, looseKeyOf } from '../../../music/key-of.function';
 import { CommonTokens, ILoggerService } from '../../crosscutting/common';
@@ -116,6 +116,26 @@ export class OutsideService implements IOutsideService {
             };
         } catch (error) {
             this.metrics.count('suggestions', { result: 'failed' });
+            this.logger.warn('What is asked outside does not answer', { error });
+
+            throw unavailable('MusicBrainz');
+        }
+    }
+
+    public async compare({ title, artist, songs }: EditionQuery): Promise<Edition | undefined> {
+        if (!this.ready || isNobody([artist])) {
+            return undefined;
+        }
+
+        // It may be there with another of its names
+        const [known] = await this.database.query<{ names: string[] }>(
+            `select ${namesOf('artists.id')} as names from artists where key = $1`,
+            [keyOf(artist)],
+        );
+
+        try {
+            return await this.sources.edition({ title, artists: known?.names ?? [artist], songs });
+        } catch (error) {
             this.logger.warn('What is asked outside does not answer', { error });
 
             throw unavailable('MusicBrainz');

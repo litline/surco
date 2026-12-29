@@ -181,7 +181,7 @@ describe('MeController', () => {
 describe('Guard', () => {
     const get = vi.fn<ISessionService['get']>();
     const permissions = vi.fn<IAccessService['permissions']>();
-    const guard = new Guard({ get }, { permissions }, { publicUrl: PUBLIC_URL });
+    const guard = new Guard({ get }, { permissions }, { publicUrl: PUBLIC_URL }, { get: vi.fn() });
     const ask = async (name: Permission | 'session') => {
         const { call } = await serve({
             path: '/',

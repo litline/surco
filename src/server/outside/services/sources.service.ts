@@ -1,12 +1,14 @@
 import { inject, injectable } from 'inversify';
 
-import { AlbumType } from '../../../package';
+import { AlbumType, Edition } from '../../../package';
+
+import { likeness } from '../../../music/match-songs.function';
 
 import { CommonTokens, IEnvironmentService } from '../../crosscutting/common';
 import { IMetricsService, MetricsTokens } from '../../crosscutting/metrics';
 
 import { isSameName, isSameTitle, withoutEdition } from '../functions/same-name.function';
-import { IFound, IOwner, ISourcesService, IWanted } from '../interfaces/outside.service.interface';
+import { IFound, IOwner, ISourcesService, IWanted, IWantedEdition } from '../interfaces/outside.service.interface';
 
 const MUSICBRAINZ = 'https://musicbrainz.org/ws/2';
 const WIKIDATA = 'https://query.wikidata.org/sparql';
@@ -29,6 +31,13 @@ const BUSY = [429, 503];
 /** From 0 to 100, how sure MusicBrainz is of what it found */
 const SURE = 85;
 const FOUND = 5;
+/** Of a record, there can be tens of them */
+const EDITIONS = 50;
+/** The ones that are looked at with their songs: each one is a question */
+const LOOKED = 3;
+/** From 0 to 1. With this, no other one can be better, and under the other it is another record */
+const EQUAL = 0.95;
+const LIKE = 0.3;
 
 const UUID = /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i;
 const DAY = /^\d{4}(-\d{2}(-\d{2})?)?$/;
@@ -44,6 +53,18 @@ interface IRecord {
     'primary-type'?: string;
     'secondary-types'?: string[];
     genres?: { name: string; count: number }[];
+}
+
+interface IRelease {
+    id: string;
+    title: string;
+    score?: number;
+    status?: string;
+    date?: string;
+    'track-count'?: number;
+    'artist-credit'?: IRecord['artist-credit'];
+    'release-group'?: IRecord;
+    media?: { position: number; tracks?: { position: number; title: string; length?: number | null }[] }[];
 }
 
 /** labs.api.listenbrainz.org/acr-lookup */
@@ -121,7 +142,6 @@ export class SourcesService implements ISourcesService {
 
     /** There are many artists with the same name: the one that has this title is the one of here */
     public async record({ title, artists }: IWanted): Promise<IFound | undefined> {
-        const said = (text: string) => `"${text.replace(/["\\]/g, ' ')}"`;
         const wanted = `releasegroup:${said(withoutEdition(title))} AND artist:(${artists.map(said).join(' OR ')})`;
         const { 'release-groups': records = [] } = await this.ask<{ 'release-groups'?: IRecord[] }>(
             `${MUSICBRAINZ}/release-group?query=${encodeURIComponent(wanted)}&fmt=json&limit=${FOUND}`,
@@ -141,6 +161,46 @@ export class SourcesService implements ISourcesService {
         }
 
         return undefined;
+    }
+
+    /** By how many songs they have first, and then by how long each one is */
+    public async edition({ title, artists, songs }: IWantedEdition): Promise<Edition | undefined> {
+        const wanted = `release:${said(withoutEdition(title))} AND artist:(${artists.map(said).join(' OR ')})`;
+        const { releases = [] } = await this.ask<{ releases?: IRelease[] }>(
+            `${MUSICBRAINZ}/release?query=${encodeURIComponent(wanted)}&fmt=json&limit=${EDITIONS}`,
+        );
+        const far = (one: IRelease) =>
+            Math.abs((one['track-count'] ?? 0) - songs.length) + (one.status === 'Official' ? 0 : 0.5);
+        const near = releases
+            .filter(
+                (one) =>
+                    isSameTitle(one.title, title) &&
+                    one['artist-credit']?.some(({ name, artist }) =>
+                        artists.some((mine) => isSameName(mine, name) || isSameName(mine, artist.name)),
+                    ),
+            )
+            .sort((one, other) => far(one) - far(other))
+            .slice(0, LOOKED);
+        let best: { edition: Edition; like: number } | undefined;
+
+        for (const { id } of near) {
+            const edition = toEdition(
+                await this.ask<IRelease>(
+                    `${MUSICBRAINZ}/release/${id}?inc=recordings+artist-credits+release-groups&fmt=json`,
+                ),
+            );
+            const like = likeness(songs, edition.songs);
+
+            if (like >= LIKE && like > (best?.like ?? 0)) {
+                best = { edition, like };
+            }
+
+            if (like >= EQUAL) {
+                break;
+            }
+        }
+
+        return best?.edition;
     }
 
     public async genresOf(artists: string[]) {
@@ -243,6 +303,8 @@ export class SourcesService implements ISourcesService {
     }
 }
 
+const said = (text: string) => `"${text.replace(/["\\]/g, ' ')}"`;
+
 const wait = (time: number) => new Promise((resolve) => setTimeout(resolve, time).unref());
 
 function toFound({ id, title, genres = [], ...record }: IRecord): IFound {
@@ -257,5 +319,25 @@ function toFound({ id, title, genres = [], ...record }: IRecord): IFound {
         ...(type && { type }),
         ...(released && DAY.test(released) && { released }),
         genres: [...genres].sort((one, other) => other.count - one.count).map(({ name }) => name),
+    };
+}
+
+/** When a record is known by many editions, the date is the one of the first */
+function toEdition(release: IRelease): Edition {
+    const { id, title, date, status, media = [], 'release-group': record, 'artist-credit': credits = [] } = release;
+    const released = [record?.['first-release-date'], date].find((day) => day && DAY.test(day));
+
+    return {
+        title,
+        artist: credits[0]?.name ?? '',
+        ...(released && { released }),
+        ...(status && { official: status === 'Official' }),
+        songs: media.flatMap(({ position: disc, tracks = [] }) =>
+            tracks.map((track) => ({
+                ...{ title: track.title, disc, track: track.position },
+                ...(track.length && { duration: Math.round(track.length / 1000) }),
+            })),
+        ),
+        url: `https://musicbrainz.org/release/${id}`,
     };
 }

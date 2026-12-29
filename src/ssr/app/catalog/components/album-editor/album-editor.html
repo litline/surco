@@ -22,6 +22,8 @@
             <ll-option [value]="name">{{ name }}</ll-option>
         }
     </ll-autocomplete>
+</div>
+<div class="fields fields--words">
     <ll-form-field>
         <ll-label>{{ 'editor.type' | transloco }}</ll-label>
         <ll-select [value]="album().type" (selectionChange)="set({ type: $any($event.value) })">
@@ -37,21 +39,61 @@
             maxlength="10"
             placeholder="1975-04-14"
             [ngModel]="album().released"
-            (ngModelChange)="set({ released: $event })"
+            (ngModelChange)="setReleased($event)"
         />
         <ll-hint [class.wrong]="mistakes().includes('released')">{{ 'editor.releasedHint' | transloco }}</ll-hint>
     </ll-form-field>
+    <ll-form-field>
+        <ll-label>{{ 'editor.years' | transloco }}</ll-label>
+        <input
+            #years
+            llInput
+            type="number"
+            min="1000"
+            max="2999"
+            [value]="year() ?? ''"
+            (change)="setYear(years)"
+        />
+        <ll-hint>{{ (year() === undefined ? 'editor.yearsSome' : 'editor.yearsHint') | transloco }}</ll-hint>
+    </ll-form-field>
 </div>
+@if (apart(); as years) {
+    <ll-alert color="info" icon="info">
+        {{ 'editor.apart.text' | transloco: years }}
+        <div class="choices">
+            <button ll-button size="sm" type="button" (click)="matchYears(years.released, 'songs')">
+                {{ 'editor.apart.songs' | transloco: { year: years.released } }}
+            </button>
+            <button ll-button size="sm" type="button" (click)="matchYears(years.songs, 'released')">
+                {{ 'editor.apart.released' | transloco: { year: years.songs } }}
+            </button>
+        </div>
+    </ll-alert>
+}
 <div class="fields fields--words">
     @for (kind of kinds; track kind) {
         <app-word-picker
             [label]="'editor.' + kind | transloco"
             [known]="known()[kind]"
             [words]="common()[kind]"
+            [partial]="partial()[kind]"
+            [total]="album().songs.length"
             (wordsChange)="setCommon(kind, $event)"
+            (spread)="spread(kind, $event)"
         />
     }
 </div>
+<ll-form-field>
+    <ll-label>{{ 'editor.note' | transloco }}</ll-label>
+    <textarea
+        llInput
+        rows="1"
+        maxlength="2000"
+        [ngModel]="album().note ?? ''"
+        (ngModelChange)="set({ note: $event })"
+    ></textarea>
+    <ll-hint>{{ 'editor.noteHint' | transloco }}</ll-hint>
+</ll-form-field>
 <details class="more">
     <summary class="ll-body-sm">{{ 'editor.more' | transloco }}</summary>
     <div class="fields">
@@ -77,14 +119,41 @@
         </ll-form-field>
     </div>
 </details>
-@if (warnings().length) {
+@if (warnings().length || twins().length) {
     <ll-alert color="warning" icon="warning">
         <ul class="warnings">
+            @for (twin of twins(); track twin.name) {
+                <li>
+                    {{ 'editor.twin.text' | transloco: twin }}
+                    <button ll-button size="sm" type="button" (click)="renamed.emit(twin)">
+                        {{ 'editor.twin.button' | transloco: twin }}
+                    </button>
+                </li>
+            }
             @for (warning of warnings(); track warning.code) {
-                <li>{{ 'editor.warnings.' + warning.code | transloco: { what: warning.what } }}</li>
+                <li>
+                    {{ 'editor.warnings.' + warning.code | transloco: { what: warning.what } }}
+                    @if (warning.code === 'released') {
+                        @for (one of warning.what.split(', '); track $index) {
+                            <button ll-button size="sm" type="button" (click)="chooseYear(one)">
+                                {{ 'editor.chooseYear' | transloco: { year: one } }}
+                            </button>
+                        }
+                    } @else if (warning.code === 'names') {
+                        <button ll-button size="sm" type="button" (click)="nameAsFiles()">
+                            {{ 'editor.clean.rules.files' | transloco }}
+                        </button>
+                    }
+                </li>
             }
         </ul>
     </ll-alert>
+}
+@if (canCompare()) {
+    <app-edition-comparison [(album)]="album" />
+}
+@if (sound(); as text) {
+    <p class="sound ll-body-sm surco-muted ll-tabular">{{ 'editor.sound' | transloco: { text } }}</p>
 }
 @if (mistakes().includes('songs')) {
     <ll-alert color="error" icon="error">{{ 'editor.wrong.songs' | transloco }}</ll-alert>
@@ -128,15 +197,17 @@
                     (change)="setNumber(song.key, 'track', track)"
                 />
                 <div class="song__title">
-                    <input
+                    <textarea
                         #name
-                        class="cell"
+                        class="cell cell--title"
+                        rows="1"
                         maxlength="500"
                         [attr.aria-label]="'editor.songTitle' | transloco"
                         [title]="song.fileName"
                         [value]="song.title"
-                        (change)="setSong(song.key, { title: name.value })"
-                    />
+                        (keydown.enter)="$event.preventDefault(); name.blur()"
+                        (change)="setTitle(song.key, name)"
+                    ></textarea>
                     @if (change?.title; as text) {
                         <span class="song__will">{{ 'editor.clean.will' | transloco: { text } }}</span>
                     } @else if (change?.was?.title; as text) {
@@ -177,7 +248,12 @@
             </div>
             @if (open() === song.key) {
                 <div class="song__details">
-                    <p class="ll-body-sm surco-muted surco-break">{{ song.fileName }}</p>
+                    <p class="ll-body-sm surco-muted surco-break">
+                        {{ song.fileName }}
+                        @if (song.quality; as quality) {
+                            <br />{{ sayQuality(quality) }}
+                        }
+                    </p>
                     <div class="fields">
                         <ll-form-field>
                             <ll-label>{{ 'editor.disc' | transloco }}</ll-label>

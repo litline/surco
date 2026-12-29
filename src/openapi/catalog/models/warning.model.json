@@ -1,0 +1,28 @@
+{
+    "type": "object",
+    "properties": {
+        "code": {
+            "type": "string",
+            "description": "`cover`: it has none. `gap`: numbers that nobody has. `noTrack`: songs without a number. `years`: songs with different years",
+            "enum": [
+                "cover",
+                "gap",
+                "names",
+                "noTrack",
+                "quality",
+                "released",
+                "repeatedSong",
+                "repeatedTrack",
+                "years"
+            ]
+        },
+        "what": {
+            "type": "string",
+            "description": "What it is about: numbers of songs, or their names"
+        }
+    },
+    "required": [
+        "code",
+        "what"
+    ]
+}

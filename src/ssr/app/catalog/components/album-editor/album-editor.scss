@@ -42,9 +42,27 @@ ll-autocomplete {
 }
 
 .warnings {
+    display: grid;
+    gap: 6px;
     margin: 0;
     padding: 0;
+    overflow-wrap: anywhere;
     list-style: none;
+
+    button {
+        margin-inline-start: 6px;
+    }
+}
+
+.choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.sound {
+    margin: 0;
 }
 
 .aliases {
@@ -146,6 +164,17 @@ ll-autocomplete {
         border-color: var(--ll-app);
         outline: 0;
     }
+}
+
+/* The whole title, in the lines that it needs. Where the browser can not do it, as a normal field */
+.cell--title {
+    display: block;
+    height: auto;
+    min-height: 36px;
+    padding-block: 7px;
+    overflow: hidden;
+    resize: none;
+    field-sizing: content;
 }
 
 .cell--number {

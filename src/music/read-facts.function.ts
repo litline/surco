@@ -1,6 +1,6 @@
 import type { IAudioMetadata, IPicture } from 'music-metadata';
 
-import { ISongFacts } from './song-facts.interface';
+import { IQuality, ISongFacts } from './song-facts.interface';
 import { splitArtists, splitTitle, uniqueNames } from './split-artists.function';
 import { toName } from './strip-ads.function';
 
@@ -16,7 +16,33 @@ function toDate(text?: string) {
 const some = (text?: string) => text?.trim() || undefined;
 const positive = (number?: number) => (number && number > 0 ? number : undefined);
 
+/** As people say them. The rest, as the library does */
+const FORMATS: [RegExp, string][] = [
+    [/layer 3/i, 'MP3'],
+    [/aac/i, 'AAC'],
+    [/vorbis/i, 'Vorbis'],
+    [/opus/i, 'Opus'],
+    [/alac|apple lossless/i, 'ALAC'],
+    [/flac/i, 'FLAC'],
+    [/pcm/i, 'PCM'],
+];
+
+function toQuality({ codec, container, lossless, bitrate, sampleRate }: IAudioMetadata['format']): IQuality | undefined {
+    const said = codec ?? container;
+    const format = FORMATS.find(([pattern]) => pattern.test(said ?? ''))?.[1] ?? said;
+
+    return format || bitrate || sampleRate
+        ? {
+              ...(format && { format }),
+              lossless: !!lossless,
+              ...(bitrate && { kbps: Math.round(bitrate / 1000) }),
+              ...(sampleRate && { khz: Math.round(sampleRate / 100) / 10 }),
+          }
+        : undefined;
+}
+
 export function toFacts({ common, format }: Pick<IAudioMetadata, 'common' | 'format'>): ISongFacts {
+    const quality = toQuality(format);
     const { title, guests } = splitTitle(common.title ?? '');
     const released = toDate(common.date) ?? toDate(common.year?.toString());
     const original = common.originalYear ?? toDate(common.originalDate)?.slice(0, 4) ?? released?.slice(0, 4);
@@ -36,6 +62,7 @@ export function toFacts({ common, format }: Pick<IAudioMetadata, 'common' | 'for
         duration: positive(format.duration),
         license: some(common.license),
         compilation: !!common.compilation,
+        ...(quality && { quality }),
     };
 }
 

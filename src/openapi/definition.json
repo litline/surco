@@ -153,6 +153,9 @@
         "/api/catalog/albums/{id}/cover": {
             "$ref": "./catalog/paths/cover.path.json"
         },
+        "/api/catalog/edition": {
+            "$ref": "./catalog/paths/edition.path.json"
+        },
         "/api/catalog/albums/{id}/suggestion": {
             "$ref": "./catalog/paths/album-suggestion.path.json"
         },
@@ -182,6 +185,12 @@
         },
         "/api/catalog/files/{id}/restore": {
             "$ref": "./catalog/paths/file-restore.path.json"
+        },
+        "/api/keys": {
+            "$ref": "./uploads/paths/keys.path.json"
+        },
+        "/api/keys/{id}": {
+            "$ref": "./uploads/paths/key.path.json"
         },
         "/api/uploads": {
             "$ref": "./uploads/paths/uploads.path.json"
@@ -235,6 +244,11 @@
                 "type": "apiKey",
                 "in": "cookie",
                 "name": "surco_session"
+            },
+            "key": {
+                "type": "http",
+                "scheme": "bearer",
+                "description": "Only to bring files and to make drafts with them"
             }
         }
     },

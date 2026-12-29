@@ -6,7 +6,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 
 import { LlAlert } from '@litline/design/alert';
 import { LL_AUTOCOMPLETE } from '@litline/design/autocomplete';
-import { LlIconButton } from '@litline/design/button';
+import { LlButton, LlIconButton } from '@litline/design/button';
 import { LlCheckbox } from '@litline/design/checkbox';
 import { LlOption } from '@litline/design/core';
 import { LL_FORM_FIELD_DIRECTIVES } from '@litline/design/form-field';
@@ -18,12 +18,23 @@ import { LlSelect } from '@litline/design/select';
 import { AlbumType } from '@package';
 
 import { IAlbumDraft, ISongDraft } from '../../../../../music/album-draft.interface';
-import { confirmedAliases, findAliases, toggleAlias, wasBefore } from '../../../../../music/apply-cleaning.function';
-import { moveSong, setWordsOfAll, wordsOfAll } from '../../../../../music/change-songs.function';
+import { applyCleaning, confirmedAliases, findAliases, NO_CLEANING, toggleAlias, wasBefore } from '../../../../../music/apply-cleaning.function';
+import {
+    chooseYear,
+    moveSong,
+    setWord,
+    setWordsOfAll,
+    setYearOfAll,
+    wordsOfAll,
+    wordsOfSome,
+    yearOfAll,
+} from '../../../../../music/change-songs.function';
 import { IAlias, ICleaning } from '../../../../../music/cleaning.interface';
+import { ITwin } from '../../../../../music/find-twins.function';
 import { findWarnings } from '../../../../../music/find-warnings.function';
 import { inOrder } from '../../../../../music/in-order.function';
 import { keyOf } from '../../../../../music/key-of.function';
+import { sayQualities, sayQuality } from '../../../../../music/say-quality.function';
 import { uniqueNames } from '../../../../../music/split-artists.function';
 
 import { DurationPipe } from '@common/pipes/duration.pipe';
@@ -31,9 +42,15 @@ import { DurationPipe } from '@common/pipes/duration.pipe';
 import { findMistakes } from '../../functions/album-form.function';
 import { CatalogStore } from '../../stores/catalog.store';
 import { TitleCleaner } from '../title-cleaner/title-cleaner';
+import { EditionComparison } from '../edition-comparison/edition-comparison';
 import { WordPicker } from '../word-picker/word-picker';
 
 const KINDS = ['genres', 'moods', 'tags'] as const;
+const YEAR = /^\d{4}/;
+
+type Kind = (typeof KINDS)[number];
+/** What is written in the rest of the records that are being uploaded */
+export type IWords = Record<Kind | 'artists', string[]>;
 
 /** Everything that is written about a record. The same for the ones that are proposed and for the ones that there are */
 @Component({
@@ -44,7 +61,9 @@ const KINDS = ['genres', 'moods', 'tags'] as const;
         ...LL_REORDER,
         DurationPipe,
         FormsModule,
+        EditionComparison,
         LlAlert,
+        LlButton,
         LlCheckbox,
         LlIcon,
         LlIconButton,
@@ -68,10 +87,23 @@ export class AlbumEditor {
     /** There are more records, which can be cleaned like this one */
     public readonly several = input(false);
     public readonly cleanAll = output<ICleaning>();
+    /** Its artists that are nearly called as another one */
+    public readonly twins = input<ITwin[]>([]);
+    public readonly renamed = output<ITwin>();
+    /** Nobody knows them yet, but they are suggested */
+    public readonly words = input<IWords>();
 
     protected readonly kinds = KINDS;
     protected readonly types: AlbumType[] = ['album', 'ep', 'single', 'compilation'];
-    protected readonly known = inject(CatalogStore).vocabulary;
+    protected readonly sayQuality = sayQuality;
+    private readonly catalog = inject(CatalogStore);
+    protected readonly known = computed(() => {
+        const [there, words] = [this.catalog.vocabulary(), this.words()];
+
+        return Object.fromEntries(
+            ([...KINDS, 'artists'] as const).map((kind) => [kind, words ? uniqueNames([...there[kind], ...words[kind]]) : there[kind]]),
+        ) as IWords;
+    });
     /** The song whose details are open */
     protected readonly open = signal<string | undefined>(undefined);
     /** What the songs would be with what is being written in the cleaner */
@@ -95,7 +127,22 @@ export class AlbumEditor {
             }),
         );
     });
+    /** There is an address to give to MusicBrainz */
+    protected readonly canCompare = computed(() => this.catalog.vocabulary().suggestions);
     protected readonly warnings = computed(() => findWarnings(this.album()));
+    /** How its files sound, while they are here */
+    protected readonly sound = computed(() => sayQualities(this.album().songs));
+    protected readonly year = computed(() => yearOfAll(this.album().songs));
+    /** They were the same, and only one of them has changed */
+    private readonly together = signal(false);
+    protected readonly apart = computed(() => {
+        const { released, songs } = this.album();
+        const [year] = YEAR.exec(released) ?? [];
+
+        return this.together() && songs.length && this.year() !== undefined && year && year !== `${this.year()}`
+            ? { released: year, songs: `${this.year()}` }
+            : undefined;
+    });
     /** Who is who, as the songs say, and whether it is true */
     protected readonly aliases = computed(() => {
         const confirmed = confirmedAliases(this.album());
@@ -114,20 +161,74 @@ export class AlbumEditor {
         const { songs } = this.album();
 
         return Object.fromEntries(KINDS.map((kind) => [kind, wordsOfAll(songs, kind)])) as Record<
-            (typeof KINDS)[number],
+            Kind,
             string[]
         >;
+    });
+    protected readonly partial = computed(() => {
+        const { songs } = this.album();
+
+        return Object.fromEntries(KINDS.map((kind) => [kind, wordsOfSome(songs, kind)])) as Record<Kind, ReturnType<typeof wordsOfSome>>;
     });
 
     protected set(changes: Partial<IAlbumDraft>) {
         this.album.update((album) => ({ ...album, ...changes }));
     }
 
+    /** Whoever writes it knows better than the folder and the songs */
+    protected setReleased(released: string) {
+        this.compareYears();
+        this.set({ released, years: undefined });
+    }
+
+    protected setYear(input: HTMLInputElement) {
+        const year = Number(input.value);
+        const valid = input.value !== '' && Number.isInteger(year) && year >= Number(input.min) && year <= Number(input.max);
+
+        this.compareYears();
+        this.set({ songs: setYearOfAll(this.album().songs, valid ? year : undefined) });
+        input.value = valid ? `${year}` : '';
+    }
+
+    protected matchYears(year: string, field: 'released' | 'songs') {
+        this.set(field === 'songs' ? { songs: setYearOfAll(this.album().songs, Number(year)) } : { released: year });
+        this.together.set(false);
+    }
+
+    protected chooseYear(year: string) {
+        this.album.update((album) => chooseYear(album, year));
+    }
+
+    /** As if nobody had written any title in the songs */
+    protected nameAsFiles() {
+        const cleaning = this.album().cleaning ?? NO_CLEANING;
+
+        this.album.update((album) =>
+            applyCleaning(album, { ...cleaning, rules: [...new Set([...cleaning.rules, 'files' as const])] }, this.catalog.artistNames()),
+        );
+    }
+
+    protected spread(kind: Kind, { word, on }: { word: string; on: boolean }) {
+        this.set({ songs: setWord(this.album().songs, kind, word, on) });
+    }
+
+    /** In one line, as it is in the record */
+    protected setTitle(key: string, field: HTMLTextAreaElement) {
+        field.value = field.value.replace(/\s+/g, ' ').trim();
+        this.setSong(key, { title: field.value });
+    }
+
+    private compareYears() {
+        const [year] = YEAR.exec(this.album().released) ?? [];
+
+        this.together.update((together) => together || (!!year && year === `${this.year()}`));
+    }
+
     protected confirmAlias(alias: IAlias) {
         this.set({ aliases: toggleAlias(this.album(), alias) });
     }
 
-    protected setCommon(kind: (typeof KINDS)[number], words: string[]) {
+    protected setCommon(kind: Kind, words: string[]) {
         this.set({ songs: setWordsOfAll(this.album().songs, kind, words) });
     }
 
@@ -138,7 +239,7 @@ export class AlbumEditor {
         this.set({ songs: 'disc' in changes || 'track' in changes ? songs.sort(inOrder) : songs });
     }
 
-    protected setWords(key: string, kind: (typeof KINDS)[number], words: string[]) {
+    protected setWords(key: string, kind: Kind, words: string[]) {
         this.setSong(key, { [kind]: words });
     }
 

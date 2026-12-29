@@ -6,8 +6,12 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { LlAlert } from '@litline/design/alert';
 import { LlBadge } from '@litline/design/badge';
 import { LlButton } from '@litline/design/button';
+import { LlOption } from '@litline/design/core';
+import { LL_FORM_FIELD_DIRECTIVES } from '@litline/design/form-field';
 import { LlGlyph } from '@litline/design/glyph';
 import { LlIcon } from '@litline/design/icon';
+import { LlInput } from '@litline/design/input';
+import { LlSelect } from '@litline/design/select';
 import { LlTabLink, LlTabNavBar } from '@litline/design/tabs';
 
 import { CatalogAlbum } from '@package';
@@ -19,6 +23,7 @@ import { JoinPipe } from '@common/pipes/join.pipe';
 import { FeedbackService } from '@common/services/feedback.service';
 import { SessionStore } from '@common/stores/session.store';
 
+import { IFilter, ORDERS, searchCatalog, WITH_NOTE } from '../functions/search-catalog.function';
 import { CatalogStore } from '../stores/catalog.store';
 
 const PLACES = ['draft', 'published', 'withdrawn', 'loose', 'trashed'] as const;
@@ -29,6 +34,7 @@ type Place = (typeof PLACES)[number];
 @Component({
     selector: 'app-catalog',
     imports: [
+        ...LL_FORM_FIELD_DIRECTIVES,
         AlbumCover,
         BytesPipe,
         DurationPipe,
@@ -38,6 +44,9 @@ type Place = (typeof PLACES)[number];
         LlButton,
         LlGlyph,
         LlIcon,
+        LlInput,
+        LlOption,
+        LlSelect,
         LlTabLink,
         LlTabNavBar,
         RouterLink,
@@ -68,8 +77,26 @@ export class CatalogPage {
             this.tabs().find(({ count }) => count)?.place ??
             'published',
     );
-    protected readonly albums = computed(() => this.albumsIn(this.here()));
+    protected readonly orders = ORDERS;
+    protected readonly withNote = WITH_NOTE;
+    protected readonly filter = signal<IFilter>({ text: '', artist: '', warning: '', order: 'updated' });
+    private readonly inPlace = computed(() => this.albumsIn(this.here()));
+    protected readonly albums = computed(() => searchCatalog(this.inPlace(), this.filter()));
+    /** With a few there is nothing to look for */
+    protected readonly canSearch = computed(() => this.inPlace().length > 1);
+    /** Only what would find something */
+    protected readonly artists = computed(() =>
+        [...new Set(this.inPlace().map(({ artist }) => artist.name))].sort((one, other) => one.localeCompare(other)),
+    );
+    protected readonly warnings = computed(() => [
+        ...new Set(this.inPlace().flatMap((album) => album.warnings.map(({ code }) => code))),
+    ]);
+    protected readonly noted = computed(() => this.inPlace().some(({ note }) => note));
     protected readonly files = computed(() => this.filesIn(this.here()));
+
+    protected set(changes: Partial<IFilter>) {
+        this.filter.update((filter) => ({ ...filter, ...changes }));
+    }
 
     protected async check() {
         this.checking.set(true);

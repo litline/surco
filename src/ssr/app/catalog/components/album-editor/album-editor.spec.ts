@@ -17,10 +17,10 @@ class Screen {
 }
 
 describe('AlbumEditor', () => {
-    const render = async () => {
+    const render = async (suggestions = false) => {
         const api = getApi();
         api.catalog.vocabulary.mockResolvedValue({
-            suggestions: false,
+            suggestions,
             ...{ artists: ['Triana', 'Smash'], aliases: [], genres: ['Rock', 'Flamenco'], moods: [], tags: [] },
         });
         TestBed.configureTestingModule({ providers: provideAppTesting(api) });
@@ -28,14 +28,14 @@ describe('AlbumEditor', () => {
         const fixture = TestBed.createComponent(Screen);
         const screen = getScreen(fixture);
         const change = async (label: string, index: number, value: string) => {
-            const input = screen.all<HTMLInputElement>(`input[aria-label="${label}"]`)[index];
+            const input = screen.all<HTMLInputElement>(`[aria-label="${label}"]`)[index];
             input.value = value;
             input.dispatchEvent(new Event('change'));
             await screen.settle();
         };
         await screen.settle();
 
-        return { ...screen, change, album: fixture.componentInstance.album };
+        return { ...screen, api, change, album: fixture.componentInstance.album };
     };
 
     it('should write about the record, with what is already known', async () => {
@@ -120,5 +120,99 @@ describe('AlbumEditor', () => {
             ['two', 1],
             ['one', 2],
         ]);
+    });
+
+    it('should change the year of the songs with the one of the record, and the other way', async () => {
+        const screen = await render();
+        const years = () => screen.album().songs.map(({ year }) => year);
+        const setYear = async (value: string) => {
+            screen.field('Año de las canciones').value = value;
+            screen.field('Año de las canciones').dispatchEvent(new Event('change'));
+            await screen.settle();
+        };
+
+        await setYear('1975');
+        expect(years()).toStrictEqual([1975, 1975]);
+        expect(screen.text()).not.toContain('y sus canciones, de');
+        await screen.write('Publicación', '1976');
+        expect(screen.text()).toContain('El disco es de 1976 y sus canciones, de 1975.');
+        await screen.press('Canciones de 1976');
+        expect(years()).toStrictEqual([1976, 1976]);
+
+        await setYear('1974');
+        await screen.press('Disco de 1974');
+        expect(screen.album().released).toBe('1974');
+        await setYear('20');
+        expect(years()).toStrictEqual([undefined, undefined]);
+    });
+
+    it('should show what does not agree, and correct it', async () => {
+        const screen = await render();
+        const [one, two] = toDraft(PATIO).songs;
+        screen.album.update((album) => ({
+            ...{ ...album, released: '2000', years: { folder: '1975', songs: '2000' } },
+            songs: [
+                { ...one, title: 'abre', year: 2000, fileName: '01 - Abre la puerta.mp3', raw: { title: 'abre', artists: ['Triana'], disc: 1, track: 1 } },
+                { ...two, year: 2000, fileName: '02 - Luminosa mañana.mp3', genres: [], quality: { format: 'MP3', lossless: false, kbps: 80, khz: 22.1 } },
+            ].map((song) => ({ ...song, auto: song.raw })),
+        }));
+        await screen.settle();
+
+        expect(screen.text()).toContain('no dicen el mismo año: 1975, 2000');
+        await screen.press('Es 1975');
+        expect(screen.album()).toMatchObject({ released: '1975', songs: [{ year: 1975 }, { year: 1975 }] });
+        expect(screen.text()).toContain('Se oyen peor de lo normal: Luminosa mañana');
+        expect(screen.text()).toContain('Sonido: MP3 · 80 kbps');
+
+        expect(screen.text()).toContain('abre → Abre la puerta');
+        await screen.press('Usar los nombres de los ficheros');
+        expect(screen.album().songs[0].title).toBe('Abre la puerta');
+
+        // Only one of the two has it
+        expect(screen.text()).toContain('Rock · 1 de 2');
+        await screen.press('Poner Rock en todas las canciones');
+        expect(screen.album().songs.map(({ genres }) => genres)).toStrictEqual([['Rock'], ['Rock']]);
+    });
+
+    it('should keep a note for the ones who keep the catalogue', async () => {
+        const screen = await render();
+
+        await screen.write('Nota interna', 'Falta la pista 4');
+        expect(screen.album().note).toBe('Falta la pista 4');
+    });
+
+    it('should accept what MusicBrainz says, one by one', async () => {
+        const screen = await render(true);
+        const { api } = screen;
+        api.catalog.edition.mockRejectedValueOnce(new Error('No')).mockResolvedValueOnce({}).mockResolvedValueOnce({
+            edition: {
+                ...{ title: 'El Patio', artist: 'Triana', released: '1975-04-14', official: false, url: 'http://music' },
+                songs: [
+                    { title: 'Abre la puerta', disc: 1, track: 1, duration: 588 },
+                    { title: 'Luminosa Mañana', disc: 1, track: 2, duration: 243 },
+                    { title: 'Recuerdos de una noche', disc: 1, track: 3, duration: 284 },
+                ],
+            },
+        });
+
+        await screen.press('Comparar con MusicBrainz');
+        expect(screen.text()).toContain('No contesta. Prueba dentro de un rato.');
+        await screen.press('Comparar otra vez');
+        expect(screen.text()).toContain('No tiene ningún disco que se parezca.');
+        await screen.press('Comparar otra vez');
+        expect(api.catalog.edition.mock.lastCall![0]).toMatchObject({
+            ...{ title: 'El patio', artist: 'Triana' },
+            songs: [{ title: 'Abre la puerta', disc: 1, track: 1, duration: 588 }, { track: 2 }],
+        });
+        expect(screen.text()).toContain('Allí no es un disco oficial.');
+        expect(screen.text()).toContain('1-3 Recuerdos de una noche 4:44');
+        // Nothing changes by itself
+        expect(screen.album().title).toBe('El patio');
+
+        await screen.press('Aceptar 1975-04-14');
+        expect(screen.album()).toMatchObject({ title: 'El patio', released: '1975-04-14' });
+        await screen.press('Aceptar las 2');
+        expect(screen.album()).toMatchObject({ title: 'El Patio', songs: [{}, { title: 'Luminosa Mañana' }] });
+        expect(screen.text()).toContain('Dice lo mismo que está escrito.');
     });
 });

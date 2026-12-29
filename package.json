@@ -13,6 +13,7 @@
         "prebuild": "npm run openapi:build",
         "build": "ng build && npm run build:package",
         "build:app": "sh scripts/build-app.sh",
+        "surco": "node scripts/build-cli.mjs && node dist/cli/surco.mjs",
         "build:icons": "node scripts/build-icons.mjs",
         "build:relay": "sh scripts/build-relay.sh",
         "build:package": "node scripts/build-package.mjs",
@@ -66,6 +67,7 @@
         "@vitest/coverage-v8": "^4.1.12",
         "esbuild": "^0.28.2",
         "jsdom": "^28.1.0",
+        "node-datachannel": "^0.33.7",
         "openapi-typescript": "^7.13.0",
         "typescript": "~6.0.0",
         "vitest": "^4.1.12"

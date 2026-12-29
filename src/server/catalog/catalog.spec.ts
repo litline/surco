@@ -61,6 +61,29 @@ describe('The catalogue', () => {
             await expect(surco.music.album(id)).rejects.toMatchObject({ status: 404 });
         });
 
+        it('should keep what is not clear, and say what looks like a mistake', async () => {
+            const { id, songs } = await surco.record(['One', 'Two'], { note: ' Is it official? ' });
+            const get = async () => (await surco.catalog.all()).albums.find((album) => album.id === id);
+
+            await expect(get()).resolves.toMatchObject({
+                note: 'Is it official?',
+                warnings: [{ code: 'cover', what: '' }],
+            });
+            await surco.albums.setCover(ADA, id, { small: WEBP, large: WEBP });
+            await surco.albums.update(ADA, id, { songs: [songs[0], { ...songs[1], track: 4 }] });
+            await expect(get()).resolves.toMatchObject({
+                note: 'Is it official?',
+                warnings: [{ code: 'gap', what: '2, 3' }],
+            });
+            await expect(surco.catalog.album(id)).resolves.toMatchObject({ warnings: [{ code: 'gap' }] });
+
+            // Only who keeps the catalogue reads it
+            await publish(id);
+            expect(JSON.stringify([await surco.music.album(id), await surco.music.albums()])).not.toContain('official');
+            await surco.albums.update(ADA, id, { note: null });
+            await expect(get()).resolves.not.toHaveProperty('note');
+        });
+
         it('should wait for the songs that are still arriving', async () => {
             const arriving = await surco.upload('two.flac', false);
             const songs = [surco.song(await surco.upload('one.flac'), 'One'), surco.song(arriving, 'Two', { track: 2 })];
