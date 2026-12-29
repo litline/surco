@@ -24,6 +24,7 @@ describe('Audit', () => {
             ...([[GET, '/catalog/albums/:id'], [PATCH, '/catalog/albums/:id'], [POST, '/catalog/albums']] as const),
             ...([[PUT, '/catalog/albums/:id/state'], [POST, '/catalog/files/:id/restore']] as const),
             ...([[DELETE, '/uploads/:id'], [POST, '/uploads/known'], [POST, '/catalog/check']] as const),
+            ...([[POST, '/imports'], [POST, '/imports/next'], [PATCH, '/imports/:id'], [POST, '/imports/:id/retry']] as const),
             ...([[PUT, '/mine/favorites/:id'], [POST, '/tracks/:id/plays']] as const),
         ];
         const { call } = await serve({
@@ -45,6 +46,8 @@ describe('Audit', () => {
             'catalog.albums.state.set success',
             'catalog.files.restore success',
             'uploads.delete success',
+            'imports.create success',
+            'imports.retry success',
         ]);
         expect(lines[2][1]).toStrictEqual({
             ...{ action: 'catalog.albums.state.set', outcome: 'success', status: 204, method: 'PUT' },
@@ -54,7 +57,7 @@ describe('Audit', () => {
 
         await call('POST', '/api/catalog/albums', {}, { 'x-status': '403', 'x-nobody': '1' });
         await call('POST', '/api/catalog/albums', {}, { 'x-status': '500' });
-        expect(lines.slice(5).map(([message, { actor_id }]) => [message, actor_id])).toStrictEqual([
+        expect(lines.slice(7).map(([message, { actor_id }]) => [message, actor_id])).toStrictEqual([
             ['catalog.albums.create denied', undefined],
             ['catalog.albums.create failure', ADA],
         ]);

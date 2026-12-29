@@ -281,6 +281,7 @@ Una carpeta es un nombre y una regla. No tiene carátula, ni fecha, ni foto, y n
 | `prints` | La huella de cada canción, y quién la ha dicho. Con ella se comprueba [lo que da otro dispositivo](#entre-dispositivos) |
 | `artist_links` | Quién es cada artista en MusicBrainz, y qué géneros suele hacer |
 | `artist_likes` | A qué otros artistas escucha quien escucha a cada uno, según ListenBrainz |
+| `imports` | Los [enlaces de YouTube](#traer-de-youtube): quién lo pidió, cómo va y qué borradores salieron |
 | `sharing` | Bytes de cada día, según de dónde llegaron. Solo sumas |
 
 `favorites`, `playlists` y `playlist_tracks` son de cada persona y nunca tocan el catálogo. Una canción es de un solo álbum. Una suelta es un álbum de tipo sencillo.
@@ -412,6 +413,26 @@ Las subidas son las de Vitral: por partes, varias a la vez, y siguen tras un cor
 - **Con ella solo se puede** traer ficheros, crear discos nuevos y leer los nombres del catálogo. Lo demás contesta 403, también lo que se añada mañana: la lista de lo permitido está en `key-routes.const.ts`. No puede publicar, cambiar un disco que ya existe ni decir quién es quién.
 - **Nunca puede más que su dueño:** sus permisos se miran en cada petición. En los registros sale qué clave fue.
 - **Repetirla no sube nada dos veces**, y sigue lo que quedó a medias.
+
+### Traer de YouTube
+
+Se pegan enlaces en "Subir música" → "Traer de YouTube", y un programa aparte (`surco work`) los trae de uno en uno. Cómo se pone en marcha está en [Development](development.md#bring-from-youtube).
+
+| Enlace | Qué sale |
+|---|---|
+| Una lista, también si se comparte un vídeo desde dentro de ella | Un disco, y cada vídeo es una canción. 200 como mucho |
+| Un vídeo con marcas de tiempo, en la descripción o en capítulos | Un disco, cortado por esas marcas. Se usa lo que nombre más canciones |
+| Un vídeo sin marcas | Una canción |
+| Una mezcla automática (`list=RD…`) | Solo su vídeo: no se acaban nunca |
+
+- **Surco no descarga nada.** Solo guarda la cola. Quien descarga no tiene ni la base de datos ni la cuenta de Vitral: entra con una [clave](#subir-sin-pantalla), así que solo puede crear borradores.
+- **El sonido no se vuelve a comprimir:** se corta y se etiqueta. Se elige AAC antes que Opus porque suena en todos los dispositivos.
+- **La carátula** es el centro de la imagen del vídeo. La nota dice de dónde viene y qué vídeos de la lista no se han podido traer.
+- **La licencia se apunta en el disco.** Si el vídeo no la dice, la nota pide comprobarla antes de publicar. YouTube no deja descargar sin su permiso o el de quien tiene los derechos: eso lo decide quien pega el enlace.
+- **Va despacio y sin cuenta.** Si YouTube dice que es demasiado, espera media hora. No intenta esquivarlo.
+- **Repetirlo no sube nada dos veces:** del mismo vídeo salen los mismos ficheros.
+- **Lo que se queda a medias** lo vuelve a coger a los 10 minutos, y a la tercera se da por fallado.
+- **Sin leer:** las listas de canciones que están en un comentario, y las que dicen cuánto dura cada una en vez de dónde empieza.
 
 ### Carátulas
 

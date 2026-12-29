@@ -9,9 +9,10 @@ import { CATALOG_NEWS } from './008-catalog-news';
 import { OUTSIDE } from './009-outside';
 import { NOTES } from './010-notes';
 import { KEYS } from './011-keys';
+import { IMPORTS } from './012-imports';
 
 /** In order. The version of each one is its position */
 export const MIGRATIONS = [
     ...[CATALOG, LISTENING, LISTS, SHARING, NAMES, RANKINGS, COVERS, CATALOG_NEWS, OUTSIDE],
-    ...[NOTES, KEYS],
+    ...[NOTES, KEYS, IMPORTS],
 ];

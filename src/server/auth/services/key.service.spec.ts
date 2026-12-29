@@ -73,11 +73,13 @@ describe('Keys to upload', () => {
         const open = [
             ...['GET /api/catalog/vocabulary', 'POST /api/catalog/albums', 'POST /api/uploads', 'POST /api/uploads/known'],
             ...[`POST /api/uploads/${id}/complete`, 'GET /api/connections', 'POST /api/connections'],
+            ...['POST /api/imports/next', `PATCH /api/imports/${id}`],
         ];
         const closed = [
             ...['GET /api/catalog', 'GET /api/me', 'GET /api/keys', 'POST /api/keys', 'POST /api/catalog/check'],
             ...[`PATCH /api/catalog/albums/${id}`, `PUT /api/catalog/albums/${id}/state`, `DELETE /api/catalog/files/${id}`],
             ...[`DELETE /api/uploads/${id}`, 'POST /api/uploads/x/complete', 'POST /api/catalog/albums/', 'GET /api/songs'],
+            ...['GET /api/imports', 'POST /api/imports', `DELETE /api/imports/${id}`, `POST /api/imports/${id}/retry`],
             ...['POST /api/connections/node', 'DELETE /api/catalog/albums', 'POST /x/api/uploads'],
         ];
         const ask = (route: string) => isForKeys(...(route.split(' ') as [string, string]));

@@ -1,6 +1,6 @@
 /**
- * Builds the order that uploads without a screen, in `dist/cli/surco.mjs`. It uses `node-datachannel`, that has a binary
- * for each system, so it runs from this folder.
+ * Builds the orders that need no screen, in `dist/cli/surco.mjs`. Only `node-datachannel` is left out, because it has a
+ * binary for each system: it runs from this folder, or where that one is installed (Dockerfile.work).
  */
 import { build } from 'esbuild';
 
@@ -11,6 +11,6 @@ await build({
     format: 'esm',
     platform: 'node',
     target: 'node24',
-    packages: 'external',
+    external: ['node-datachannel'],
     logLevel: 'warning',
 });

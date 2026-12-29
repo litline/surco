@@ -57,6 +57,10 @@ export function getApi() {
         },
         uploads: { known: vi.fn().mockResolvedValue([]), create: no(), complete: no(), cancel: no() },
         keys: { list: vi.fn().mockResolvedValue([]), create: no(), delete: no() },
+        imports: {
+            ...{ list: vi.fn().mockResolvedValue({ imports: [] }), add: no(), retry: no(), delete: no() },
+            ...{ next: no(), update: no() },
+        },
         connections: { settings: no(), connect: no(), node: no() },
         sharing: {
             stats: no(),

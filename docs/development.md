@@ -16,6 +16,8 @@ To start it locally, see [Quick start](../README.md#quick-start).
 | `start:prod`                          | Runs the build                                                               |
 | `build:app`                           | Installers of the app in `dist/app`. Needs Docker                            |
 | `surco -- upload <folder>`             | Uploads a folder without a screen. [How](#upload-from-a-terminal)            |
+| `surco -- work`                       | Brings the links of YouTube that wait. [How](#bring-from-youtube)            |
+| `build:work`                          | The image that does it, `surco-work`. Needs Docker                           |
 | `build:icons`                         | `src/fonts/icons.*`: the font of the icons, only with the ones in use        |
 | `build:relay`                         | `public/relay.wasm` and its code, from `native/relay`. Needs Docker          |
 | `test`                                | `test:server` (server, client, music and terminal, node) and `test:web` (Angular)      |
@@ -93,6 +95,26 @@ It ends with `1` when something could not be uploaded: run it again and it goes 
 `node-datachannel`, as Vitral does: this machine has to reach the transfer service directly.
 
 **A key only opens the routes of `key-routes.const.ts`.** A new route is closed for keys until it is written there.
+
+## Bring from YouTube
+
+In "Subir música" → "Traer de YouTube" the links wait in a line (`imports`). Surco does not download anything: `surco work`
+takes them one by one, with a key as the ones of above, and leaves drafts. It needs `yt-dlp` and `ffmpeg`, so the easy way
+is its image:
+
+```sh
+npm run build:work
+docker run -d --restart unless-stopped --name surco-work -e SURCO_URL -e SURCO_KEY surco-work
+```
+
+- **What a link is** is in `src/music/read-link.function.ts`, and what comes out of a video in `read-video.function.ts` and
+  `read-tracklist.function.ts`. They are pure: a description that is not understood is a new case in `youtube.spec.ts`.
+- **Only `YouTube` knows `yt-dlp`** (`src/cli/youtube.class.ts`), and only `write-record.function.ts` knows `ffmpeg`.
+- **When everything fails at once**, `yt-dlp` is old: `docker build --no-cache -f Dockerfile.work -t surco-work .`
+- The key lasts 90 days, as any other. Without it, the program ends and says why.
+- `SURCO_URL` has to be `PUBLIC_URL`, or be in `ALLOWED_ORIGINS`: with any other address, Surco answers 403.
+- **It is slow on purpose**: about 15 seconds for each video of a list.
+- `scripts/push-work.sh` publishes it with each version, only for the cluster ([deploy](despliegue.md#traer-de-youtube)).
 
 ## The app
 

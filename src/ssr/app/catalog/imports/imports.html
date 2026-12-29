@@ -1,0 +1,114 @@
+<main class="surco-main">
+    <a class="back ll-body-sm" routerLink="/catalog/upload">{{ 'imports.back' | transloco }}</a>
+    <header class="surco-header">
+        <div>
+            <h1 class="ll-headline-lg">{{ 'imports.title' | transloco }}</h1>
+            <p class="ll-body-md surco-muted">{{ 'imports.text' | transloco }}</p>
+        </div>
+    </header>
+    <form (submit)="$event.preventDefault(); add()">
+        <ll-form-field>
+            <ll-label>{{ 'imports.links' | transloco }}</ll-label>
+            <textarea
+                #links
+                llInput
+                rows="4"
+                autocomplete="off"
+                spellcheck="false"
+                [value]="text()"
+                (input)="text.set(links.value)"
+            ></textarea>
+            <ll-hint>{{ 'imports.hint' | transloco }}</ll-hint>
+        </ll-form-field>
+        <div aria-live="polite">
+            @if (read().wrong.length) {
+                <p class="ll-body-sm wrong surco-break">{{
+                    'imports.wrong' | transloco: { names: read().wrong.join(', ') }
+                }}</p>
+            }
+            @if (read().links.length > most) {
+                <p class="ll-body-sm wrong">{{ 'imports.many' | transloco: { count: most } }}</p>
+            }
+            @if (read().links.length) {
+                <ul class="found">
+                    @for (link of read().links; track link.url) {
+                        <li class="ll-body-sm surco-break">
+                            <ll-badge>{{ 'imports.' + link.kind | transloco }}</ll-badge> {{ link.url }}
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+        <button ll-button="filled" type="submit" [disabled]="!ready() || working()">
+            <ll-icon>add</ll-icon> {{ 'imports.add' | transloco }}
+        </button>
+    </form>
+    @if (line(); as line) {
+        <h2 class="ll-title-md surco-subtitle">{{ 'imports.queue' | transloco }}</h2>
+        @if (alone()) {
+            <ll-alert color="warning" icon="warning">{{ 'imports.off' | transloco }}</ll-alert>
+        }
+        <ul class="rows" aria-live="polite">
+            @for (one of line.imports; track one.id) {
+                <li class="row">
+                    <span class="row__name">
+                        <a class="ll-body-md" target="_blank" rel="noopener noreferrer" [href]="one.url">{{ nameOf(one) }}</a>
+                        <span class="ll-body-sm surco-muted ll-tabular">
+                            {{
+                                [
+                                    'imports.' + one.kind | transloco,
+                                    one.total
+                                        ? ('imports.songs' | transloco: { done: one.done ?? 0, total: one.total })
+                                        : '',
+                                    one.by ? ('imports.by' | transloco: { name: one.by }) : '',
+                                ] | join
+                            }}
+                        </span>
+                        @if (one.error) {
+                            <span class="ll-body-sm wrong">{{ 'imports.errors.' + one.error | transloco }}</span>
+                        }
+                        @if (one.albums.length) {
+                            <span class="albums ll-body-sm" role="group" [attr.aria-label]="'imports.drafts' | transloco: { name: nameOf(one) }">
+                                @for (album of one.albums; track album.id) {
+                                    <a [routerLink]="['/catalog/albums', album.id]">{{ album.title }}</a>
+                                }
+                            </span>
+                        }
+                    </span>
+                    <ll-badge [color]="colors[one.state]">{{ 'imports.states.' + one.state | transloco }}</ll-badge>
+                    <span class="row__buttons">
+                        @if (one.state === 'failed') {
+                            <button
+                                ll-icon-button="text"
+                                type="button"
+                                [disabled]="working()"
+                                [attr.aria-label]="'imports.retryOne' | transloco: { name: nameOf(one) }"
+                                [title]="'imports.retry' | transloco"
+                                (click)="retry(one)"
+                            >
+                                <ll-icon>refresh</ll-icon>
+                            </button>
+                        }
+                        <button
+                            ll-icon-button="text"
+                            type="button"
+                            [disabled]="working()"
+                            [attr.aria-label]="'imports.remove' | transloco: { name: nameOf(one) }"
+                            (click)="delete(one)"
+                        >
+                            <ll-icon>close</ll-icon>
+                        </button>
+                    </span>
+                </li>
+            }
+        </ul>
+        @if (!line.imports.length) {
+            <div class="surco-empty">
+                <ll-icon [size]="32">library_music</ll-icon>
+                <p class="ll-body-md surco-muted">{{ 'imports.none' | transloco }}</p>
+            </div>
+        }
+    } @else {
+        <ll-alert class="failed" color="error" icon="error">{{ 'broken.text' | transloco }}</ll-alert>
+    }
+</main>

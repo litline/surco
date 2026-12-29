@@ -210,6 +210,8 @@ describe('stripAds', () => {
         ['Uno (Official Music Video) [HD]', 'Uno'],
         ['Uno (Videoclip Oficial)', 'Uno'],
         ['Uno - Official Video', 'Uno'],
+        ['Uno (Oddities) [Royalty Free Music]', 'Uno (Oddities)'],
+        ['Uno [No Copyright Music]', 'Uno'],
         ['Myspiz.com', 'Myspiz.com'],
         ['Dignidad y cintas de vídeo', 'Dignidad y cintas de vídeo'],
         ['Uno (Audio de mi madre)', 'Uno (Audio de mi madre)'],

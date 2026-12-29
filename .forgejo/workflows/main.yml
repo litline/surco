@@ -2,8 +2,8 @@
 # registry.xuty.dev/surco, which Flux deploys. When `native/` changes, the installers of the app too, in the releases
 # of GitHub.
 #
-# Run by hand (workflow_dispatch) it builds the image of the last version again, e.g. for an empty registry after a
-# clean install.
+# Run by hand (workflow_dispatch) it builds the images of the last version again, e.g. for an empty registry after a
+# clean install, or for surco-work to have the last yt-dlp.
 name: Build and Release
 
 on:
@@ -119,4 +119,5 @@ jobs:
           npm ci
           node scripts/sync-version.mjs "${tag#v}" package.json src/package/package.json src/openapi/definition.json
           npm run build
+          sh scripts/push-work.sh "${tag#v}"
           sh scripts/push-image.sh "${tag#v}"

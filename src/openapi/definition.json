@@ -37,6 +37,10 @@
             "description": "Files that are arriving. Needs `catalog:manage`, and `uploads:manage` when they are songs"
         },
         {
+            "name": "Imports",
+            "description": "Links whose music is brought by a program that is apart. Needs `uploads:manage`"
+        },
+        {
             "name": "People",
             "description": "Who can do what. Needs `members`"
         },
@@ -203,6 +207,18 @@
         },
         "/api/uploads/{id}/complete": {
             "$ref": "./uploads/paths/upload-complete.path.json"
+        },
+        "/api/imports": {
+            "$ref": "./imports/paths/imports.path.json"
+        },
+        "/api/imports/next": {
+            "$ref": "./imports/paths/imports-next.path.json"
+        },
+        "/api/imports/{id}": {
+            "$ref": "./imports/paths/import.path.json"
+        },
+        "/api/imports/{id}/retry": {
+            "$ref": "./imports/paths/import-retry.path.json"
         },
         "/api/connections": {
             "$ref": "./connections/paths/connections.path.json"

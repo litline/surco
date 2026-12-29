@@ -129,3 +129,13 @@ Después entra en `https://surco.litline.dev`, sube un disco y publícalo.
 ```bash
 kubectl -n identity logs job/$(kubectl -n identity get jobs -o name | grep vitral-applications | tail -1 | cut -d/ -f2)
 ```
+
+## Traer de YouTube
+
+Lo hace otro programa, `surco work`, con su propia imagen (`registry.xuty.dev/surco-work`), que sale en cada versión con la de Surco. Solo tiene una clave de subida: ni la base de datos ni la cuenta de Vitral. Necesita, en este orden (cómo se hace está en el README de `xuty-dev`, en *Surco: the links of YouTube*):
+
+1. El permiso de `surco-work` en el registro. **Antes de subir Surco:** sin él, el flujo no puede publicar la imagen y no sale la versión.
+2. La versión de Surco que ya la publica.
+3. Una clave, hecha en Surco, en su secreto. Hasta entonces el pod espera, y después arranca solo.
+
+Entra por el Service, sin pasar por Cloudflare, y por eso esa dirección está en `ALLOWED_ORIGINS`.

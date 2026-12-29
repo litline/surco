@@ -1,0 +1,3 @@
+# Only the program: the rest is installed inside (see Dockerfile.work)
+*
+!dist/cli

@@ -12,6 +12,9 @@ const KEY_ROUTES: [string, RegExp][] = [
     ['POST', new RegExp(`^/api/uploads/${ID}/complete$`)],
     ['GET', /^\/api\/connections$/],
     ['POST', /^\/api\/connections$/],
+    // Who brings the music of the links
+    ['POST', /^\/api\/imports\/next$/],
+    ['PATCH', new RegExp(`^/api/imports/${ID}$`)],
 ];
 
 export const isForKeys = (method: string, url: string) =>

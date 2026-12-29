@@ -1,0 +1,64 @@
+{
+    "type": "object",
+    "description": "With nothing, it only says that it goes on",
+    "properties": {
+        "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+        },
+        "done": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000
+        },
+        "total": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000
+        },
+        "state": {
+            "type": "string",
+            "enum": [
+                "done",
+                "failed"
+            ]
+        },
+        "error": {
+            "type": "string",
+            "enum": [
+                "UNAVAILABLE",
+                "BLOCKED",
+                "SIGN_IN",
+                "TOO_LONG",
+                "NOT_SENT",
+                "UNKNOWN"
+            ]
+        },
+        "album": {
+            "type": "object",
+            "description": "A draft that came out of it. Its cover is only written when it has none",
+            "properties": {
+                "id": {
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "small": {
+                    "type": "string",
+                    "maxLength": 700000,
+                    "description": "WebP or JPEG, in base64"
+                },
+                "large": {
+                    "type": "string",
+                    "maxLength": 700000,
+                    "description": "WebP or JPEG, in base64"
+                }
+            },
+            "required": [
+                "id"
+            ],
+            "additionalProperties": false
+        }
+    },
+    "additionalProperties": false
+}

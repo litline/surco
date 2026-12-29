@@ -7,9 +7,9 @@ import { IHTTPMiddleware } from '../../crosscutting/http-server/interfaces';
 import { ICurrentSession } from '../interfaces';
 
 /** What is of everybody. Lists, favourites and what is listened to are of each one: they are never written */
-const SHARED = /^\/api\/(catalog|keys|uploads)(\/|$)/;
+const SHARED = /^\/api\/(catalog|imports|keys|uploads)(\/|$)/;
 /** They change nothing by themselves */
-const QUESTIONS = ['uploads.known', 'catalog.check', 'catalog.edition'];
+const QUESTIONS = ['uploads.known', 'catalog.check', 'catalog.edition', 'imports.next', 'imports.update'];
 const VERBS: Record<string, string> = { POST: 'create', PUT: 'set', PATCH: 'update', DELETE: 'delete' };
 
 /** Who changes the catalogue, in the logs, once it is known how it ended. With the same fields as Bia */
@@ -59,7 +59,7 @@ function actionOf(method: string, path: string) {
     const parts = path.split('/').filter(Boolean).slice(1);
     const names = parts.filter((part) => !ID.test(part)).map((part) => part.replace(/[^\w-]/g, '').slice(0, 30));
     // What is done to one is already a verb
-    const said = method === 'POST' && (names.length < parts.length || ['known', 'check', 'edition'].includes(names.at(-1)!));
+    const said = method === 'POST' && (names.length < parts.length || ['known', 'check', 'edition', 'next'].includes(names.at(-1)!));
 
     return [...names, ...(said ? [] : [VERBS[method]])].join('.');
 }

@@ -912,10 +912,58 @@
             "text": "What uses it will not be able to upload.",
             "confirm": "Delete"
         },
-        "usage": "Usage: SURCO_URL=https://… SURCO_KEY=surco_… surco upload <folder> [--draft] [--join] [--dry-run]\n\n  --draft    Everything is a draft. It is the only thing that can be done\n  --join     Joins the pieces that seem to be only one record\n  --dry-run  Only says what it would do",
+        "usage": "Usage: SURCO_URL=https://… SURCO_KEY=surco_… surco upload <folder> [--draft] [--join] [--dry-run]\n\n  --draft    Everything is a draft. It is the only thing that can be done\n  --join     Joins the pieces that seem to be only one record\n  --dry-run  Only says what it would do\n\nOr: … surco work\n\n  Brings the links of YouTube that wait in Surco. It needs yt-dlp and ffmpeg",
         "done": {
             "made": "Drafts made: {{count}}. The covers are chosen in Surco.",
             "dry": "Records: {{count}}. Nothing was uploaded."
+        }
+    },
+    "imports": {
+        "title": "Bring from YouTube",
+        "back": "Upload music",
+        "text": "Paste links of videos or playlists, one per line. Surco brings them one by one and leaves drafts to review.",
+        "links": "Links",
+        "hint": "Only bring music that is yours, or that you have permission to share. The licence of the video is written in the draft.",
+        "add": "Add to the queue",
+        "list": "Playlist",
+        "video": "Video",
+        "wrong": "These are not videos or playlists of YouTube: {{names}}",
+        "many": "That is too many: up to {{count}} each time.",
+        "added": "Links added: {{count}}",
+        "known": "They were already in the queue.",
+        "queue": "Queue",
+        "none": "There are no links in the queue.",
+        "off": "No program is picking up the links. Whoever runs the server starts it with “surco work”; meanwhile, they wait here.",
+        "by": "from {{name}}",
+        "songs": "{{done}} of {{total}} songs",
+        "states": {
+            "waiting": "Waiting",
+            "working": "Bringing",
+            "done": "Done",
+            "failed": "Failed"
+        },
+        "errors": {
+            "UNAVAILABLE": "It is no longer on YouTube, or the server can not see it.",
+            "BLOCKED": "YouTube does not want to answer for now. Try again later.",
+            "SIGN_IN": "It is private, or asks for an account.",
+            "TOO_LONG": "It is live, or longer than 5 hours.",
+            "NOT_SENT": "Some song did not reach Vitral. Try again: it goes on where it was.",
+            "UNKNOWN": "Something failed. The reason is in the logs of “surco work”."
+        },
+        "retry": "Retry",
+        "retryOne": "Retry {{name}}",
+        "remove": "Remove {{name}} from the queue",
+        "drafts": "Drafts of {{name}}",
+        "note": {
+            "list": "Brought from the playlist {{url}}.",
+            "video": "Brought from {{url}}, of the channel {{channel}}.",
+            "license": "The video does not say that it can be shared: check it before publishing.",
+            "lost": "These could not be brought: {{names}}"
+        },
+        "worker": {
+            "ready": "Waiting for links of Surco…",
+            "missing": "The program {{program}} is missing.",
+            "blocked": "YouTube asks to stop. It goes on in half an hour."
         }
     }
 }

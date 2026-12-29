@@ -11,6 +11,7 @@
             <p class="ll-body-md surco-muted">{{ 'uploads.text' | transloco }}</p>
         </div>
         <div class="surco-header__buttons">
+            <a ll-button="text" routerLink="/catalog/import">{{ 'imports.title' | transloco }}</a>
             <button ll-button="text" type="button" (click)="openKeys()">{{ 'keys.open' | transloco }}</button>
             <button ll-button type="button" [disabled]="busy()" (click)="pick(false)">
                 <ll-icon>audio_file</ll-icon> {{ 'uploads.files' | transloco }}

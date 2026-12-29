@@ -30,6 +30,7 @@ import { captureConsole } from './crosscutting/common/functions/capture-console.
 import { databaseModule } from './crosscutting/database';
 import { healthCheckModule, HealthCheckTokens, IHealthCheckController } from './crosscutting/health-check';
 import { metricsModule, MetricsTokens } from './crosscutting/metrics';
+import { importsModule, ImportsTokens } from './imports';
 import { installersModule, InstallersTokens } from './installers';
 import { listsModule, ListsTokens } from './lists';
 import { musicModule, MusicTokens } from './music';
@@ -54,6 +55,7 @@ appContainer.load(
     commonModule,
     databaseModule,
     healthCheckModule,
+    importsModule,
     installersModule,
     listsModule,
     metricsModule,
@@ -104,6 +106,7 @@ const api: IHTTPController = {
         CatalogTokens.ICatalogController,
         UploadsTokens.IUploadsController,
         UploadsTokens.IConnectionsController,
+        ImportsTokens.IImportsController,
         SharingTokens.ISharingController,
         PeopleTokens.IAccessController,
         InstallersTokens.IInstallersController,

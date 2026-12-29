@@ -26,6 +26,10 @@ export interface IUploadOptions {
     join?: boolean;
     api: Pick<SurcoApiClient, 'catalog' | 'connections' | 'uploads'>;
     connect: () => Promise<IConnection>;
+    /** What is known of all of it, besides what its songs say */
+    about?: { license?: string; note?: string };
+    /** Each draft, once it is written and before its songs arrive */
+    made?: (id: string) => Promise<void>;
     say: Say;
     log: (text: string) => void;
 }
@@ -47,7 +51,7 @@ const FOUND_AGAIN = ['gap', 'noTrack', 'repeatedSong', 'repeatedTrack', 'years']
 const NOTE = 2000;
 
 /** The same as the screen does, with everything as a draft: somebody has to look at it. Returns how many failed */
-export async function upload({ folder, dry, join, api, connect, say, log }: IUploadOptions): Promise<number> {
+export async function upload({ folder, dry, join, api, connect, about = {}, made, say, log }: IUploadOptions): Promise<number> {
     const { files, broken } = await openZips(
         await readFolder(folder, (name) => isWanted(name) || /\.zip$/i.test(name)),
         isWanted,
@@ -119,13 +123,17 @@ export async function upload({ folder, dry, join, api, connect, say, log }: IUpl
             try {
                 const own = album.songs.map(({ key }) => byKey.get(key)!);
                 const ids = await inLanes(own, async (song) => (song.id ??= (await register(api, song)).id));
-                const note = lines
-                    .filter(({ code }) => !FOUND_AGAIN.includes(code))
-                    .map(({ text }) => text)
+                const note = [
+                    ...(about.note ? [about.note] : []),
+                    ...lines.filter(({ code }) => !FOUND_AGAIN.includes(code)).map(({ text }) => text),
+                ]
                     .join('\n')
                     .slice(0, NOTE);
+                const license = about.license ?? album.license;
 
-                await api.catalog.create(toCreate({ ...album, note }, ids));
+                const { id } = await api.catalog.create(toCreate({ ...album, license, note }, ids));
+
+                await made?.(id);
                 failed += await send(api, queue, own, log);
             } catch (error) {
                 failed++;

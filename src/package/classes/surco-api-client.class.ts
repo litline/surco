@@ -26,6 +26,9 @@ import { SongPage } from '../types/song-page.type';
 import { Habit } from '../types/habit.type';
 import { HealthCheck } from '../types/health-check.type';
 import { Home } from '../types/home.type';
+import { Import } from '../types/import.type';
+import { ImportUpdate } from '../types/import-update.type';
+import { Imports } from '../types/imports.type';
 import { Installer } from '../types/installer.type';
 import { KnownFile } from '../types/known-file.type';
 import { List } from '../types/list.type';
@@ -259,6 +262,24 @@ export class SurcoApiClient {
         create: (name: string): Promise<UploadKeyCreated> => this.answer(this.client.POST('/api/keys', { body: { name } })),
         delete: (id: string): Promise<void> =>
             this.answer(this.client.DELETE('/api/keys/{id}', { params: { path: { id } } })),
+    };
+
+    /** Links of YouTube that end in drafts. Needs the permission `uploads:manage` */
+    public readonly imports = {
+        list: (): Promise<Imports> => this.answer(this.client.GET('/api/imports')),
+        /** 50 at most. Says how many were not there */
+        add: (urls: string[]): Promise<{ added: number }> =>
+            this.answer(this.client.POST('/api/imports', { body: { urls } })),
+        retry: (id: string): Promise<void> =>
+            this.answer(this.client.POST('/api/imports/{id}/retry', { params: { path: { id } } })),
+        /** Its drafts stay */
+        delete: (id: string): Promise<void> =>
+            this.answer(this.client.DELETE('/api/imports/{id}', { params: { path: { id } } })),
+        /** For who brings the music: takes the next one, if there is one */
+        next: (): Promise<{ import?: Import }> => this.answer(this.client.POST('/api/imports/next')),
+        /** How it goes */
+        update: (id: string, body: ImportUpdate): Promise<void> =>
+            this.answer(this.client.PATCH('/api/imports/{id}', { params: { path: { id } }, body })),
     };
 
     public readonly connections = {

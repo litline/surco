@@ -1,0 +1,20 @@
+{
+    "type": "object",
+    "properties": {
+        "imports": {
+            "type": "array",
+            "description": "First, the ones that are not over. 200 at most",
+            "items": {
+                "$ref": "./import.model.json"
+            }
+        },
+        "workerAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The last time that somebody asked for work. Without it, nobody has done it yet"
+        }
+    },
+    "required": [
+        "imports"
+    ]
+}

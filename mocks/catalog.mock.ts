@@ -24,7 +24,7 @@ import { getLoggerService } from './logger-service.mock';
 import { getMetrics } from './metrics.mock';
 import { getVitral } from './vitral.mock';
 
-const TABLES = 'activity, albums, artist_likes, artist_links, artist_names, artists, covers, favorites, files, memberships, playlist_tracks, playlists, plays, prints, sharing, tracks, upload_keys, views';
+const TABLES = 'activity, albums, artist_likes, artist_links, artist_names, artists, covers, favorites, files, imports, memberships, playlist_tracks, playlists, plays, prints, sharing, tracks, upload_keys, views';
 
 /** Everything that Surco does with the music, over a database of the test and a Vitral in memory */
 export async function getSurco(database: IDatabase) {

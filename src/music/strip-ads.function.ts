@@ -2,7 +2,7 @@
 const SITE = /\s*[-–—|]?\s*[([]?\s*(?:https?:\/\/|www\.)[^\s)\]]+\s*[)\]]?/gi;
 /** Only when there is nothing else in the brackets: `(Audio)`, but not `(Audio de mi madre)` */
 const VIDEO =
-    /\s*[([]\s*(?:(?:official|oficial|music|musical|lyrics?|letra|v[ií]deo\s?clip|v[ií]deo|clip|audio|visuali[sz]er|hd|hq|4k)\b[\s,/-]*)+[)\]]/gi;
+    /\s*[([]\s*(?:(?:official|oficial|music|musical|lyrics?|letra|v[ií]deo\s?clip|v[ií]deo|clip|audio|visuali[sz]er|hd|hq|4k|royalty[\s-]free|(?:no|non)[\s-]copyright|copyright[\s-]free)\b[\s,/-]*)+[)\]]/gi;
 const VIDEO_BEHIND =
     /\s*[-–—|]?\s*\b(?:official\s+(?:music\s+|lyrics?\s+)?(?:video|audio)|v[ií]deo(?:\s?clip)?\s+oficial)\s*$/i;
 /** What programs write when they do not know it */

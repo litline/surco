@@ -1,0 +1,36 @@
+{
+    "post": {
+        "tags": [
+            "Imports"
+        ],
+        "operationId": "nextImport",
+        "summary": "Takes the next one, for who brings the music",
+        "description": "Nothing when there is none. If nothing is said of it for some minutes, somebody else can take it",
+        "responses": {
+            "200": {
+                "description": "Done",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "import": {
+                                    "$ref": "../models/import.model.json"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "401": {
+                "$ref": "../../common/responses/unauthorized.response.json"
+            },
+            "403": {
+                "$ref": "../../common/responses/forbidden.response.json"
+            },
+            "500": {
+                "$ref": "../../common/responses/internal-server-error.response.json"
+            }
+        }
+    }
+}

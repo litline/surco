@@ -912,10 +912,58 @@
             "text": "Lo que la use dejará de poder subir.",
             "confirm": "Borrar"
         },
-        "usage": "Uso: SURCO_URL=https://… SURCO_KEY=surco_… surco upload <carpeta> [--draft] [--join] [--dry-run]\n\n  --draft    Todo queda en borrador. Es lo único que se puede hacer\n  --join     Junta los trozos que parecen un solo disco\n  --dry-run  Solo dice qué haría",
+        "usage": "Uso: SURCO_URL=https://… SURCO_KEY=surco_… surco upload <carpeta> [--draft] [--join] [--dry-run]\n\n  --draft    Todo queda en borrador. Es lo único que se puede hacer\n  --join     Junta los trozos que parecen un solo disco\n  --dry-run  Solo dice qué haría\n\nO bien: … surco work\n\n  Trae los enlaces de YouTube que esperan en Surco. Necesita yt-dlp y ffmpeg",
         "done": {
             "made": "Borradores creados: {{count}}. Las carátulas se eligen en Surco.",
             "dry": "Discos: {{count}}. No se ha subido nada."
+        }
+    },
+    "imports": {
+        "title": "Traer de YouTube",
+        "back": "Subir música",
+        "text": "Pega enlaces de vídeos o de listas, uno por línea. Surco los trae de uno en uno y deja borradores para revisar.",
+        "links": "Enlaces",
+        "hint": "Trae solo música tuya, o que tengas permiso para compartir. La licencia del vídeo queda escrita en el borrador.",
+        "add": "Añadir a la cola",
+        "list": "Lista",
+        "video": "Vídeo",
+        "wrong": "No son vídeos ni listas de YouTube: {{names}}",
+        "many": "Son demasiados: hasta {{count}} cada vez.",
+        "added": "Enlaces añadidos: {{count}}",
+        "known": "Ya estaban en la cola.",
+        "queue": "Cola",
+        "none": "No hay enlaces en la cola.",
+        "off": "Ningún programa está recogiendo los enlaces. Quien lleva el servidor lo pone en marcha con «surco work»; mientras tanto, esperan aquí.",
+        "by": "de {{name}}",
+        "songs": "{{done}} de {{total}} canciones",
+        "states": {
+            "waiting": "En espera",
+            "working": "Trayendo",
+            "done": "Traído",
+            "failed": "Ha fallado"
+        },
+        "errors": {
+            "UNAVAILABLE": "Ya no está en YouTube, o no se puede ver desde el servidor.",
+            "BLOCKED": "YouTube no quiere contestar por ahora. Reinténtalo más tarde.",
+            "SIGN_IN": "Es privado o pide entrar con una cuenta.",
+            "TOO_LONG": "Es un directo, o dura más de 5 horas.",
+            "NOT_SENT": "Alguna canción no ha llegado a Vitral. Reinténtalo: sigue donde estaba.",
+            "UNKNOWN": "Algo ha fallado. El motivo está en los registros de «surco work»."
+        },
+        "retry": "Reintentar",
+        "retryOne": "Reintentar {{name}}",
+        "remove": "Quitar {{name}} de la cola",
+        "drafts": "Borradores de {{name}}",
+        "note": {
+            "list": "Traído de la lista {{url}}.",
+            "video": "Traído de {{url}}, del canal {{channel}}.",
+            "license": "El vídeo no dice que se pueda compartir: compruébalo antes de publicar.",
+            "lost": "No se han podido traer: {{names}}"
+        },
+        "worker": {
+            "ready": "Esperando enlaces de Surco…",
+            "missing": "Falta el programa {{program}}.",
+            "blocked": "YouTube pide parar. Sigue dentro de media hora."
         }
     }
 }

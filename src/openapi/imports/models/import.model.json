@@ -1,0 +1,93 @@
+{
+    "type": "object",
+    "description": "A link whose music is brought, one after another",
+    "properties": {
+        "id": {
+            "type": "string",
+            "format": "uuid"
+        },
+        "url": {
+            "type": "string"
+        },
+        "kind": {
+            "type": "string",
+            "enum": [
+                "list",
+                "video"
+            ],
+            "description": "`list`: each video is a song. `video`: one song, or a whole record with its marks of time"
+        },
+        "state": {
+            "type": "string",
+            "enum": [
+                "waiting",
+                "working",
+                "done",
+                "failed"
+            ]
+        },
+        "title": {
+            "type": "string",
+            "description": "Once it is known"
+        },
+        "done": {
+            "type": "integer",
+            "description": "Songs that are already here"
+        },
+        "total": {
+            "type": "integer"
+        },
+        "error": {
+            "type": "string",
+            "enum": [
+                "UNAVAILABLE",
+                "BLOCKED",
+                "SIGN_IN",
+                "TOO_LONG",
+                "NOT_SENT",
+                "UNKNOWN"
+            ],
+            "description": "Why it failed. `BLOCKED`: YouTube does not want to answer for now"
+        },
+        "by": {
+            "type": "string",
+            "description": "Who asked for it"
+        },
+        "albums": {
+            "type": "array",
+            "description": "The records that came out of it, and are not in the trash",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "state": {
+                        "$ref": "../../catalog/models/album-state.model.json"
+                    }
+                },
+                "required": [
+                    "id",
+                    "title",
+                    "state"
+                ]
+            }
+        },
+        "createdAt": {
+            "type": "string",
+            "format": "date-time"
+        }
+    },
+    "required": [
+        "id",
+        "url",
+        "kind",
+        "state",
+        "albums",
+        "createdAt"
+    ]
+}

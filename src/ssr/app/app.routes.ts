@@ -7,6 +7,7 @@ import { translationResolver } from '@common/resolvers/translation-resolver';
 import {
     catalogAlbumResolver,
     catalogResolver,
+    importsResolver,
     uploadResolver,
     viewsResolver,
     vocabularyResolver,
@@ -124,6 +125,11 @@ export const routes: Routes = [
                         path: 'catalog/upload',
                         resolve: { catalog: uploadResolver, vocabulary: vocabularyResolver },
                         loadComponent: () => import('./catalog/upload/upload').then((c) => c.UploadPage),
+                    },
+                    {
+                        path: 'catalog/import',
+                        resolve: { imports: importsResolver },
+                        loadComponent: () => import('./catalog/imports/imports').then((c) => c.ImportsPage),
                     },
                     {
                         path: 'catalog/review',
