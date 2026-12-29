@@ -12,13 +12,14 @@ import { LlSelect } from '@litline/design/select';
 import { LlSlideToggle } from '@litline/design/slide-toggle';
 
 import { CommonTokens } from '@common/common.tokens';
+import { NewApp } from '@common/components/get-app/new-app';
 import { Language, LANGUAGE_PARAM, LANGUAGES } from '@common/i18n/language.const';
 import { APP_LANGUAGE } from '@common/i18n/language.provider';
+import { InstallersStore } from '@common/stores/installers.store';
 import { SessionStore } from '@common/stores/session.store';
 
 import { version } from '../../../../package.json';
 
-import { appVersion } from '../native/app-version.function';
 import { SharingStore } from '../sharing/sharing.store';
 
 /** What each one chooses for this device */
@@ -32,6 +33,7 @@ import { SharingStore } from '../sharing/sharing.store';
         LlOption,
         LlSelect,
         LlSlideToggle,
+        NewApp,
         TranslocoPipe,
     ],
     templateUrl: './settings.html',
@@ -41,6 +43,7 @@ export class SettingsPage {
     private readonly api = inject(CommonTokens.API);
     private readonly document = inject(DOCUMENT);
 
+    protected readonly installers = inject(InstallersStore);
     protected readonly session = inject(SessionStore);
     protected readonly sharing = inject(SharingStore);
     protected readonly theme = inject(LlTheme);
@@ -58,8 +61,6 @@ export class SettingsPage {
     protected readonly version = version;
     /** Empty when it does not say it, and nothing when it does not answer */
     protected readonly server = signal<string | undefined>('');
-    /** Only in the app */
-    protected readonly app = signal<string | undefined>(undefined);
     protected readonly old = computed(() => !!this.server() && this.server() !== version);
 
     constructor() {
@@ -68,7 +69,6 @@ export class SettingsPage {
                 ({ version = '' }) => this.server.set(version),
                 () => this.server.set(undefined),
             );
-            void appVersion().then((version) => this.app.set(version));
         });
     }
 

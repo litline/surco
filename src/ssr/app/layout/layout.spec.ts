@@ -1,5 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 
+import { Installer } from '@package';
+
 import { ADA_ME, getApi } from '@mocks/api.mock';
 import { provideAppTesting } from '@mocks/app-testing.mock';
 import { FakeAudio } from '@mocks/audio.mock';
@@ -14,6 +16,10 @@ import { AUDIO } from '../player/player.store';
 
 import { Layout } from './layout';
 
+const { getVersion } = vi.hoisted(() => ({ getVersion: vi.fn<() => Promise<string>>() }));
+
+vi.mock('@tauri-apps/api/app', () => ({ getVersion }));
+
 describe('Layout', () => {
     const api = getApi();
     const render = async () => {
@@ -25,11 +31,12 @@ describe('Layout', () => {
         return { ...screen, fixture };
     };
 
-    beforeEach(() =>
+    beforeEach(() => {
+        getVersion.mockResolvedValue('1.0.0');
         TestBed.configureTestingModule({
             providers: [provideAppTesting(api), { provide: AUDIO, useValue: () => new FakeAudio() }],
-        }),
-    );
+        });
+    });
 
     it('should ask to enter, and say that it was not possible', async () => {
         api.me.mockRejectedValue(Object.assign(new Error('no'), { status: 401 }));
@@ -52,9 +59,9 @@ describe('Layout', () => {
         vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Linux; Android 16)');
         await TestBed.inject(InstallersStore).load();
         const { all } = await render();
-        expect(all<HTMLAnchorElement>('app-get-app a').map(({ href }) => href)).toStrictEqual([
-            'http://github/x.apk',
-            'http://github/x.AppImage',
+        expect(all<HTMLAnchorElement>('app-get-app a').map(({ href, target }) => [href, target])).toStrictEqual([
+            ['http://github/x.apk', '_blank'],
+            ['http://github/x.AppImage', '_blank'],
         ]);
 
         vi.stubGlobal('isTauri', true);
@@ -66,6 +73,49 @@ describe('Layout', () => {
         enter.addEventListener('click', (event) => event.preventDefault());
         await inside.press('Entrar');
         expect(inside.text()).toContain('navegador');
+        vi.unstubAllGlobals();
+        vi.restoreAllMocks();
+    });
+
+    it('should say once that there is a new app, inside of the one of before', async () => {
+        const app = { system: 'linux', name: 'x', version: '1.10.0', size: 1, publishedAt: '' } as const;
+        const last: Installer[] = [
+            { ...app, format: 'AppImage', url: 'http://github/x.AppImage' },
+            { ...app, format: 'deb', url: 'http://github/x.deb' },
+            { ...app, format: 'apk', system: 'android', url: 'http://github/x.apk' },
+        ];
+        localStorage.removeItem('surco-app-seen');
+        api.me.mockResolvedValue(ADA_ME);
+        api.installers.mockResolvedValue(last);
+        vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (X11; Linux x86_64)');
+        vi.stubGlobal('isTauri', true);
+        getVersion.mockResolvedValue('1.9.0');
+        const store = TestBed.inject(InstallersStore);
+        await store.load();
+        const { all, text, press, settle } = await render();
+        await vi.waitFor(async () => {
+            await settle();
+            expect(text()).toContain('Hay una versión nueva: 1.10.0');
+        });
+        // Only the ones of this system
+        expect(all<HTMLAnchorElement>('app-new-app a').map(({ href }) => href)).toStrictEqual([
+            'http://github/x.deb',
+            'http://github/x.AppImage',
+        ]);
+
+        await press('Ahora no');
+        expect(all('.layout__news')).toHaveLength(0);
+        expect(store.newer()).toHaveLength(2);
+
+        // Until there is another one. The app has been open since then
+        api.installers.mockResolvedValue(last.map((one) => ({ ...one, version: '1.11.0' })));
+        vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 60 * 60_000);
+        document.dispatchEvent(new Event('visibilitychange'));
+        await vi.waitFor(async () => {
+            await settle();
+            expect(text()).toContain('1.11.0');
+        });
+        localStorage.removeItem('surco-app-seen');
         vi.unstubAllGlobals();
         vi.restoreAllMocks();
     });

@@ -2,10 +2,13 @@ import { TestBed } from '@angular/core/testing';
 
 import { LlTheme } from '@litline/design/core';
 
+import { Installer } from '@package';
+
 import { ADA_ME, getApi } from '@mocks/api.mock';
 import { provideAppTesting } from '@mocks/app-testing.mock';
 import { getScreen } from '@mocks/screen.mock';
 
+import { InstallersStore } from '@common/stores/installers.store';
 import { SessionStore } from '@common/stores/session.store';
 
 import { SharingStore } from '../sharing/sharing.store';
@@ -20,12 +23,16 @@ vi.mock('@tauri-apps/api/app', () => ({ getVersion }));
 
 describe('SettingsPage', () => {
     const HEALTH = { code: 200, timestamp: '', uptime: 1 };
-    const render = async (server: () => Promise<{ version?: string }> = async () => ({})) => {
+    const render = async (server: () => Promise<{ version?: string }> = async () => ({}), installers: Installer[] = []) => {
         const api = getApi();
+        api.installers.mockResolvedValue(installers);
         api.me.mockResolvedValue(ADA_ME);
         api.healthCheck.mockImplementation(async () => ({ ...HEALTH, ...(await server()) }));
         TestBed.configureTestingModule({ providers: [provideAppTesting(api)] });
         await TestBed.inject(SessionStore).load();
+        // What the layout does before any screen
+        await TestBed.inject(InstallersStore).load();
+        await TestBed.inject(InstallersStore).watch();
         const screen = getScreen(TestBed.createComponent(SettingsPage));
         await screen.settle();
 
@@ -101,6 +108,27 @@ describe('SettingsPage', () => {
 
             getVersion.mockRejectedValue('not allowed');
             expect(shown((await render()).all)[1]).toContain('Es antigua');
+        });
+
+        it('should let download the last app from the one that is old', async () => {
+            const apk: Installer = {
+                ...{ name: 'x', format: 'apk', system: 'android', size: 1, publishedAt: '' },
+                ...{ version: '1.10.0', url: 'http://github/x.apk' },
+            };
+            vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Linux; Android 16)');
+            vi.stubGlobal('isTauri', true);
+            getVersion.mockResolvedValue('1.9.0');
+            const old = await render(undefined, [apk]);
+            expect(old.text()).toContain('Hay una versión nueva de la aplicación: 1.10.0.');
+            expect(old.text()).toContain('puede ser peligroso');
+            // The app opens it in the browser, and can not open a tab
+            const link = old.all<HTMLAnchorElement>('app-new-app a')[0];
+            expect([link.href, link.target]).toStrictEqual(['http://github/x.apk', '']);
+            TestBed.resetTestingModule();
+
+            getVersion.mockResolvedValue('1.10.0');
+            expect((await render(undefined, [apk])).all('app-new-app')).toHaveLength(0);
+            vi.restoreAllMocks();
         });
     });
 });

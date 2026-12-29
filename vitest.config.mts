@@ -11,7 +11,7 @@ export default defineConfig({
     test: {
         globals: true,
         environment: 'node',
-        include: ['src/{music,package,server}/**/*.spec.ts'],
+        include: ['src/{music,package,server}/**/*.spec.ts', 'scripts/**/*.spec.mjs'],
         mockReset: true,
         // Each file with a database starts a PostgreSQL of its own
         hookTimeout: 60_000,

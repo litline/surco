@@ -579,6 +579,9 @@
         "title": "The app",
         "text": "In a window of its own. In Android, also with controls in the lock screen.",
         "get": "Download the app",
+        "newer": "There is a new version: {{ version }}",
+        "later": "Not now",
+        "download": "Download",
         "also": "Also for",
         "for": "For",
         "exe": "Windows",
@@ -659,7 +662,9 @@
             "silent": "It does not answer",
             "unknown": "It is old and does not say which: install the last one",
             "old": "This page is not of the version that the server has.",
-            "reload": "Reload"
+            "reload": "Reload",
+            "newer": "There is a new version of the app: {{ version }}.",
+            "apk": "Your browser downloads it, and warns that the file might be harmful: it says so of any app that does not come from Google Play. When you open it, Android installs it over this one, and nothing is lost."
         }
     },
     "ll": {

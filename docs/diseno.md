@@ -494,8 +494,9 @@ Para Linux, Windows y Android, en `native/`, copiadas de Vitral. Son una ventana
 - **Se entra con el navegador de siempre**, no dentro de la ventana, así que la contraseña no pasa por la aplicación.
 - **La ventana solo abre Surco.** Los demás enlaces van al navegador, y la página solo puede usar una lista corta de cosas del equipo.
 - **Los instaladores están en GitHub.** Surco pregunta cuáles hay y los enlaza en la portada y en el menú de la cuenta, si `INSTALLERS_REPOSITORY` dice dónde. Nunca los sirve él.
-- **No se actualizan solos.** Con la web dentro, casi nunca hace falta.
-- **Ajustes dice las versiones** de la web que está abierta, del servidor y de la aplicación. Si las dos primeras no coinciden, ofrece recargar.
+- **Se abren en otra pestaña.** Brave solo pregunta ahí si se guarda un archivo que puede ser peligroso, que es lo que dice de cualquier instalador.
+- **No se actualizan solos, pero avisan.** Dentro de la aplicación, si hay un instalador más nuevo para ese sistema, una línea bajo la cabecera lo dice y lo descarga con el navegador de siempre. Se puede cerrar, y vuelve con la versión siguiente. Lo hace la web, así que también avisan las que ya están instaladas.
+- **Ajustes dice las versiones** de la web que está abierta, del servidor y de la aplicación. Si las dos primeras no coinciden, ofrece recargar. Si hay una aplicación más nueva, ofrece descargarla, aunque se haya cerrado el aviso.
 - **El AppImage se apunta solo en el menú** cada vez que se abre, con su icono: es un fichero suelto y nadie más lo hace. Si se borra, desaparece del menú. Si se mueve, basta con abrirlo una vez.
 
 ### En el coche, con Android Auto
@@ -552,11 +553,19 @@ Son dos, y cada uno enseña lo que cabe en el tamaño que se le dé. El fondo es
 
 ### Abrir sin red
 
-El *service worker* guarda los ficheros de las pantallas, unos 5 MB, que no llevan nada de nadie. Si el servidor no contesta en 4 segundos, o contesta que está caído, abre con ellos. La página pregunta quién es; si tampoco le contestan, entra con la última persona que Surco reconoció, y solo para escuchar.
+El *service worker* guarda los ficheros de las pantallas, unos 4 MB, que no llevan nada de nadie. Si el servidor no contesta en 4 segundos, o contesta que está caído, abre con ellos. La página pregunta quién es; si tampoco le contestan, entra con la última persona que Surco reconoció, y solo para escuchar.
 
 Mientras no hay respuesta, vuelve a preguntar cada 15 segundos y al recuperar la red.
 
-Cada versión nueva se guarda entera antes de usarse, y la anterior se queda por si hay otra pestaña con ella.
+Cada versión nueva se guarda entera antes de usarse, y la anterior se queda por si hay otra pestaña con ella. Se busca al abrir Surco y al volver a él después de una hora, para que la próxima vez ya esté aquí.
+
+### Mientras se abre
+
+Tras una versión nueva hay que volver a traer el código y los estilos. Hasta que llegan los estilos y las letras se ve el logo, con la misma pantalla con la que abre la aplicación, y no la página a medio vestir. Va dentro de `src/index.html`, porque un fichero llegaría con los demás.
+
+- **No espera al código:** la página ya viene escrita del servidor, y lo que se pulse antes de tiempo se atiende después.
+- **Como mucho, 4 segundos.** Con una red muy lenta la página se ve igual, y los iconos llegan luego.
+- **Lo de las demás pantallas se descarga al final,** para no quitarle sitio a lo que se está viendo.
 
 ### Qué protege y qué no
 

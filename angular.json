@@ -34,7 +34,7 @@
                         ],
                         "styles": [
                             "node_modules/@litline/design/theme.css",
-                            "node_modules/@litline/design/fonts/fonts.css",
+                            "src/fonts/fonts.css",
                             "src/styles.scss"
                         ],
                         "server": "src/server/main.server.ts",

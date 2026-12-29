@@ -579,6 +579,9 @@
         "title": "La aplicación",
         "text": "En su propia ventana. En Android, también con controles en la pantalla de bloqueo.",
         "get": "Descargar la aplicación",
+        "newer": "Hay una versión nueva: {{ version }}",
+        "later": "Ahora no",
+        "download": "Descargar",
         "also": "También para",
         "for": "Para",
         "exe": "Windows",
@@ -659,7 +662,9 @@
             "silent": "No responde",
             "unknown": "Es antigua y no dice cuál: instala la última",
             "old": "Esta página es de otra versión que el servidor.",
-            "reload": "Recargar"
+            "reload": "Recargar",
+            "newer": "Hay una versión nueva de la aplicación: {{ version }}.",
+            "apk": "Se descarga con tu navegador, que avisa de que el archivo puede ser peligroso: lo dice de cualquier aplicación que no viene de Google Play. Al abrirlo, Android la instala encima de esta, y no se pierde nada."
         }
     },
     "ll": {

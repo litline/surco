@@ -9,6 +9,22 @@
             <p class="layout__offline" role="status">
                 <ll-icon size="18">wifi_off</ll-icon> {{ 'offline.text' | transloco }}
             </p>
+        } @else if (installers.news(); as news) {
+            @if (news.length) {
+                <div class="layout__news" role="status">
+                    <span>{{ 'installers.newer' | transloco: { version: news[0].version } }}</span>
+                    <app-new-app />
+                    <button
+                        ll-icon-button="text"
+                        size="sm"
+                        type="button"
+                        [attr.aria-label]="'installers.later' | transloco"
+                        (click)="installers.dismiss()"
+                    >
+                        <ll-icon>close</ll-icon>
+                    </button>
+                </div>
+            }
         }
         <div class="layout__body" [class.layout__body--busy]="going()">
             <app-nav />

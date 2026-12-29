@@ -2,10 +2,15 @@ import { inject, Injectable } from '@angular/core';
 
 import { DOCUMENT } from '@angular/common';
 
+import { onReturn } from '@common/functions/on-return.function';
+import { onceLoaded } from '@common/functions/once-loaded.function';
+
 import { SongLoader } from './song-loader.class';
 
 /** How long the first song waits for the worker, in ms */
 const PATIENCE = 3000;
+/** ms until the worker looks again for another version */
+const AGAIN = 60 * 60_000;
 
 interface IQuestion {
     type?: string;
@@ -19,7 +24,8 @@ interface IQuestion {
  */
 @Injectable({ providedIn: 'root' })
 export class AudioSource {
-    private readonly worker = inject(DOCUMENT).defaultView?.navigator.serviceWorker as ServiceWorkerContainer | undefined;
+    private readonly document = inject(DOCUMENT);
+    private readonly worker = this.document.defaultView?.navigator.serviceWorker as ServiceWorkerContainer | undefined;
     private readonly blobs = new Map<string, string>();
     private ready?: Promise<unknown>;
 
@@ -35,8 +41,9 @@ export class AudioSource {
         });
         this.ready = this.worker?.register('/sw.js', { updateViaCache: 'none' }).then(
             () => {
-                // To open without network
-                void this.worker!.ready.then(({ active }) => active?.postMessage({ type: 'app' }));
+                // They are some MB, and what this screen needs goes before
+                void onceLoaded(this.document.defaultView!).then(() => this.keepApp());
+                onReturn(this.document, AGAIN, () => this.keepApp());
 
                 return this.controlled();
             },
@@ -66,6 +73,11 @@ export class AudioSource {
                 this.blobs.delete(id);
             }
         });
+    }
+
+    /** To open without network and, after a new version, with its files already here */
+    private keepApp() {
+        void this.worker!.ready.then(({ active }) => active?.postMessage({ type: 'app' }));
     }
 
     /** The first time, it takes the page a moment after being installed. After a forced reload, it never does */

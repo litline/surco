@@ -59,9 +59,9 @@
                 <dt class="surco-muted">{{ 'settings.versions.server' | transloco }}</dt>
                 <dd class="ll-tabular">{{ server() ?? ('settings.versions.silent' | transloco) }}</dd>
             }
-            @if (app() !== undefined) {
+            @if (installers.installed() !== undefined) {
                 <dt class="surco-muted">{{ 'settings.versions.app' | transloco }}</dt>
-                <dd class="ll-tabular">{{ app() || ('settings.versions.unknown' | transloco) }}</dd>
+                <dd class="ll-tabular">{{ installers.installed() || ('settings.versions.unknown' | transloco) }}</dd>
             }
         </dl>
         @if (old()) {
@@ -71,6 +71,17 @@
                     {{ 'settings.versions.reload' | transloco }}
                 </button>
             </ll-alert>
+        }
+        @if (installers.newer(); as newer) {
+            @if (newer.length) {
+                <ll-alert color="info" icon="download">
+                    {{ 'settings.versions.newer' | transloco: { version: newer[0].version } }}
+                    <app-new-app llAlertAction />
+                </ll-alert>
+                @if (newer[0].system === 'android') {
+                    <p class="part__text ll-body-sm surco-muted">{{ 'settings.versions.apk' | transloco }}</p>
+                }
+            }
         }
     </section>
 </main>

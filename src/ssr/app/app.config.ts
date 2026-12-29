@@ -2,7 +2,6 @@ import { ApplicationConfig, isDevMode, provideBrowserGlobalErrorListeners } from
 import { provideClientHydration, withEventReplay } from '@angular/platform-browser';
 import {
     ActivatedRouteSnapshot,
-    PreloadAllModules,
     provideRouter,
     withComponentInputBinding,
     withPreloading,
@@ -18,6 +17,7 @@ import { DEFAULT_LANGUAGE, LANGUAGES } from '@common/i18n/language.const';
 import { provideLanguage } from '@common/i18n/language.provider';
 import { provideLlIntlTranslations } from '@common/i18n/ll-intl.provider';
 import { provideApi } from '@common/providers/api.provider';
+import { CalmPreloading } from '@common/providers/calm-preloading.strategy';
 
 import { routes } from './app.routes';
 import { isLinuxApp } from './native/is-app.function';
@@ -33,7 +33,7 @@ export const appConfig: ApplicationConfig = {
             routes,
             withComponentInputBinding(),
             // Once the first one is seen, the rest do not wait for their code
-            withPreloading(PreloadAllModules),
+            withPreloading(CalmPreloading),
             withViewTransitions({
                 skipInitialTransition: true,
                 // Another part of the catalogue does not change the screen

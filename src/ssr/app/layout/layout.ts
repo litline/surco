@@ -16,13 +16,14 @@ import { Router, RouterOutlet } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 import { LlAlert } from '@litline/design/alert';
-import { LlButton } from '@litline/design/button';
+import { LlButton, LlIconButton } from '@litline/design/button';
 import { LlIcon } from '@litline/design/icon';
 import { LlToolbarSpacer } from '@litline/design/toolbar';
 
 import { AccountMenu } from '@common/components/account-menu/account-menu';
 import { AppHeader } from '@common/components/app-header/app-header';
 import { GetApp } from '@common/components/get-app/get-app';
+import { NewApp } from '@common/components/get-app/new-app';
 import { LanguageSwitch } from '@common/components/language-switch/language-switch';
 import { LivingLogo } from '@common/components/living-logo/living-logo';
 import { ThemeToggle } from '@common/components/theme-toggle/theme-toggle';
@@ -56,7 +57,9 @@ import { AppNav } from './components/app-nav/app-nav';
         LlAlert,
         LlButton,
         LlIcon,
+        LlIconButton,
         LlToolbarSpacer,
+        NewApp,
         PlayerBar,
         RouterOutlet,
         ThemeToggle,
@@ -94,7 +97,10 @@ export class Layout {
     private readonly path = computed(() => this.url().split(/[?#]/)[0]);
 
     constructor() {
-        afterNextRender(() => this.drawn.set(true));
+        afterNextRender(() => {
+            this.drawn.set(true);
+            void this.installers.watch();
+        });
         const place = screenScroll(() => this.content()?.nativeElement.scrollTop ?? 0);
 
         // Only in the browser, and only for whoever is inside

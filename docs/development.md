@@ -15,6 +15,7 @@ To start it locally, see [Quick start](../README.md#quick-start).
 | `build:package`                       | `dist/package`: what other applications install as `@litline/surco`          |
 | `start:prod`                          | Runs the build                                                               |
 | `build:app`                           | Installers of the app in `dist/app`. Needs Docker                            |
+| `build:icons`                         | `src/fonts/icons.*`: the font of the icons, only with the ones in use        |
 | `build:relay`                         | `public/relay.wasm` and its code, from `native/relay`. Needs Docker          |
 | `test`                                | `test:server` (server, client and music, node) and `test:web` (Angular)      |
 | `test:coverage`                       | Both with coverage, 80% thresholds                                           |
@@ -36,6 +37,14 @@ To start it locally, see [Quick start](../README.md#quick-start).
 **What the device keeps** is in `src/ssr/app/device/`. `DeviceStore` is the only one that writes the encrypted songs, and
 `public/sw.js` only keeps the files of the screens. With `npm start` there is nothing to keep: to see Surco open without
 its server, use `npm run build` and `npm run start:prod`.
+
+**What is seen first** is in `src/index.html`: a cover with the logo until there are styles and fonts, which is the same
+screen as `native/app/ui`. If one changes, the other too. The code of the other screens (`CalmPreloading`) and what the
+worker keeps wait for `onceLoaded`.
+
+**The icons** come from a font with only the ones that the screens and `@litline/design` use: whole, it is 1.5 MB. With a
+new one, a test asks to run `npm run build:icons`, which needs internet, and to commit `src/fonts`. A name that is put
+together from pieces is not found: write it whole.
 
 **Devices give each other songs** (`src/ssr/app/sharing/` and `src/server/sharing/`). `SongLoader` decides what each part
 comes from: another device, the transfer service or, when WebRTC does not open, the relay (`src/ssr/app/relay/`). What is

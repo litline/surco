@@ -13,6 +13,7 @@
         "prebuild": "npm run openapi:build",
         "build": "ng build && npm run build:package",
         "build:app": "sh scripts/build-app.sh",
+        "build:icons": "node scripts/build-icons.mjs",
         "build:relay": "sh scripts/build-relay.sh",
         "build:package": "node scripts/build-package.mjs",
         "start:prod": "node --env-file=.env dist/surco/server/server.mjs",

@@ -27,8 +27,163 @@
         <link rel="icon" type="image/svg+xml" href="favicon.svg" />
         <link rel="apple-touch-icon" href="apple-touch-icon.png" />
         <link rel="manifest" href="surco.webmanifest" />
+        <!-- What is seen until the page has its styles and its fonts: with a new version, everything has to come again.
+             It is the first screen of the app (native/app/ui), which goes on here. The colors are the ones of
+             @litline/design, which has not arrived -->
+        <style>
+            #opening {
+                display: none;
+            }
+
+            .surco-opening #opening {
+                position: fixed;
+                z-index: 3000;
+                inset: 0;
+                box-sizing: border-box;
+                display: grid;
+                place-content: center;
+                padding-bottom: 43px;
+                background: light-dark(#eceae5, #161717);
+                color: light-dark(#191a19, #e8e6df);
+                transition: opacity 220ms ease-out;
+            }
+
+            .surco-opening--done #opening {
+                opacity: 0;
+                pointer-events: none;
+            }
+
+            #opening svg {
+                width: 96px;
+                fill: none;
+                stroke: currentColor;
+                stroke-linecap: round;
+                stroke-width: 3.4;
+                /* What opens at once does not need it */
+                animation: surco-opening-wait 300ms;
+            }
+
+            .surco-opening--app #opening svg {
+                animation: none;
+            }
+
+            /* It does not appear when everything is leaving */
+            .surco-opening--done #opening svg {
+                animation-play-state: paused;
+            }
+
+            /* Neither what goes over any page, nor the names of the icons when their font is late */
+            .surco-opening .cdk-overlay-container,
+            .surco-opening--iconless .ll-icon {
+                visibility: hidden;
+            }
+
+            #opening path + path {
+                stroke: light-dark(#1787c4, #46bdf5);
+                stroke-dasharray: 1;
+                stroke-width: 5.1;
+                animation: surco-opening-draw 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+            }
+
+            @keyframes surco-opening-wait {
+                0%,
+                80% {
+                    opacity: 0;
+                }
+            }
+
+            @keyframes surco-opening-draw {
+                0% {
+                    stroke-dashoffset: 1;
+                    opacity: 0;
+                }
+
+                15% {
+                    opacity: 1;
+                }
+
+                60%,
+                100% {
+                    stroke-dashoffset: 0;
+                    opacity: 1;
+                }
+            }
+
+            @media (prefers-reduced-motion: reduce) {
+                #opening path + path {
+                    animation: none;
+                }
+            }
+        </style>
     </head>
     <body>
+        <div id="opening" aria-hidden="true">
+            <svg viewBox="0 0 48 48">
+                <path
+                    d="M39.93 25.9L39.89 26.94C39.63 34.33 35.25 40.52 28.37 43.23C21.49 45.95 14.06 44.4 8.83 39.17C3.6 33.94 2.05 26.51 4.77 19.63C7.48 12.75 13.67 8.37 21.06 8.11L22.1 8.07M28.61 32.38L28.32 32.69C26.21 34.87 23.09 35.89 20.1 35.36C17.12 34.83 14.53 32.81 13.3 30.04C12.06 27.27 12.29 24 13.9 21.42C15.51 18.85 18.35 17.21 21.38 17.11L21.8 17.09"
+                />
+                <path d="M43.2 5.6L31 26.8" pathLength="1" />
+            </svg>
+        </div>
+        <script>
+            // Here and not in a file, which would arrive with the rest. Without scripts, there is nothing over the page
+            (() => {
+                const PATIENCE = 4000;
+                const root = document.documentElement;
+                const until = (target, event, done) =>
+                    new Promise((resolve) => {
+                        const look = () => done() && resolve();
+
+                        target.addEventListener(event, look);
+                        look();
+                    });
+                const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+                root.classList.add('surco-opening', 'surco-opening--iconless');
+                root.classList.toggle('surco-opening--app', !!window.isTauri);
+
+                try {
+                    // The theme that was chosen: Angular puts it later, and the page would change its color
+                    const theme = localStorage.getItem('surco-theme');
+
+                    root.classList.toggle('ll-dark', theme === 'dark');
+                    root.classList.toggle('ll-light', theme === 'light');
+                    root.style.colorScheme = theme === 'dark' || theme === 'light' ? theme : '';
+                } catch {
+                    // The one of the system
+                }
+
+                const dressed = async () => {
+                    await until(document, 'readystatechange', () => document.readyState !== 'loading');
+                    await Promise.all(
+                        [...document.querySelectorAll('link[rel=stylesheet]')].map(
+                            (link) => link.sheet || new Promise((resolve) => (link.onload = link.onerror = resolve)),
+                        ),
+                    );
+                    // The styles are the ones that know the fonts. The one of the icons is the biggest file of all
+                    const icons = document.fonts
+                        .load('20px "Material Symbols Rounded"')
+                        .catch(() => {})
+                        .then(() => root.classList.remove('surco-opening--iconless'));
+
+                    await Promise.all([icons, document.fonts.load('16px Saira').catch(() => {})]);
+                };
+                // Without network the page arrives empty, and the code of Surco fills it
+                const filled = async () => {
+                    while (!document.querySelector('app-root > :not(router-outlet)')) {
+                        await wait(50);
+                    }
+                };
+
+                void Promise.all([Promise.race([dressed(), wait(PATIENCE)]), filled()]).then(async () => {
+                    root.style.colorScheme = '';
+                    root.classList.add('surco-opening--done');
+                    await wait(250);
+                    document.getElementById('opening').remove();
+                    root.classList.remove('surco-opening', 'surco-opening--done', 'surco-opening--app');
+                });
+            })();
+        </script>
         <!-- Cloudflare hides the emails of a page from robots. It would change what Angular has to find, and the texts with
              one would be seen twice -->
         <!--email_off-->

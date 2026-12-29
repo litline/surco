@@ -18,6 +18,7 @@ describe('AudioSource', () => {
 
     beforeEach(() => {
         worker = getWorker();
+        keepApp.mockClear();
         Object.defineProperty(navigator, 'serviceWorker', { value: worker, configurable: true });
         URL.createObjectURL = vi.fn(() => 'blob:song');
         URL.revokeObjectURL = vi.fn();
@@ -38,7 +39,13 @@ describe('AudioSource', () => {
         await expect(address).resolves.toBe('/audio/one');
         expect(worker.register).toHaveBeenCalledWith('/sw.js', { updateViaCache: 'none' });
         // To open without network the next time
-        expect(keepApp).toHaveBeenCalledWith({ type: 'app' });
+        await vi.waitFor(() => expect(keepApp).toHaveBeenCalledExactlyOnceWith({ type: 'app' }));
+
+        // And again when somebody comes back later, so a new version is already here the next time
+        vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 60 * 60_000);
+        document.dispatchEvent(new Event('visibilitychange'));
+        await vi.waitFor(() => expect(keepApp).toHaveBeenCalledTimes(2));
+        vi.restoreAllMocks();
     });
 
     it('should answer what the worker asks for', async () => {
