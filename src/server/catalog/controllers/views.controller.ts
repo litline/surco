@@ -14,7 +14,7 @@ import { EHTTPMethod } from '../../crosscutting/http-server/enums/http-method.en
 import { IHTTPController, IHTTPRoute } from '../../crosscutting/http-server/interfaces';
 
 import { CatalogTokens } from '../catalog.tokens';
-import { ARTIST_NAMES, PHOTO, VIEW_CREATE, VIEW_UPDATE, VIEWS_ORDER } from '../consts/schemas.const';
+import { ARTIST_NAMES, ARTIST_SPLIT, PHOTO, VIEW_CREATE, VIEW_UPDATE, VIEWS_ORDER } from '../consts/schemas.const';
 import { IArtistNamesService, IViewService } from '../interfaces/services.interface';
 
 /** What the first screen has, and the photos and the names of the artists */
@@ -78,6 +78,12 @@ export class ViewsController implements IHTTPController {
                     return artists.one(id(request));
                 },
                 ARTIST_NAMES,
+            ),
+            this.route(
+                POST,
+                '/artists/:id/split',
+                async (request, response) => artists.one(await artists.split(who(response), id(request), request.body)),
+                ARTIST_SPLIT,
             ),
         ];
     }

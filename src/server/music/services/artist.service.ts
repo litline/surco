@@ -2,6 +2,7 @@ import { inject, injectable } from 'inversify';
 
 import { Artist, ArtistDetail, ArtistSummary } from '../../../package';
 
+import { artistColumns } from '../../catalog/functions/artist-columns.function';
 import { withoutNulls } from '../../catalog/functions/without-nulls.function';
 import { notFound } from '../../crosscutting/common/errors/http-error';
 import { DatabaseTokens, IDatabase } from '../../crosscutting/database';
@@ -44,7 +45,7 @@ export class ArtistService implements IArtistService {
     private async findOne(asked: string): Promise<ArtistDetail> {
         // It may have become another one
         const [now] = await this.database.query<{ id: string }>(
-            'select artist_id as id from artist_names where former_id = $1',
+            'select artist_id as id from former_artists where id = $1',
             [asked],
         );
         const id = now?.id ?? asked;
@@ -59,10 +60,10 @@ export class ArtistService implements IArtistService {
             this.find('artists.id in (select group_id from memberships where member_id = any($1::uuid[]))', [id]),
             this.find('artists.id in (select member_id from memberships where group_id = any($1::uuid[]))', [id]),
             this.database.query<Artist>(
-                `select artists.id, name
+                `select ${artistColumns('artists')}
                  from (select unnest(artists) as id from ${SEEN_TRACKS} where artists @> array[$1::uuid] and ${TRACK_SEEN})
                     as playing join artists using (id)
-                 where id <> $1 group by artists.id, name order by count(*) desc, name limit $2`,
+                 where id <> $1 group by artists.id order by count(*) desc, name limit $2`,
                 [id, COMPANY],
             ),
             this.database.query<{ id: string }>(
@@ -91,7 +92,7 @@ export class ArtistService implements IArtistService {
             members,
             records: recordsOf(id),
             appearsOn: sorted.filter((album) => others.has(album.id)),
-            with: company,
+            with: company.map(withoutNulls),
         };
     }
 
@@ -113,15 +114,15 @@ export class ArtistService implements IArtistService {
 
     /** Of each song, whoever plays in it and whoever the record is of. It looks at all of them */
     private async count(): Promise<Map<string, ArtistSummary>> {
-        const rows = await this.database.query<Omit<ArtistSummary, 'photoId'> & { photoId: string | null }>(
-            `select artists.id, name, photo_id as "photoId", count(distinct file)::int as tracks,
+        const rows = await this.database.query<Omit<ArtistSummary, 'detail' | 'photoId'> & { detail: string | null; photoId: string | null }>(
+            `select ${artistColumns('artists')}, photo_id as "photoId", count(distinct file)::int as tracks,
                 (count(distinct album) filter (where owner = artists.id))::int as albums
              from (
                 select unnest(array_append(artists, artist_id)) as artist, file_id as file, album_id as album,
                     artist_id as owner
                 from ${SEEN_TRACKS} where ${TRACK_SEEN}
              ) as playing join artists on artists.id = artist
-             group by artists.id order by artists.search, artists.id`,
+             group by artists.id order by artists.search, artists.detail, artists.id`,
         );
 
         return new Map(rows.map((row) => [row.id, withoutNulls(row)]));

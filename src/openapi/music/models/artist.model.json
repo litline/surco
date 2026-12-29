@@ -7,6 +7,10 @@
         },
         "name": {
             "type": "string"
+        },
+        "detail": {
+            "type": "string",
+            "description": "What tells it apart from others with the same name. Most of them do not have it"
         }
     },
     "required": [

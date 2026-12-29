@@ -12,6 +12,7 @@ import { AlbumUpdate } from '../types/album-update.type';
 import { ArtistDetail } from '../types/artist-detail.type';
 import { ArtistNames } from '../types/artist-names.type';
 import { ArtistNamesUpdate } from '../types/artist-names-update.type';
+import { ArtistSplit } from '../types/artist-split.type';
 import { ArtistSummary } from '../types/artist-summary.type';
 import { Catalog } from '../types/catalog.type';
 import { CatalogAlbumDetail } from '../types/catalog-album-detail.type';
@@ -26,6 +27,8 @@ import { SongPage } from '../types/song-page.type';
 import { Habit } from '../types/habit.type';
 import { HealthCheck } from '../types/health-check.type';
 import { Home } from '../types/home.type';
+import { Homonyms } from '../types/homonyms.type';
+import { HomonymsQuery } from '../types/homonyms-query.type';
 import { Import } from '../types/import.type';
 import { ImportUpdate } from '../types/import-update.type';
 import { Imports } from '../types/imports.type';
@@ -222,6 +225,12 @@ export class SurcoApiClient {
         /** All of it, as it will be */
         setNames: (id: string, body: ArtistNamesUpdate): Promise<ArtistNames> =>
             this.answer(this.client.PUT('/api/catalog/artists/{id}', { params: { path: { id } }, body })),
+        /** Some of its records were of another one with the same name. Returns who has them now */
+        split: (id: string, body: ArtistSplit): Promise<ArtistNames> =>
+            this.answer(this.client.POST('/api/catalog/artists/{id}/split', { params: { path: { id } }, body })),
+        /** Which of these records seem to be of another artist with the same name */
+        homonyms: (records: HomonymsQuery['records']): Promise<Homonyms> =>
+            this.answer(this.client.POST('/api/catalog/homonyms', { body: { records } })),
         setPhoto: (artistId: string, body: PhotoWrite): Promise<{ photoId: string }> =>
             this.answer(
                 this.client.PUT('/api/catalog/artists/{id}/photo', { params: { path: { id: artistId } }, body }),

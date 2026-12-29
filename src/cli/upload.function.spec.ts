@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { getApi, PATIO } from '@mocks/api.mock';
+import { getApi, getPeople, PATIO } from '@mocks/api.mock';
 
 import { SurcoApiClient } from '../package';
 
@@ -119,6 +119,22 @@ describe('surco upload', () => {
         expect(api.catalog.create).toHaveBeenCalledTimes(2);
         expect(lines.join('\n')).toContain('Not now');
         expect(lines.join('\n')).toContain('No se han podido abrir: broken.zip');
+    });
+
+    it('should leave for later who an artist is, when several have its name', async () => {
+        const { options, api, lines } = getOptions();
+        api.catalog.vocabulary.mockResolvedValue({
+            ...{ artists: [], aliases: [], genres: [], moods: [], tags: [], suggestions: false },
+            people: getPeople({ name: 'Extremoduro', songs: 9 }, { name: 'Extremoduro', detail: 'Chile' }),
+        });
+
+        await expect(upload(options)).resolves.toBe(0);
+        expect(api.catalog.create.mock.calls[0][0]).toMatchObject({
+            artist: { id: 'extremoduro', unsure: true },
+            songs: [{ artists: [{ id: 'extremoduro', unsure: true }] }, {}],
+        });
+        expect(api.catalog.create.mock.calls[0][0].note).toBeUndefined();
+        expect(lines.join('\n')).toContain('Hay varios artistas que se llaman así: Extremoduro');
     });
 
     it('should speak as the screens do', () => {

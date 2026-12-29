@@ -6,7 +6,8 @@
             "type": "array",
             "items": {
                 "type": "string"
-            }
+            },
+            "description": "As they are written, with what tells them apart when there are several with the same name"
         },
         "genres": {
             "type": "array",
@@ -48,6 +49,13 @@
         "suggestions": {
             "type": "boolean",
             "description": "There is somebody outside to ask about a record"
+        },
+        "people": {
+            "type": "array",
+            "description": "The same artists, to know which one is each one",
+            "items": {
+                "$ref": "./known-artist.model.json"
+            }
         }
     },
     "required": [
@@ -56,6 +64,7 @@
         "genres",
         "moods",
         "tags",
-        "suggestions"
+        "suggestions",
+        "people"
     ]
 }

@@ -10,23 +10,25 @@ import {
     UploadTransfer,
 } from '@litline/vitral/transfer';
 
-import { KnownFile, Upload } from '@package';
+import { Homonyms, KnownFile, Upload } from '@package';
 
 import { IAlbumDraft } from '../../../../music/album-draft.interface';
 import { applyCleaning, NO_CLEANING } from '../../../../music/apply-cleaning.function';
-import { toNames } from '../../../../music/clean-songs.function';
+import { chooseArtist } from '../../../../music/choose-artist.function';
 import { ICleaning } from '../../../../music/cleaning.interface';
 import { renameArtist, setWord } from '../../../../music/change-songs.function';
 import { joinAlbums } from '../../../../music/find-pieces.function';
 import { inOrder } from '../../../../music/in-order.function';
-import { keyOf, looseKeyOf } from '../../../../music/key-of.function';
+import { keyOf } from '../../../../music/key-of.function';
 import { readCover, readFacts } from '../../../../music/read-facts.function';
 import { isAudio, isImage, isWanted } from '../../../../music/is-music.function';
 import { openZips } from '../../../../music/open-zips.function';
 import { ISongFacts, NO_FACTS } from '../../../../music/song-facts.interface';
 import { imagesOf, repeatedPrints, sortCovers } from '../../../../music/pick-cover.function';
+import { labelOf } from '../../../../music/label-of.function';
 import { uniqueNames } from '../../../../music/split-artists.function';
 import { IProposedAlbum, toAlbums } from '../../../../music/to-albums.function';
+import { VARIOUS_ARTISTS } from '../../../../music/various-artists.const';
 import { toMetadata } from '../../../../music/to-metadata.function';
 
 import { CommonTokens } from '@common/common.tokens';
@@ -46,6 +48,8 @@ const CONNECTIONS = 4;
 const FILES = 4;
 /** The most that the API takes each time */
 const KNOWN = 100;
+const ASKED = 50;
+const ASKED_SONGS = 5;
 /** How often the screen is painted, in ms: the parts say something hundreds of times per second */
 const PAINT = 250;
 
@@ -83,6 +87,8 @@ export interface ICoverChoice {
 /** What is put in several records at once */
 export interface IChanges {
     artist?: string;
+    /** Whoever changes it has said who it is, and not only its name */
+    sure?: boolean;
     genres: string[];
     tags: string[];
 }
@@ -152,7 +158,7 @@ export class UploadsStore {
     /** Zips that could not be opened */
     public readonly broken = this.unopened.asReadonly();
     /** What there is to look at in each one, and the ones that seem to be the same record */
-    public readonly review = computed(() => checkDrafts(this.proposed().filter(canChange), this.catalog.artistNames()));
+    public readonly review = computed(() => checkDrafts(this.proposed().filter(canChange), this.catalog.people()));
     /** What is written in the ones that are not saved yet, to suggest it in the rest */
     public readonly words = computed(() => {
         const albums = this.proposed().map(({ album }) => album);
@@ -260,7 +266,20 @@ export class UploadsStore {
     }
 
     public change(key: string, changes: Partial<IDraft>) {
-        this.proposed.update((drafts) => drafts.map((draft) => (draft.key === key ? { ...draft, ...changes } : draft)));
+        this.proposed.update((drafts) =>
+            drafts.map((draft) => {
+                if (draft.key !== key) {
+                    return draft;
+                }
+
+                const { album } = changes;
+                const isOther =
+                    album && (album.artist !== draft.album.artist || album.who?.[keyOf(album.artist)] !== draft.album.who?.[keyOf(album.artist)]);
+
+                // Of another artist, it goes with other records
+                return { ...draft, ...(isOther && this.placeOf(album)), ...changes };
+            }),
+        );
     }
 
     /** The same cleaning for every record. What each one knows of its own songs stays. Returns how to go back */
@@ -274,9 +293,10 @@ export class UploadsStore {
     }
 
     /** The same in all of these. What each one had besides stays. Returns how to go back */
-    public changeAll(keys: string[], { artist, genres, tags }: IChanges) {
+    public changeAll(keys: string[], { artist, sure, genres, tags }: IChanges) {
         return this.changeSome(keys, (album) => {
-            const named = artist ? { ...renameArtist(album, album.artist, artist), artist } : album;
+            const rename = sure ? chooseArtist : renameArtist;
+            const named = artist ? { ...rename(album, album.artist, artist), artist } : album;
             const words = [...genres.map((word) => ['genres', word] as const), ...tags.map((word) => ['tags', word] as const)];
 
             return { ...named, songs: words.reduce((songs, [kind, word]) => setWord(songs, kind, word, true), named.songs) };
@@ -393,8 +413,14 @@ export class UploadsStore {
             return false;
         }
 
-        if (findMistakes(draft.album).length) {
-            this.change(key, { failure: 'mistakes' });
+        const failure = findMistakes(draft.album).length
+            ? 'mistakes'
+            : publish && this.catalog.people().unsure(draft.album).length
+              ? 'unsure'
+              : undefined;
+
+        if (failure) {
+            this.change(key, { failure });
             return false;
         }
 
@@ -476,7 +502,7 @@ export class UploadsStore {
     private async create({ album, into, join }: IDraft) {
         const files = album.songs.map(({ key }) => this.files.get(key)!);
         const ids = await inLanes(files, (one) => this.idOf(one));
-        const { id } = await this.api.catalog.create(toCreate(album, ids, join ? into?.id : undefined));
+        const { id } = await this.api.catalog.create(toCreate(album, ids, join ? into?.id : undefined, this.catalog.people()));
 
         return id;
     }
@@ -534,7 +560,6 @@ export class UploadsStore {
 
     private async propose(songs: IStoredFile[], images: IStoredFile[]) {
         const names = this.catalog.artistNames();
-        const called = toNames(names);
         const albums = toAlbums(
             songs.map(({ key, file, path, facts }) => ({ key, name: file.name, path, facts: facts! })),
             names,
@@ -543,28 +568,84 @@ export class UploadsStore {
         const drafts = albums.map((proposed): IDraft => {
             const { folders, ...album } = proposed;
             const found = covers.get(proposed)!;
-            // It can say another name of who has it
-            const owner = called.get(looseKeyOf(album.artist)) ?? album.artist;
-            const into = this.catalog
-                .albums()
-                .find(
-                    ({ title, artist, state }) =>
-                        state !== 'trashed' &&
-                        keyOf(title) === keyOf(album.title) &&
-                        keyOf(artist.name) === keyOf(owner),
-                );
 
             return {
                 key: `draft-${this.count++}`,
                 ...{ album, folders },
                 ...{ cover: found[0]?.sure ? found[0] : undefined, covers: found },
-                into: into && { id: into.id, title: into.title },
-                join: !!into,
+                ...this.placeOf(album),
                 saving: false,
             };
         });
 
         this.proposed.update((before) => [...before, ...drafts]);
+        void this.askWho(drafts.map(({ key }) => key));
+    }
+
+    /** The record of the catalogue where its songs can go. While it is not clear whose it is, none */
+    private placeOf(album: IAlbumDraft): Pick<IDraft, 'into' | 'join'> {
+        const { person, state } = this.catalog.people().who(album.artist, album);
+        const into = this.catalog
+            .albums()
+            .find(
+                ({ title, artist, state: place }) =>
+                    place !== 'trashed' &&
+                    keyOf(title) === keyOf(album.title) &&
+                    (person ? state !== 'unsure' && artist.id === person.id : keyOf(labelOf(artist)) === keyOf(album.artist)),
+            );
+
+        return { into: into && { id: into.id, title: into.title }, join: !!into };
+    }
+
+    /**
+     * Whether, by its songs, a record is of another one with the name of its artist. It is only a hint: nobody waits for
+     * it, and what somebody has said meanwhile stays
+     */
+    private async askWho(keys: string[]) {
+        if (!this.catalog.vocabulary().suggestions) {
+            return;
+        }
+
+        const asked = keys.flatMap((key) => {
+            const { album } = this.find(key)!;
+            const { person } = this.catalog.people().who(album.artist, album);
+            const songs = album.songs
+                .filter(({ title, artists }) => title.trim() && artists.every((name) => keyOf(name) === keyOf(album.artist)))
+                .map(({ title }) => title)
+                .slice(0, ASKED_SONGS);
+
+            return person?.id && songs.length && keyOf(person.name) !== keyOf(VARIOUS_ARTISTS)
+                ? [{ key, name: album.artist, record: { artistId: person.id, songs } }]
+                : [];
+        });
+
+        for (let start = 0; start < asked.length; start += ASKED) {
+            const some = asked.slice(start, start + ASKED);
+            const { others } = await this.api.catalog
+                .homonyms(some.map(({ record }) => record))
+                .catch(() => ({ others: [] }) as Homonyms);
+
+            for (const { record, artistId } of others) {
+                this.doubt(some[record].key, some[record].name, artistId);
+            }
+        }
+    }
+
+    /** `artistId` is who it seems to be, when it is also here */
+    private doubt(key: string, name: string, artistId?: string) {
+        const album = this.find(key)?.album;
+
+        if (!album || album.artist !== name || album.who?.[keyOf(name)] !== undefined) {
+            return;
+        }
+
+        const other = this.catalog.people().all.find(({ id }) => id && id === artistId);
+
+        this.change(key, {
+            album: other
+                ? chooseArtist(album, name, labelOf(other), false)
+                : { ...album, strangers: [...(album.strangers ?? []), name] },
+        });
     }
 
     /**

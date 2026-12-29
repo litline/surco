@@ -44,6 +44,10 @@ export interface IAlbumDraft {
     years?: IYears;
     /** How its songs are cleaned. It is not saved: only what comes out of it */
     cleaning?: ICleaning;
+    /** Whether somebody has said who each name is, by its key. Only of the ones that several could be */
+    who?: Record<string, boolean>;
+    /** Names that, by what is said outside, are not of who has them here */
+    strangers?: string[];
     /** Of what its songs say about who is who, what somebody has confirmed */
     aliases?: IAlias[];
 }

@@ -68,6 +68,16 @@ describe('SurcoApiClient', () => {
                 'PUT /api/catalog/albums/patio/cover',
                 { small: 'c21hbGw=', large: 'bGFyZ2U=' },
             ],
+            [
+                () => catalog.split('triana', { to: { id: 'other' }, albums: ['patio'] }),
+                'POST /api/catalog/artists/triana/split',
+                { to: { id: 'other' }, albums: ['patio'] },
+            ],
+            [
+                () => catalog.homonyms([{ artistId: 'triana', songs: ['Uno'] }]),
+                'POST /api/catalog/homonyms',
+                { records: [{ artistId: 'triana', songs: ['Uno'] }] },
+            ],
             [() => catalog.withdrawTrack('one', true), 'PATCH /api/catalog/tracks/one', { withdrawn: true }],
             [() => catalog.deleteFile('one'), 'DELETE /api/catalog/files/one'],
             [() => catalog.restoreFile('one'), 'POST /api/catalog/files/one/restore'],

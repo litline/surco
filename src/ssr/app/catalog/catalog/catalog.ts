@@ -23,7 +23,9 @@ import { JoinPipe } from '@common/pipes/join.pipe';
 import { FeedbackService } from '@common/services/feedback.service';
 import { SessionStore } from '@common/stores/session.store';
 
-import { IFilter, ORDERS, searchCatalog, WITH_NOTE } from '../functions/search-catalog.function';
+import { labelOf } from '../../../../music/label-of.function';
+
+import { IFilter, ORDERS, searchCatalog, UNSURE, WITH_NOTE } from '../functions/search-catalog.function';
 import { CatalogStore } from '../stores/catalog.store';
 
 const PLACES = ['draft', 'published', 'withdrawn', 'loose', 'trashed'] as const;
@@ -79,6 +81,10 @@ export class CatalogPage {
     );
     protected readonly orders = ORDERS;
     protected readonly withNote = WITH_NOTE;
+    protected readonly unsure = UNSURE;
+    protected readonly labelOf = labelOf;
+    /** By what is said outside, their songs are of several artists with the same name */
+    protected readonly mixed = computed(() => this.catalog.people().all.filter(({ mixed }) => mixed));
     protected readonly filter = signal<IFilter>({ text: '', artist: '', warning: '', order: 'updated' });
     private readonly inPlace = computed(() => this.albumsIn(this.here()));
     protected readonly albums = computed(() => searchCatalog(this.inPlace(), this.filter()));
@@ -86,11 +92,12 @@ export class CatalogPage {
     protected readonly canSearch = computed(() => this.inPlace().length > 1);
     /** Only what would find something */
     protected readonly artists = computed(() =>
-        [...new Set(this.inPlace().map(({ artist }) => artist.name))].sort((one, other) => one.localeCompare(other)),
+        [...new Set(this.inPlace().map(({ artist }) => labelOf(artist)))].sort((one, other) => one.localeCompare(other)),
     );
     protected readonly warnings = computed(() => [
         ...new Set(this.inPlace().flatMap((album) => album.warnings.map(({ code }) => code))),
     ]);
+    protected readonly doubted = computed(() => this.inPlace().some(({ unsure }) => unsure.length));
     protected readonly noted = computed(() => this.inPlace().some(({ note }) => note));
     protected readonly files = computed(() => this.filesIn(this.here()));
 

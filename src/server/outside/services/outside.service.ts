@@ -1,12 +1,13 @@
 import { inject, injectable } from 'inversify';
 
-import { Edition, EditionQuery, Suggestion } from '../../../package';
+import { Edition, EditionQuery, Homonyms, HomonymsQuery, Suggestion } from '../../../package';
 
 import { keyOf, looseKeyOf } from '../../../music/key-of.function';
 import { CommonTokens, ILoggerService } from '../../crosscutting/common';
 import { notFound, unavailable } from '../../crosscutting/common/errors/http-error';
 import { DatabaseTokens, IDatabase } from '../../crosscutting/database';
 import { IMetricsService, MetricsTokens } from '../../crosscutting/metrics';
+import { findArtists } from '../../catalog/functions/artist-names.function';
 import { SEEN_TRACKS, TRACK_SEEN } from '../../music/consts/seen.const';
 
 import { isSameTitle } from '../functions/same-name.function';
@@ -19,6 +20,8 @@ const SOME = 5;
 const OLD = 90;
 /** Songs that say who an artist is */
 const SONGS = 5;
+/** Songs of somebody else, for them to be of two artists. One alone can be a mistake */
+const MIXED = 2;
 /** Of a record, the songs that are looked for, and the ones that have to be in another one for it to be the same */
 const LOOKED = 12;
 const SAME = 0.5;
@@ -33,6 +36,8 @@ const NOBODY = ['varios artistas', 'various artists', 'varios', 'v.a.', 'va'];
 interface IKnown {
     id: string;
     mbid: string | null;
+    /** Its songs are of several */
+    mixed: boolean;
 }
 
 interface IArtistRow {
@@ -128,18 +133,54 @@ export class OutsideService implements IOutsideService {
         }
 
         // It may be there with another of its names
-        const [known] = await this.database.query<{ names: string[] }>(
-            `select ${namesOf('artists.id')} as names from artists where key = $1`,
-            [keyOf(artist)],
+        const ids = await findArtists(this.database, artist);
+        const known = await this.database.query<{ names: string[] }>(
+            `select ${namesOf('artists.id')} as names from artists where id = any($1::uuid[]) order by created_at, id`,
+            [ids],
         );
+        const names = [...new Set(known.flatMap((one) => one.names))];
 
         try {
-            return await this.sources.edition({ title, artists: known?.names ?? [artist], songs });
+            return await this.sources.edition({ title, artists: names.length ? names : [artist], songs });
         } catch (error) {
             this.logger.warn('What is asked outside does not answer', { error });
 
             throw unavailable('MusicBrainz');
         }
+    }
+
+    public async homonyms(records: HomonymsQuery['records']): Promise<Homonyms['others']> {
+        if (!this.ready) {
+            return [];
+        }
+
+        const known = await this.database.query<{ id: string; mbid: string; names: string[] }>(
+            `select artists.id, mbid, ${namesOf('artists.id')} as names
+             from artists join artist_links on artist_id = artists.id where mbid is not null`,
+        );
+        const byId = new Map(known.map((one) => [one.id, one]));
+        const songs = records.flatMap(({ artistId, songs: titles }, record) => {
+            const artist = byId.get(artistId);
+
+            return artist && !isNobody(artist.names) ? titles.map((title) => ({ record, title, artists: artist.names })) : [];
+        });
+        const owners = await this.unless(() =>
+            this.sources.ownersOf(songs.map(({ title, artists }) => ({ title, artists }))),
+        );
+
+        return records.flatMap(({ artistId }, record) => {
+            const said = (owners ?? []).flatMap((owner, index) => (owner && songs[index].record === record ? owner.artist : []));
+            const [other] = mostSaid(said);
+
+            // With one song of its own it is already the one of here
+            if (!other || said.includes(byId.get(artistId)!.mbid)) {
+                return [];
+            }
+
+            const here = known.find(({ mbid }) => mbid === other);
+
+            return [{ record, ...(here && { artistId: here.id }) }];
+        });
     }
 
     /** By its songs, although its title is written in another way. Without them, by its title */
@@ -162,8 +203,10 @@ export class OutsideService implements IOutsideService {
     private unknown() {
         return this.database.query<IArtistRow>(
             `select artists.id, ${namesOf('artists.id')} as names,
-                array(select tracks.title from ${SEEN_TRACKS} where tracks.artists = array[artists.id] and ${TRACK_SEEN}
-                    order by file_id limit ${SONGS}) as songs
+                array(select title from (
+                    select tracks.title, file_id, row_number() over (partition by album_id order by file_id) as place
+                    from ${SEEN_TRACKS} where tracks.artists = array[artists.id] and ${TRACK_SEEN}
+                ) as own order by place, file_id limit ${SONGS}) as songs
              from artists join (
                 select artist as id, coalesce(sum(times), 0) as times
                 from ${SEEN_TRACKS} cross join unnest(tracks.artists) as artist
@@ -175,32 +218,39 @@ export class OutsideService implements IOutsideService {
         );
     }
 
-    /** By the songs that it signs alone: there are many with the same name, but not with the same songs */
+    /**
+     * By the songs that it signs alone, of as many records as there are: there are many with the same name, but not with
+     * the same songs. If they are of several, somebody has put two artists together
+     */
     private async recognise(artists: IArtistRow[]): Promise<IKnown[]> {
         const songs = artists.flatMap(({ id, names, songs: titles }) =>
             isNobody(names) ? [] : titles.map((title) => ({ id, title, artists: names })),
         );
         const owners = await this.sources.ownersOf(songs.map(({ title, artists: names }) => ({ title, artists: names })));
 
-        return artists.map(({ id }) => ({
-            id,
-            mbid: mostSaid(owners.flatMap((owner, index) => (owner && songs[index].id === id ? owner.artist : [])))[0] ?? null,
-        }));
+        return artists.map(({ id }) => {
+            const said = owners.flatMap((owner, index) => (owner && songs[index].id === id ? owner.artist : []));
+            const [mbid] = mostSaid(said);
+            const [, others] = mostSaid(said.filter((one) => one !== mbid));
+
+            return { id, mbid: mbid ?? null, mixed: others >= MIXED };
+        });
     }
 
     private async keep(artists: IKnown[]) {
         // Knowing who it is already says something: if the others do not answer, they are asked again tomorrow
         const genres = await this.unless(() => this.sources.genresOf(artists.flatMap(({ mbid }) => mbid ?? [])));
 
-        for (const { id, mbid } of artists) {
+        for (const { id, mbid, mixed } of artists) {
             const likes = mbid ? await this.unless(() => this.sources.like(mbid)) : [];
 
             await this.database.query(
-                `insert into artist_links (artist_id, mbid, genres, asked_at)
-                 values ($1, $2, coalesce($3::text[], '{}'), now() - make_interval(days => $4))
+                `insert into artist_links (artist_id, mbid, genres, asked_at, mixed)
+                 values ($1, $2, coalesce($3::text[], '{}'), now() - make_interval(days => $4), $5)
                  on conflict (artist_id) do update set mbid = excluded.mbid, asked_at = excluded.asked_at,
+                    mixed = excluded.mixed,
                     genres = coalesce($3::text[], artist_links.genres)`,
-                [id, mbid, genres && ((mbid && genres.get(mbid)) || []).flat(), genres && likes ? 0 : OLD - 1],
+                [id, mbid, genres && ((mbid && genres.get(mbid)) || []).flat(), genres && likes ? 0 : OLD - 1, mixed],
             );
 
             if (!likes) {

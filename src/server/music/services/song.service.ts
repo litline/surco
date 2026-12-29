@@ -4,8 +4,12 @@ import { createHash } from 'node:crypto';
 import { Filters, SearchResults, Song, SongFilter, SongOrder, SongPage, Songs, ViewDetail } from '../../../package';
 
 import { keyOf } from '../../../music/key-of.function';
+import { labelOf } from '../../../music/label-of.function';
+import { CatalogTokens } from '../../catalog/catalog.tokens';
+import { artistColumns } from '../../catalog/functions/artist-columns.function';
 import { songRule } from '../../catalog/functions/song-rule.function';
 import { wantedArtists } from '../../catalog/functions/wanted-artists.function';
+import { IArtistTagService } from '../../catalog/interfaces/services.interface';
 import { withoutNulls } from '../../catalog/functions/without-nulls.function';
 import { notFound } from '../../crosscutting/common/errors/http-error';
 import { DatabaseTokens, IDatabase } from '../../crosscutting/database';
@@ -48,6 +52,7 @@ export class SongService implements ISongService {
         @inject(MusicTokens.IMusicService) private readonly musicService: Pick<IMusicService, 'albums'>,
         @inject(MusicTokens.IArtistService) private readonly artistService: Pick<IArtistService, 'all'>,
         @inject(MusicTokens.IMemoryService) private readonly memory: Pick<IMemoryService, 'of'>,
+        @inject(CatalogTokens.IArtistTagService) private readonly artistTags: IArtistTagService,
     ) {}
 
     public async songs(filter: SongFilter, order: SongOrder = 'published', page?: SongPage): Promise<Songs> {
@@ -82,7 +87,7 @@ export class SongService implements ISongService {
         const known = await this.memory.of('artist keys', async () =>
             (await this.filters()).artists.map((artist) => ({
                 artist,
-                keys: [artist.name, ...(artist.names ?? []), ...(artist.also ?? [])].map(keyOf),
+                keys: [labelOf(artist), ...(artist.names ?? []), ...(artist.also ?? [])].map(keyOf),
             })),
         );
 
@@ -107,6 +112,8 @@ export class SongService implements ISongService {
         if (!artists) {
             return { ids: [], more: false };
         }
+
+        await this.artistTags.settle();
 
         // Vitral says the last ones first. In any other order, the first one can be the last one that it says
         const ids = isEverything(filter)
@@ -156,18 +163,18 @@ export class SongService implements ISongService {
     private async findFilters(): Promise<Filters> {
         // Every song is looked at once, and not once for each kind of word
         const [artists, [words]] = await Promise.all([
-            this.database.query<{ id: string; name: string; names: string[]; also: string[] }>(
+            this.database.query<{ id: string; name: string; detail: string | null; names: string[]; also: string[] }>(
                 `with heard as materialized (
-                    select id, name, search, person_id from artists where id in (
+                    select id, name, detail, search, person_id from artists where id in (
                         select unnest(array_append(artists, artist_id)) from ${SEEN_TRACKS} where ${TRACK_SEEN}
                     )
                  )
-                 select id, name,
+                 select ${artistColumns('heard')},
                     array(select name from artist_names where artist_id = heard.id order by search) as names,
                     array(select name from heard as other
                         where heard.person_id is not null and person_id = heard.person_id and id <> heard.id
                         order by search, id) as also
-                 from heard order by search, id`,
+                 from heard order by search, detail, id`,
             ),
             this.database.query<Omit<Filters, 'artists'>>(
                 `with seen as materialized (
@@ -183,8 +190,9 @@ export class SongService implements ISongService {
         ]);
 
         return {
-            artists: artists.map(({ id, name, names, also }) => ({
+            artists: artists.map(({ id, name, detail, names, also }) => ({
                 ...{ id, name },
+                ...(detail && { detail }),
                 ...(names.length && { names }),
                 ...(also.length && { also }),
             })),

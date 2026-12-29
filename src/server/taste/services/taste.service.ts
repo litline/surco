@@ -1,5 +1,6 @@
 import { inject, injectable } from 'inversify';
 
+import { IS_SOMEBODY } from '../../catalog/functions/artist-names.function';
 import { notFound } from '../../crosscutting/common/errors/http-error';
 import { DatabaseTokens, IDatabase } from '../../crosscutting/database';
 import { IMetricsService, MetricsTokens } from '../../crosscutting/metrics';
@@ -41,14 +42,21 @@ const PEOPLE_TIES = `with listened as (
     join sizes as one on one.artist = top.artist join sizes as two on two.artist = other.artist
     group by top.artist, other.artist, one.people, two.people having count(*) >= 2`;
 
-/** What is said outside, only of the ones that are here. They are found by who they are or by their name */
+/**
+ * What is said outside, only of the ones that are here. They are found by who they are. By their name, only the ones that
+ * nobody knows outside, and that are the only ones with it: any other one is another artist
+ */
 const OUTSIDE_TIES = `with best as (select artist_id, max(score) as score from artist_likes group by artist_id)
     select artist_likes.artist_id as one, found.id as other, 'outside' as kind,
         max(sqrt(artist_likes.score / best.score))::float as amount
     from artist_likes join best using (artist_id) join lateral (
         select artist_id as id from artist_links where mbid = artist_likes.mbid
-        union select id from artists where key = artist_likes.key
-        union select artist_id from artist_names where key = artist_likes.key
+        union select id from (
+            select id, count(*) over () as times from (
+                select id from artists where key = artist_likes.key and ${IS_SOMEBODY}
+                union select artist_id from artist_names where key = artist_likes.key
+            ) as called
+        ) as named where times = 1 and not exists (select from artist_links where artist_id = named.id and mbid is not null)
     ) as found on true group by 1, 2`;
 
 @injectable()

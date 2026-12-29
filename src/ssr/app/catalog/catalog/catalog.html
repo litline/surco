@@ -28,6 +28,14 @@
         @if (session.uploads() && catalog.unfinished(); as count) {
             <ll-alert class="space" color="info" icon="info">{{ 'catalog.unfinished' | transloco: { count } }}</ll-alert>
         }
+        @if (mixed().length) {
+            <ll-alert class="space" color="warning" icon="warning">
+                {{ 'catalog.mixed' | transloco }}
+                @for (one of mixed(); track one.id; let last = $last) {
+                    <a [routerLink]="['/artists', one.id]">{{ labelOf(one) }}</a>{{ last ? '.' : ', ' }}
+                }
+            </ll-alert>
+        }
         <nav ll-tab-nav-bar class="space" [attr.aria-label]="'catalog.title' | transloco">
             @for (tab of tabs(); track tab.place) {
                 <a
@@ -67,13 +75,16 @@
                         </ll-select>
                     </ll-form-field>
                 }
-                @if (warnings().length || noted()) {
+                @if (warnings().length || noted() || doubted()) {
                     <ll-form-field>
                         <ll-label>{{ 'catalog.filter.warning' | transloco }}</ll-label>
                         <ll-select [value]="filter().warning" (valueChange)="set({ warning: $any($event) })">
                             <ll-option value="">{{ 'catalog.filter.all' | transloco }}</ll-option>
                             @if (noted()) {
                                 <ll-option [value]="withNote">{{ 'catalog.warnings.note' | transloco }}</ll-option>
+                            }
+                            @if (doubted()) {
+                                <ll-option [value]="unsure">{{ 'catalog.warnings.unsure' | transloco }}</ll-option>
                             }
                             @for (code of warnings(); track code) {
                                 <ll-option [value]="code">{{ 'catalog.warnings.' + code | transloco }}</ll-option>
@@ -101,7 +112,7 @@
                             <span class="ll-body-sm surco-muted">
                                 {{
                                     [
-                                        album.artist.name,
+                                        labelOf(album.artist),
                                         album.released?.slice(0, 4),
                                         (album.tracks === 1 ? 'albums.song' : 'albums.songs') | transloco: { count: album.tracks },
                                     ] | join
@@ -128,6 +139,9 @@
                             }
                             @if (album.unlabelled) {
                                 <ll-badge>{{ 'catalog.badges.unlabelled' | transloco: { count: album.unlabelled } }}</ll-badge>
+                            }
+                            @if (album.unsure.length) {
+                                <ll-badge color="warning">{{ 'catalog.warnings.unsure' | transloco }}</ll-badge>
                             }
                             @for (warning of album.warnings; track warning.code) {
                                 <ll-badge

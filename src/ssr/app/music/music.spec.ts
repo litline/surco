@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRouteSnapshot, RedirectCommand, Router, RouterStateSnapshot } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
-import { ADA_ME, getApi, getSong, PATIO } from '@mocks/api.mock';
+import { ADA_ME, getApi, getPeople, getSong, PATIO } from '@mocks/api.mock';
 import { provideAppTesting } from '@mocks/app-testing.mock';
 import { getPlayer } from '@mocks/audio.mock';
 import { getScreen } from '@mocks/screen.mock';
@@ -303,10 +303,10 @@ describe('music', () => {
             api.artists.get.mockResolvedValue(triana);
             api.catalog.vocabulary.mockResolvedValue({
                 suggestions: false,
-                ...{ artists: ['Triana', 'Kiki', 'Smash', 'Los Triana'], aliases: [], genres: [], moods: [], tags: [] },
+                ...{ artists: ['Triana', 'Kiki', 'Smash', 'Los Triana'], aliases: [], people: getPeople('Triana', 'Kiki', 'Smash', 'Los Triana'), genres: [], moods: [], tags: [] },
             });
             api.catalog.artist.mockResolvedValue({
-                ...{ id: 'triana', name: 'Triana', names: ['Trianá'], also: [], groups: [], members: [] },
+                ...{ id: 'triana', name: 'Triana', names: ['Trianá'], also: [], groups: [], members: [], records: [] },
             });
             await music.artist.load('triana');
             const screen = await render(ArtistPage);
@@ -329,9 +329,51 @@ describe('music', () => {
             api.artists.get.mockClear();
             await screen.press('Juntar y guardar');
             expect(api.catalog.setNames).toHaveBeenLastCalledWith('triana', {
-                ...{ names: ['Trianá', 'Los Triana'], also: ['Kiki'], groups: ['Smash'], members: [], join: true },
+                ...{ names: ['Trianá', 'Los Triana'], detail: '', also: [{ id: 'kiki' }], groups: [{ id: 'smash' }], members: [], join: true },
             });
             await vi.waitFor(() => expect(api.artists.get).toHaveBeenCalledWith('triana'));
+        });
+
+        it('should let the curators tell apart two that were together', async () => {
+            await enter();
+            const record = { released: '1975', genres: ['Rock'], own: true, artist: 'Triana' };
+            api.artists.get.mockResolvedValue({ ...triana, detail: 'Sevilla', appearsOn: [...triana.records, ...triana.appearsOn] });
+            api.catalog.vocabulary.mockResolvedValue({
+                suggestions: false,
+                ...{ artists: [], aliases: [], people: getPeople('Triana', { name: 'Triana', detail: 'Chile' }), genres: [], moods: [], tags: [] },
+            });
+            api.catalog.artist.mockResolvedValue({
+                ...{ id: 'triana', name: 'Triana', names: [], also: [], groups: [], members: [] },
+                records: [
+                    { ...record, id: 'patio', title: 'El patio' },
+                    { ...record, id: 'otro', title: 'Otro', own: false, artist: 'Smash' },
+                ],
+            });
+            await music.artist.load('triana');
+            const screen = await render(ArtistPage);
+            expect(screen.text()).toContain('Sevilla');
+
+            await screen.press('Separar discos');
+            expect(screen.text()).toContain('En un disco de Smash');
+            expect(screen.button('Separar').disabled).toBe(true);
+            screen.all<HTMLInputElement>('app-split-dialog input[type=checkbox]')[1].click();
+            await screen.settle();
+            api.catalog.split.mockResolvedValue({ id: 'chile', name: 'Triana', detail: 'Chile' } as never);
+            await screen.press('Separar 1');
+            expect(api.catalog.split).toHaveBeenCalledWith('triana', { to: { id: 'triana-chile-' }, albums: ['otro'] });
+            await vi.waitFor(() => expect(screen.text()).toContain('Discos que ahora son de Triana (Chile): 1'));
+
+            await screen.press('Deshacer');
+            expect(api.catalog.split).toHaveBeenLastCalledWith('chile', { to: { id: 'triana' }, albums: ['otro'] });
+
+            // One more, with what is written
+            await screen.press('Separar discos');
+            screen.all<HTMLInputElement>('app-split-dialog input[type=radio]')[1].click();
+            screen.all<HTMLInputElement>('app-split-dialog input[type=checkbox]')[0].click();
+            await screen.settle();
+            await screen.write('Qué distingue al otro', 'Lima');
+            await screen.press('Separar 1');
+            expect(api.catalog.split).toHaveBeenLastCalledWith('triana', { to: { name: 'Triana', detail: 'Lima' }, albums: ['patio'] });
         });
 
         it('should let the curators change the photo', async () => {

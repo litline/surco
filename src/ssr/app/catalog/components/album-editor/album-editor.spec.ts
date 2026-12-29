@@ -1,7 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
-import { getApi, PATIO } from '@mocks/api.mock';
+import { getApi, getPeople, PATIO } from '@mocks/api.mock';
 import { provideAppTesting } from '@mocks/app-testing.mock';
 import { getScreen } from '@mocks/screen.mock';
 
@@ -21,7 +21,7 @@ describe('AlbumEditor', () => {
         const api = getApi();
         api.catalog.vocabulary.mockResolvedValue({
             suggestions,
-            ...{ artists: ['Triana', 'Smash'], aliases: [], genres: ['Rock', 'Flamenco'], moods: [], tags: [] },
+            ...{ artists: ['Triana', 'Smash'], aliases: [], people: getPeople('Triana', 'Smash'), genres: ['Rock', 'Flamenco'], moods: [], tags: [] },
         });
         TestBed.configureTestingModule({ providers: provideAppTesting(api) });
         await TestBed.inject(CatalogStore).loadVocabulary();
@@ -91,6 +91,58 @@ describe('AlbumEditor', () => {
 
         await screen.change('Título de la canción', 0, '');
         expect(screen.text()).toContain('Hay canciones sin título');
+    });
+
+    it('should ask which one it is when several have the same name, and create one more', async () => {
+        const screen = await render();
+        const people = getPeople({ name: 'Triana', albums: 12, genres: ['Rock'], from: 1975, to: 1983 }, { name: 'Triana', detail: 'Chile' });
+        screen.api.catalog.vocabulary.mockResolvedValue({
+            ...{ artists: [], aliases: [], people, genres: [], moods: [], tags: [], suggestions: false },
+        });
+        const catalog = TestBed.inject(CatalogStore);
+        await catalog.loadVocabulary();
+        screen.album.update(({ who: _who, ...album }) => album);
+        await screen.settle();
+
+        expect(screen.text()).toContain('Hay varios artistas que se llaman «Triana»');
+        expect(screen.text()).toContain('12 discos · Rock · 1975–1983');
+        expect(toUpdate(screen.album(), catalog.people()).artist).toStrictEqual({ id: 'triana', unsure: true });
+        await screen.press('Triana (Chile)');
+        expect(screen.text()).not.toContain('Hay varios artistas');
+        expect(screen.album()).toMatchObject({ artist: 'Triana (Chile)', songs: [{ artists: ['Triana (Chile)'] }, {}] });
+        expect(toUpdate(screen.album(), catalog.people()).artist).toStrictEqual({ id: 'triana-chile-' });
+
+        // From the field, one more. The songs are of the same one
+        await screen.write('Artista', 'Triana');
+        expect(screen.all('ll-option')).toHaveLength(3);
+        screen.all('ll-option')[2].click();
+        await screen.settle();
+        await screen.write('Qué lo distingue', 'chile');
+        expect(screen.text()).toContain('«Triana (chile)» ya existe');
+        expect(screen.button('Crear').disabled).toBe(true);
+        await screen.write('Qué lo distingue', 'Sevilla; 2010');
+        await screen.press('Crear');
+        expect(screen.album().artist).toBe('Triana (Sevilla, 2010)');
+        expect(toUpdate(screen.album(), catalog.people()).artist).toStrictEqual({ name: 'Triana', detail: 'Sevilla, 2010' });
+        expect(screen.text()).toContain('Se crea al guardar');
+    });
+
+    it('should suggest who else is in a song', async () => {
+        const screen = await render();
+        const cell = screen.all<HTMLInputElement>('[aria-label="Artistas de la canción"]')[0];
+        expect(screen.all('ll-option')).toHaveLength(0);
+
+        cell.focus();
+        cell.value = 'Triana; sma';
+        cell.dispatchEvent(new Event('input'));
+        await screen.settle();
+        expect(screen.all('ll-option')).toHaveLength(1);
+        screen.all('ll-option')[0].click();
+        await screen.settle();
+        expect(screen.album().songs[0].artists).toStrictEqual(['Triana', 'Smash']);
+        expect(cell.value).toBe('Triana; Smash');
+        // Nobody else is taken for known
+        expect(screen.album().songs[1].artists).toStrictEqual(['Triana']);
     });
 
     it('should ask whether two names are the same person', async () => {

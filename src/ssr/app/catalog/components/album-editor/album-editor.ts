@@ -5,7 +5,6 @@ import { FormsModule } from '@angular/forms';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 import { LlAlert } from '@litline/design/alert';
-import { LL_AUTOCOMPLETE } from '@litline/design/autocomplete';
 import { LlButton, LlIconButton } from '@litline/design/button';
 import { LlCheckbox } from '@litline/design/checkbox';
 import { LlOption } from '@litline/design/core';
@@ -29,6 +28,7 @@ import {
     wordsOfSome,
     yearOfAll,
 } from '../../../../../music/change-songs.function';
+import { chooseArtist } from '../../../../../music/choose-artist.function';
 import { IAlias, ICleaning } from '../../../../../music/cleaning.interface';
 import { ITwin } from '../../../../../music/find-twins.function';
 import { findWarnings } from '../../../../../music/find-warnings.function';
@@ -41,6 +41,9 @@ import { DurationPipe } from '@common/pipes/duration.pipe';
 
 import { findMistakes } from '../../functions/album-form.function';
 import { CatalogStore } from '../../stores/catalog.store';
+import { ArtistFacts } from '../artist-facts/artist-facts';
+import { ArtistField, INamed } from '../artist-field/artist-field';
+import { ArtistQuestion } from '../artist-question/artist-question';
 import { TitleCleaner } from '../title-cleaner/title-cleaner';
 import { EditionComparison } from '../edition-comparison/edition-comparison';
 import { WordPicker } from '../word-picker/word-picker';
@@ -56,9 +59,11 @@ export type IWords = Record<Kind | 'artists', string[]>;
 @Component({
     selector: 'app-album-editor',
     imports: [
-        ...LL_AUTOCOMPLETE,
         ...LL_FORM_FIELD_DIRECTIVES,
         ...LL_REORDER,
+        ArtistFacts,
+        ArtistField,
+        ArtistQuestion,
         DurationPipe,
         FormsModule,
         EditionComparison,
@@ -101,8 +106,8 @@ export class AlbumEditor {
         const [there, words] = [this.catalog.vocabulary(), this.words()];
 
         return Object.fromEntries(
-            ([...KINDS, 'artists'] as const).map((kind) => [kind, words ? uniqueNames([...there[kind], ...words[kind]]) : there[kind]]),
-        ) as IWords;
+            KINDS.map((kind) => [kind, words ? uniqueNames([...there[kind], ...words[kind]]) : there[kind]]),
+        ) as Record<Kind, string[]>;
     });
     /** The song whose details are open */
     protected readonly open = signal<string | undefined>(undefined);
@@ -150,13 +155,14 @@ export class AlbumEditor {
         return findAliases(this.album()).map((alias) => ({ alias, on: confirmed.includes(alias) }));
     });
     protected readonly mistakes = computed(() => (this.checked() ? findMistakes(this.album()) : []));
-    protected readonly artists = computed(() => {
-        const query = keyOf(this.album().artist);
+    /** Whose it is. Nothing while it is empty */
+    protected readonly artist = computed(() => {
+        const { artist } = this.album();
 
-        return this.known()
-            .artists.filter((name) => keyOf(name).includes(query) && name !== this.album().artist)
-            .slice(0, 20);
+        return artist.trim() ? this.catalog.people().who(artist, this.album()) : undefined;
     });
+    /** Its artists that several could be, or that do not seem to be who has their name */
+    protected readonly doubts = computed(() => this.catalog.people().doubts(this.album()));
     protected readonly common = computed(() => {
         const { songs } = this.album();
 
@@ -253,8 +259,29 @@ export class AlbumEditor {
         input.value = `${(input.value && valid ? value : none) ?? ''}`;
     }
 
-    protected setArtists(key: string, text: string) {
-        this.setSong(key, { artists: uniqueNames(text.split(';')) });
+    protected setArtist({ names: [artist], sure }: INamed) {
+        const people = this.catalog.people();
+
+        // Another one with the same name: it is also who plays its songs
+        if (sure && people.called(this.album().artist).some((one) => people.sharedName(sure) === one.name)) {
+            this.answer(this.album().artist, sure);
+        } else {
+            this.set({ artist, ...this.know(sure) });
+        }
+    }
+
+    protected setArtists(key: string, { names, sure }: INamed) {
+        this.setSong(key, { artists: names });
+        this.set(this.know(sure));
+    }
+
+    /** Who somebody with this name is, in the whole record */
+    protected answer(name: string, label: string) {
+        this.album.update((album) => chooseArtist(album, name, label));
+    }
+
+    private know(sure?: string): Partial<IAlbumDraft> {
+        return sure ? { who: { ...this.album().who, [keyOf(sure)]: true } } : {};
     }
 
     protected move({ from, to }: LlReorderEvent) {

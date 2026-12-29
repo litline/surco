@@ -1,7 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
-import { getApi, PATIO } from '@mocks/api.mock';
+import { getApi, getPeople, PATIO } from '@mocks/api.mock';
 import { provideAppTesting } from '@mocks/app-testing.mock';
 import { getScreen } from '@mocks/screen.mock';
 
@@ -33,7 +33,7 @@ describe('TitleCleaner', () => {
     const render = async () => {
         const api = getApi();
         api.catalog.vocabulary.mockResolvedValue({
-            ...{ artists: ['Triana'], aliases: [], genres: [], moods: [], tags: [], suggestions: false },
+            ...{ artists: ['Triana'], aliases: [], people: getPeople('Triana'), genres: [], moods: [], tags: [], suggestions: false },
         });
         TestBed.configureTestingModule({ providers: provideAppTesting(api) });
         await TestBed.inject(CatalogStore).loadVocabulary();

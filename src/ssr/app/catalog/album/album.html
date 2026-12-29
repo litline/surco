@@ -8,7 +8,7 @@
                 <h1 class="ll-headline-lg">{{ album.title }}</h1>
                 <p class="state ll-body-md">
                     <ll-badge [color]="colors[album.state]">{{ 'album.states.' + album.state | transloco }}</ll-badge>
-                    <span class="surco-muted">{{ album.artist.name }}</span>
+                    <span class="surco-muted">{{ labelOf(album.artist) }}</span>
                 </p>
             </div>
             <div class="surco-header__buttons">

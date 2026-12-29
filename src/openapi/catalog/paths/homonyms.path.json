@@ -1,0 +1,68 @@
+{
+    "post": {
+        "tags": [
+            "Catalogue"
+        ],
+        "operationId": "findHomonyms",
+        "summary": "Which of these records seem to be of another artist with the same name, by who has their songs outside",
+        "requestBody": {
+            "required": true,
+            "content": {
+                "application/json": {
+                    "schema": {
+                        "$ref": "../requests/homonyms.request.json"
+                    }
+                }
+            }
+        },
+        "responses": {
+            "200": {
+                "description": "Done. Nobody is sure: without an answer from outside, there are none",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "others": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object",
+                                        "properties": {
+                                            "record": {
+                                                "type": "integer",
+                                                "description": "Its place in the list"
+                                            },
+                                            "artistId": {
+                                                "type": "string",
+                                                "format": "uuid",
+                                                "description": "Who it is, when it is also in the catalogue"
+                                            }
+                                        },
+                                        "required": [
+                                            "record"
+                                        ]
+                                    }
+                                }
+                            },
+                            "required": [
+                                "others"
+                            ]
+                        }
+                    }
+                }
+            },
+            "400": {
+                "$ref": "../../common/responses/bad-request.response.json"
+            },
+            "401": {
+                "$ref": "../../common/responses/unauthorized.response.json"
+            },
+            "403": {
+                "$ref": "../../common/responses/forbidden.response.json"
+            },
+            "500": {
+                "$ref": "../../common/responses/internal-server-error.response.json"
+            }
+        }
+    }
+}

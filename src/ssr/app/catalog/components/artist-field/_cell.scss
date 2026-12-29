@@ -1,0 +1,24 @@
+@use '@litline/design' as ll;
+
+/* It looks like text until somebody goes to write in it */
+@mixin cell {
+    box-sizing: border-box;
+    width: 100%;
+    height: 36px;
+    padding: 0 8px;
+    border: 1px solid transparent;
+    border-radius: var(--ll-radius);
+    background: none;
+    color: inherit;
+    text-overflow: ellipsis;
+    @include ll.type(body-md);
+
+    &:hover {
+        border-color: var(--ll-rule);
+    }
+
+    &:focus-visible {
+        border-color: var(--ll-app);
+        outline: 0;
+    }
+}

@@ -33,13 +33,58 @@
                         "$ref": "../../music/models/artist.model.json"
                     },
                     "description": "Who is in it"
+                },
+                "mixed": {
+                    "type": "boolean",
+                    "description": "Outside of here, its songs are of several artists with this name"
+                },
+                "records": {
+                    "type": "array",
+                    "description": "Where it is, also the drafts. To say which ones are of another one",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "id": {
+                                "type": "string",
+                                "format": "uuid"
+                            },
+                            "title": {
+                                "type": "string"
+                            },
+                            "artist": {
+                                "type": "string",
+                                "description": "Whose is it"
+                            },
+                            "released": {
+                                "type": "string"
+                            },
+                            "genres": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                }
+                            },
+                            "own": {
+                                "type": "boolean",
+                                "description": "It is of this artist. If not, it only plays in it"
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "title",
+                            "artist",
+                            "genres",
+                            "own"
+                        ]
+                    }
                 }
             },
             "required": [
                 "names",
                 "also",
                 "groups",
-                "members"
+                "members",
+                "records"
             ]
         }
     ]

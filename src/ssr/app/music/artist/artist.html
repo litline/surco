@@ -4,6 +4,9 @@
             <ll-cover shape="round" [src]="coverUrl(artist.photoId)" [name]="artist.name" />
             <div>
                 <h1 class="ll-headline-lg">{{ artist.name }}</h1>
+                @if (artist.detail) {
+                    <p class="ll-body-md surco-muted">{{ artist.detail }}</p>
+                }
                 <p class="ll-body-sm surco-muted ll-tabular">
                     {{
                         [
@@ -33,6 +36,11 @@
                     <button ll-button="text" type="button" [disabled]="working()" (click)="changeNames(artist.id)">
                         <ll-icon>badge</ll-icon> {{ 'artists.change' | transloco }}
                     </button>
+                    @if (canSplit()) {
+                        <button ll-button="text" type="button" [disabled]="working()" (click)="split(artist.id)">
+                            <ll-icon>group</ll-icon> {{ 'split.button' | transloco }}
+                        </button>
+                    }
                 }
             </div>
         </header>
@@ -91,7 +99,7 @@
                                 size="sm"
                                 routerLink="/explore/songs"
                                 [queryParams]="{ artists: [artist.id, other.id] }"
-                                ><ll-glyph name="crossing" /> {{ other.name }}</a
+                                ><ll-glyph name="crossing" /> {{ labelOf(other) }}</a
                             >
                         </li>
                     }

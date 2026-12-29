@@ -1,7 +1,7 @@
 import { Container } from 'inversify';
 
 import { AuthTokens, ISessionService } from './auth';
-import { CatalogTokens, ICheckService, ISyncService, IViewService } from './catalog';
+import { CatalogTokens, IArtistTagService, ICheckService, ISyncService, IViewService } from './catalog';
 import { CommonTokens, ILoggerService } from './crosscutting/common';
 import { DatabaseTokens, IDatabaseService } from './crosscutting/database';
 import { IMetricsService, MetricsTokens } from './crosscutting/metrics';
@@ -30,6 +30,12 @@ export async function startBackground(container: Container): Promise<() => Promi
 
     await database.migrate();
     await container.get<IMemoryService>(MusicTokens.IMemoryService).start();
+
+    // It can take a while the first time, and Vitral may be down. Whoever needs it waits for it, and tries again
+    void container
+        .get<IArtistTagService>(CatalogTokens.IArtistTagService)
+        .settle()
+        .catch((error) => logger.warn('The tags of the artists are not written in Vitral yet', { error }));
 
     /** One at a time, even when it takes longer than the wait */
     const every = (minutes: number, name: string, task: () => Promise<unknown>) => {

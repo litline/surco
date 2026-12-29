@@ -97,6 +97,8 @@ Subir música es un permiso aparte del catálogo. **Los perfiles creados antes d
 
 Opcional. Con `METADATA_CONTACT` en el entorno de Surco, los curadores pueden pedir el género y el año de un disco, y las recomendaciones saben qué artistas se parecen. Tiene que ser un correo o una página **de verdad**: Wikidata rechaza los inventados. Esa dirección la reciben MusicBrainz, Wikidata y ListenBrainz en cada pregunta, así que mejor una que no sea personal.
 
+Con él, Surco también comprueba al subir si un artista es [el que ya está o solo se llama igual](diseno.md#dos-artistas-con-el-mismo-nombre): a ListenBrainz le llegan hasta 5 títulos de cada disco, aunque aún no esté publicado.
+
 El servidor tiene que poder salir a `musicbrainz.org`, `query.wikidata.org` y `labs.api.listenbrainz.org`. Aprende 5 artistas cada 5 minutos, primero los más escuchados: con 1.000 tarda unas 17 horas, una sola vez, y los repasa a los 90 días.
 
 ## 8. Las aplicaciones

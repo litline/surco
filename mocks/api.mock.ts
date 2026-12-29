@@ -1,6 +1,9 @@
 import { Mock } from 'vitest';
 
-import { CatalogAlbumDetail, Me, Song, SurcoApiClient } from '@package';
+import { CatalogAlbumDetail, KnownArtist, Me, Song, SurcoApiClient } from '@package';
+
+import { keyOf } from '../src/music/key-of.function';
+import { labelOf } from '../src/music/label-of.function';
 
 type Mocked<T> = { [key in keyof T]: T[key] extends (...args: infer A) => infer R ? Mock<(...args: A) => R> : Mocked<T[key]> };
 
@@ -40,7 +43,7 @@ export function getApi() {
             check: no(),
             vocabulary: vi
                 .fn()
-                .mockResolvedValue({ artists: [], aliases: [], genres: [], moods: [], tags: [], suggestions: false }),
+                .mockResolvedValue({ artists: [], aliases: [], people: [], genres: [], moods: [], tags: [], suggestions: false }),
             create: no(),
             album: no(),
             update: no(),
@@ -54,6 +57,8 @@ export function getApi() {
             setPhoto: no(),
             artist: no(),
             setNames: no(),
+            split: no(),
+            homonyms: vi.fn().mockResolvedValue({ others: [] }),
         },
         uploads: { known: vi.fn().mockResolvedValue([]), create: no(), complete: no(), cancel: no() },
         keys: { list: vi.fn().mockResolvedValue([]), create: no(), delete: no() },
@@ -73,6 +78,13 @@ export function getApi() {
         installers: vi.fn().mockResolvedValue([]),
     } as unknown as Mocked<Pick<SurcoApiClient, keyof SurcoApiClient>>;
 }
+
+/** Artists that are already in the catalogue, each one with its own id */
+export const getPeople = (...names: (Partial<KnownArtist> & { name: string } | string)[]): KnownArtist[] =>
+    names.map((one) => ({
+        ...{ id: keyOf(labelOf(typeof one === 'string' ? { name: one } : one)).replace(/[^a-z0-9]+/g, '-'), albums: 1, songs: 1 },
+        ...(typeof one === 'string' ? { name: one } : one),
+    }));
 
 export const ADA_ME: Me = {
     id: 'ada',
@@ -95,6 +107,7 @@ export const PATIO: CatalogAlbumDetail = {
     missing: 0,
     unlabelled: 2,
     pending: false,
+    unsure: [],
     warnings: [{ code: 'cover', what: '' }],
     updatedAt: '2026-12-01T10:00:00.000Z',
     songs: [

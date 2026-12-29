@@ -1,0 +1,64 @@
+{
+    "description": "An artist of the catalogue, with what is needed to know which one it is",
+    "allOf": [
+        {
+            "$ref": "../../music/models/artist.model.json"
+        },
+        {
+            "type": "object",
+            "properties": {
+                "photoId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "In `/api/covers`"
+                },
+                "names": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "description": "Other ways to write its name"
+                },
+                "albums": {
+                    "type": "integer",
+                    "description": "Records of its own, also the drafts"
+                },
+                "songs": {
+                    "type": "integer",
+                    "description": "Where it plays"
+                },
+                "genres": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "description": "The ones that it has the most"
+                },
+                "from": {
+                    "type": "integer",
+                    "description": "The year of its first song"
+                },
+                "to": {
+                    "type": "integer",
+                    "description": "And of the last one"
+                },
+                "mixed": {
+                    "type": "boolean",
+                    "description": "Outside of here, its songs are of several artists with this name"
+                },
+                "with": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "description": "Who it has played with. Only when there are others with its name"
+                }
+            },
+            "required": [
+                "albums",
+                "songs"
+            ]
+        }
+    ]
+}

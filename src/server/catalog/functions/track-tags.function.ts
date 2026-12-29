@@ -37,16 +37,29 @@ function fit(text: string, id: string, longest: number) {
         : `${letters.slice(0, longest - MARK - 1).join('').trimEnd()}~${id.slice(0, MARK)}`;
 }
 
-/** `artist:Triana`. A name that is too long is cut, with a piece of its id behind */
-export const namedTag = (kind: 'album' | 'album-artist' | 'artist', { id, name }: INamed) =>
+/** `album:El patio`. One that is too long is cut, with a piece of its id behind */
+const albumTag = ({ id, name }: INamed) => fit(`album:${name}`, id, LONGEST_TAG);
+
+/**
+ * `artist:0f1e…-Triana`. Others can have the same name, and who it is is its id. The name is only for who looks at it in
+ * Vitral, up to where it fits
+ */
+export const artistTag = (kind: 'album-artist' | 'artist', { id, name }: INamed) =>
+    [...`${kind}:${id}-${name}`].slice(0, LONGEST_TAG).join('').trimEnd();
+
+/** As they were before two artists could have the same name (`ArtistTagService`) */
+export const oldArtistTag = (kind: 'album-artist' | 'artist', { id, name }: INamed) =>
     fit(`${kind}:${name}`, id, LONGEST_TAG);
+
+/** The one of an artist always has a piece of its id: in Vitral there are not two folders with the same name */
+export const artistFolder = ({ id, name }: INamed) => `${fit(name, id, LONGEST_FOLDER - MARK - 2)} ~${id.slice(0, MARK)}`;
 
 export const folderName = ({ id, name }: INamed) => fit(name, id, LONGEST_FOLDER);
 
 /** The ones that make a record: of whom it is, and which one */
 export const albumTags = ({ artist, label }: ITaggedAlbum) => [
-    namedTag('album-artist', artist),
-    namedTag('album', label),
+    artistTag('album-artist', artist),
+    albumTag(label),
 ];
 
 /** Everything that is known about a song, except whether it is published */
@@ -56,7 +69,7 @@ export function trackTags(album: ITaggedAlbum, { artists, disc, track, year, gen
         ...albumTags(album),
         `type:${album.type}`,
         ...(album.released ? [`released:${album.released}`] : []),
-        ...artists.map((artist) => namedTag('artist', artist)),
+        ...artists.map((artist) => artistTag('artist', artist)),
         ...(year ? [`year:${year}`, `decade:${Math.floor(year / 10) * 10}`] : []),
         ...genres.map((genre) => `genre:${genre}`),
         `disc:${disc}`,

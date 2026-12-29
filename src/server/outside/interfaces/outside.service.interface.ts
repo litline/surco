@@ -1,4 +1,4 @@
-import { AlbumType, Edition, EditionQuery, Suggestion } from '../../../package';
+import { AlbumType, Edition, EditionQuery, Homonyms, HomonymsQuery, Suggestion } from '../../../package';
 
 /** A record as MusicBrainz has it */
 export interface IFound {
@@ -56,4 +56,6 @@ export interface IOutsideService {
     suggest(albumId: string): Promise<Suggestion | undefined>;
     /** The edition that a record is, although it is not in the catalogue yet */
     compare(album: EditionQuery): Promise<Edition | undefined>;
+    /** Of some records that are not here yet, the ones whose songs are of another artist with the same name */
+    homonyms(records: HomonymsQuery['records']): Promise<Homonyms['others']>;
 }

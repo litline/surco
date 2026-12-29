@@ -41,12 +41,15 @@ export class EditionComparison {
 
     protected async ask() {
         const { title, artist, songs } = this.album();
+        const { person } = this.catalog.people().who(artist, this.album());
+        // What tells it apart is only known here once it is saved
+        const name = person && !person.id ? person.name : artist;
 
         this.state.set({ kind: 'asking' });
         this.state.set(
             await this.catalog
                 .editionOf({
-                    ...{ title: title.trim(), artist: artist.trim() },
+                    ...{ title: title.trim(), artist: name.trim() },
                     songs: songs.map((song) => ({
                         ...{ title: song.title.trim() || '-', disc: song.disc },
                         ...{ track: song.track, duration: song.duration },

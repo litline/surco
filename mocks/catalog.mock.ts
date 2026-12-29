@@ -1,6 +1,7 @@
 import { AlbumCreate, TrackWrite } from '../src/package';
 import { AlbumService } from '../src/server/catalog/services/album.service';
 import { ArtistNamesService } from '../src/server/catalog/services/artist-names.service';
+import { ArtistTagService } from '../src/server/catalog/services/artist-tag.service';
 import { CatalogService } from '../src/server/catalog/services/catalog.service';
 import { CheckService } from '../src/server/catalog/services/check.service';
 import { FileService } from '../src/server/catalog/services/file.service';
@@ -24,7 +25,7 @@ import { getLoggerService } from './logger-service.mock';
 import { getMetrics } from './metrics.mock';
 import { getVitral } from './vitral.mock';
 
-const TABLES = 'activity, albums, artist_likes, artist_links, artist_names, artists, covers, favorites, files, imports, memberships, playlist_tracks, playlists, plays, prints, sharing, tracks, upload_keys, views';
+const TABLES = 'activity, albums, artist_likes, artist_links, artist_names, artists, covers, favorites, files, former_artists, imports, memberships, playlist_tracks, playlists, plays, prints, sharing, tracks, upload_keys, views';
 
 /** Everything that Surco does with the music, over a database of the test and a Vitral in memory */
 export async function getSurco(database: IDatabase) {
@@ -33,7 +34,8 @@ export async function getSurco(database: IDatabase) {
     const vitral = getVitral();
     const logger = getLoggerService();
     const metrics = getMetrics();
-    const sync = new SyncService(database, vitral.service, logger);
+    const tags = new ArtistTagService(database, vitral.service);
+    const sync = new SyncService(database, vitral.service, logger, tags);
     const albums = new AlbumService(database, sync);
     const uploads = new UploadService(database, vitral.service, sync);
     const taste = new TasteService(database, metrics);
@@ -42,7 +44,7 @@ export async function getSurco(database: IDatabase) {
     const memory = { of: <T>(_name: string, ask: () => Promise<T>) => ask() };
     const music = new MusicService(database, vitral.service, habits, memory);
     const artists = new ArtistService(database, music, memory);
-    const songs = new SongService(database, vitral.service, music, artists, memory);
+    const songs = new SongService(database, vitral.service, music, artists, memory, tags);
     const explore = new ExploreService(taste, habits, music, artists, songs);
     const devices = new DeviceService();
     /** Who keeps the catalogue */
@@ -91,7 +93,7 @@ export async function getSurco(database: IDatabase) {
         return { id, songs, ids: songs.map((one) => one.id) };
     };
 
-    const views = new ViewService(database, vitral.service);
+    const views = new ViewService(database, vitral.service, tags);
 
     return {
         albums,
@@ -113,6 +115,7 @@ export async function getSurco(database: IDatabase) {
         song,
         songs,
         sync,
+        tags,
         taste,
         upload,
         uploads,

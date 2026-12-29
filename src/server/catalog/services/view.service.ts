@@ -9,12 +9,13 @@ import { DatabaseTokens, IDatabase } from '../../crosscutting/database';
 import { viewSizes } from '../../music/functions/view-sizes.function';
 import { IVitralService, VitralTokens } from '../../vitral';
 
+import { CatalogTokens } from '../catalog.tokens';
 import { PUBLISHED, songRule } from '../functions/song-rule.function';
 import { toCover } from '../functions/to-cover.function';
 import { wantedArtists } from '../functions/wanted-artists.function';
 import { withoutNulls } from '../functions/without-nulls.function';
 import { writeActivity } from '../functions/write-activity.function';
-import { IViewService } from '../interfaces/services.interface';
+import { IArtistTagService, IViewService } from '../interfaces/services.interface';
 
 interface IViewRow {
     id: string;
@@ -38,6 +39,7 @@ export class ViewService implements IViewService {
         @inject(DatabaseTokens.IDatabase) private readonly database: IDatabase,
         @inject(VitralTokens.IVitralService)
         private readonly vitral: Pick<IVitralService, 'counts' | 'deleteFolder' | 'filesIn' | 'folder'>,
+        @inject(CatalogTokens.IArtistTagService) private readonly artistTags: IArtistTagService,
     ) {}
 
     public async all(): Promise<CatalogView[]> {
@@ -187,6 +189,8 @@ export class ViewService implements IViewService {
         if (!artists) {
             throw notFound('Artist');
         }
+
+        await this.artistTags.settle();
 
         const parentId = await this.vitral.folder({ name: 'Portada', rule: { all: PUBLISHED } });
 

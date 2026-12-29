@@ -21,6 +21,7 @@ import { FeedbackService } from '@common/services/feedback.service';
 
 import { ICleaning } from '../../../../music/cleaning.interface';
 import { findNewArtists, ITwin } from '../../../../music/find-twins.function';
+import { People } from '../../../../music/people.class';
 import { uniqueNames } from '../../../../music/split-artists.function';
 
 import { AlbumEditor } from '../components/album-editor/album-editor';
@@ -33,7 +34,7 @@ import { CatalogStore } from '../stores/catalog.store';
 import { canChange, ICoverChoice, IChanges, IDraft, UploadsStore } from '../stores/uploads.store';
 
 /** The ones that the user can solve, or has to know */
-const FAILURES = ['mistakes', 'QUOTA_EXCEEDED', 'STORAGE_FULL', 'FILE_TOO_LARGE', 'SONG_IN_USE', 'IN_TRASH'];
+const FAILURES = ['mistakes', 'unsure', 'QUOTA_EXCEEDED', 'STORAGE_FULL', 'FILE_TOO_LARGE', 'SONG_IN_USE', 'IN_TRASH'];
 
 /** Chooses music, looks at the records that come out of it, and saves them. Meanwhile, it goes up */
 @Component({
@@ -210,7 +211,8 @@ export class UploadPage {
             ...{ count: rows.length, warned },
             artists: findNewArtists(
                 rows.map(({ album }) => album),
-                this.catalog.artistNames(),
+                // The ones that share their name are also new
+                new People(this.catalog.vocabulary().people).names,
             ),
         };
         const answer = await firstValueFrom(this.dialog.open<'all' | 'clean'>(PublishDialog, { data }).closed);

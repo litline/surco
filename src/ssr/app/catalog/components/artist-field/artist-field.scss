@@ -1,0 +1,39 @@
+@use './cell';
+
+:host {
+    display: grid;
+    min-width: 0;
+}
+
+/* It opens in an overlay: here it would only take a cell */
+ll-autocomplete {
+    display: none;
+}
+
+.cell {
+    @include cell.cell;
+}
+
+.wrong {
+    color: var(--ll-ink);
+    font-weight: 500;
+}
+
+ll-hint:empty {
+    display: none;
+}
+
+.person {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.person__text {
+    display: grid;
+    min-width: 0;
+
+    /* What tells them apart is read whole, also in the narrow list of a song */
+    white-space: normal;
+    overflow-wrap: anywhere;
+}

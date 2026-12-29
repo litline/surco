@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 
 import { RtcConnection } from '@litline/vitral/transfer';
 
-import { getApi, PATIO } from '@mocks/api.mock';
+import { getApi, getPeople, PATIO } from '@mocks/api.mock';
 import { provideAppTesting } from '@mocks/app-testing.mock';
 import { getScreen } from '@mocks/screen.mock';
 
@@ -79,6 +79,10 @@ describe('UploadPage', () => {
         api.connections.settings.mockResolvedValue({ stunUrls: [] } as never);
         api.connections.connect.mockResolvedValue({ sdp: 'answer' });
         api.catalog.get.mockResolvedValue({ albums: [], loose: [], trash: [], unfinished: 0, used: 0 });
+        api.catalog.vocabulary.mockResolvedValue({
+            ...{ artists: [], aliases: [], people: [], genres: [], moods: [], tags: [], suggestions: false },
+        });
+        api.catalog.homonyms.mockResolvedValue({ others: [] });
         api.catalog.create.mockResolvedValue(PATIO);
         api.catalog.setCover.mockResolvedValue(PATIO);
         api.catalog.setState.mockResolvedValue(PATIO);
@@ -244,6 +248,63 @@ describe('UploadPage', () => {
         await store.save(key, false);
         expect(api.catalog.create).toHaveBeenCalledWith(expect.objectContaining({ albumId: 'patio' }));
         expect(api.catalog.setState).not.toHaveBeenCalled();
+    });
+
+    it('should not publish a record until somebody says whose it is', async () => {
+        const people = getPeople({ name: 'Triana', songs: 9 }, { name: 'Triana', detail: 'Chile' });
+        api.catalog.vocabulary.mockResolvedValue({
+            ...{ artists: [], aliases: [], people, genres: [], moods: [], tags: [], suggestions: true },
+        });
+        api.catalog.get.mockResolvedValue({
+            ...{ loose: [], trash: [], unfinished: 0, used: 0 },
+            albums: [{ ...PATIO, artist: { id: 'triana-chile-', name: 'Triana', detail: 'Chile' } }],
+        });
+        // By its songs, it is the other one
+        api.catalog.homonyms.mockResolvedValue({ others: [{ record: 0, artistId: 'triana-chile-' }] });
+        const catalog = TestBed.inject(CatalogStore);
+        await Promise.all([catalog.load(), catalog.loadVocabulary()]);
+        const screen = await render();
+        await screen.choose();
+
+        expect(api.catalog.homonyms).toHaveBeenCalledWith([
+            { artistId: 'triana', songs: ['Abre la puerta', 'Luminosa mañana'] },
+        ]);
+        await screen.press('Revisar El patio');
+        expect(screen.text()).toContain('Hay varios artistas que se llaman «Triana (Chile)»');
+        expect(screen.text()).not.toContain('ya está en el catálogo');
+        await screen.press('Publicar');
+        expect(api.catalog.create).not.toHaveBeenCalled();
+        expect(screen.text()).toContain('Antes de publicarlo, di cuál es cada artista');
+
+        await screen.press('Triana (Chile)');
+        // Now it is known where its songs can go
+        expect(screen.text()).toContain('«El patio» ya está en el catálogo');
+        await screen.press('Publicar');
+        await vi.waitFor(() => expect(store.drafts()).toHaveLength(0));
+        expect(api.catalog.create).toHaveBeenCalledWith(expect.objectContaining({ artist: { id: 'triana-chile-' }, albumId: 'patio' }));
+    });
+
+    it('should say that a record does not seem to be of who has that name', async () => {
+        api.catalog.vocabulary.mockResolvedValue({
+            ...{ artists: [], aliases: [], people: getPeople('Triana'), genres: [], moods: [], tags: [], suggestions: true },
+        });
+        api.catalog.homonyms.mockResolvedValue({ others: [{ record: 0 }] });
+        await TestBed.inject(CatalogStore).loadVocabulary();
+        const screen = await render();
+        await screen.choose();
+        await screen.press('Revisar El patio');
+        expect(screen.text()).toContain('Este disco no parece del «Triana» que ya está en el catálogo');
+        const [{ key }] = store.drafts();
+
+        await screen.press('Otro artista que se llama «Triana»');
+        await screen.press('Crear');
+        expect(screen.text()).not.toContain('Este disco no parece');
+        store.changeAll([key], { artist: 'Triana', sure: true, genres: [], tags: [] });
+        await screen.settle();
+        expect(screen.text()).not.toContain('Este disco no parece');
+        store.changeAll([key], { artist: 'Triana (2)', genres: [], tags: [] });
+        await store.save(key, false);
+        expect(api.catalog.create).toHaveBeenCalledWith(expect.objectContaining({ artist: { name: 'Triana', detail: '2' } }));
     });
 
     it('should save all of them, and open the one that is not ready', async () => {

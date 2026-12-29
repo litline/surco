@@ -11,6 +11,8 @@ import { coverUrl } from '@common/functions/cover-url.function';
 import { toBase64 } from '@common/functions/to-base64.function';
 import { SessionStore } from '@common/stores/session.store';
 
+import { labelOf } from '../../../music/label-of.function';
+
 import { DeviceStore } from '../device/device.store';
 import { DownloadsStore } from '../device/downloads.store';
 import { songsOf } from '../device/functions/songs-of.function';
@@ -285,8 +287,8 @@ export class CarStore {
         const group = (key: string) => this.words.translate<string>(key);
 
         return [
-            ...artists.map(({ id, name, photoId }) => ({
-                ...{ id: `artist:${id}`, title: name, cover: photoId, opens: true },
+            ...artists.map(({ id, name, detail, photoId }) => ({
+                ...{ id: `artist:${id}`, title: labelOf({ name, detail }), cover: photoId, opens: true },
                 group: group('artists.title'),
             })),
             ...albums.map((album) => ({ ...this.showAlbum(album), group: group('albums.title') })),

@@ -15,19 +15,15 @@
         "also": {
             "type": "array",
             "items": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 200
+                "$ref": "../models/artist-ref.model.json"
             },
             "maxItems": 50,
-            "description": "Artists of the catalogue that are the same person, by their names"
+            "description": "Artists of the catalogue that are the same person"
         },
         "groups": {
             "type": "array",
             "items": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 200
+                "$ref": "../models/artist-ref.model.json"
             },
             "maxItems": 50,
             "description": "Artists of the catalogue where it is"
@@ -35,9 +31,7 @@
         "members": {
             "type": "array",
             "items": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 200
+                "$ref": "../models/artist-ref.model.json"
             },
             "maxItems": 50,
             "description": "Artists of the catalogue that are in it"
@@ -45,6 +39,11 @@
         "join": {
             "type": "boolean",
             "description": "One of the `names` can be the one of another artist: all of its music goes to this one, and it can not be undone"
+        },
+        "detail": {
+            "type": "string",
+            "maxLength": 60,
+            "description": "What tells it apart from others with the same name. Empty: nothing. Without it, it is not changed"
         }
     },
     "required": [

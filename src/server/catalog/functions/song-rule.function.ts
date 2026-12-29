@@ -2,7 +2,7 @@ import { SongFilter } from '../../../package';
 
 import { IRule } from '../../vitral';
 
-import { INamed, namedTag } from './track-tags.function';
+import { artistTag, INamed } from './track-tags.function';
 
 /** Nothing that is not published can be in any of them */
 export const PUBLISHED = [['kind:audio'], ['published']];
@@ -24,7 +24,7 @@ export function songRule(filter: SongFilter, artists: INamed[][]): IRule {
     return {
         all: [
             ...PUBLISHED,
-            ...artists.map((names) => names.flatMap((name) => [namedTag('album-artist', name), namedTag('artist', name)])),
+            ...artists.map((names) => names.flatMap((name) => [artistTag('album-artist', name), artistTag('artist', name)])),
             ...some.filter((names) => names.length),
         ],
         none: without.map((tag) => `tag:${tag}`),

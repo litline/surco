@@ -1,0 +1,24 @@
+{
+    "type": "object",
+    "description": "The records that were of another artist with the same name",
+    "properties": {
+        "to": {
+            "$ref": "../models/artist-ref.model.json"
+        },
+        "albums": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 1000,
+            "items": {
+                "type": "string",
+                "format": "uuid"
+            },
+            "description": "Its own, and the ones of others where it plays"
+        }
+    },
+    "required": [
+        "to",
+        "albums"
+    ],
+    "additionalProperties": false
+}

@@ -24,12 +24,12 @@ describe('trackTags', () => {
 
         expect(all).toStrictEqual([
             'kind:audio',
-            'album-artist:Triana',
+            `album-artist:${ID}-Triana`,
             'album:El patio',
             'type:album',
             'released:1975-04-14',
-            'artist:Triana',
-            'artist:Lole',
+            `artist:${ID}-Triana`,
+            `artist:${ID}-Lole`,
             'year:1974',
             'decade:1970',
             'genre:rock andaluz',

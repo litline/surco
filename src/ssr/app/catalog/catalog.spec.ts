@@ -2,7 +2,7 @@ import { Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 
-import { ADA_ME, getApi, PATIO } from '@mocks/api.mock';
+import { ADA_ME, getApi, getPeople, PATIO } from '@mocks/api.mock';
 import { provideAppTesting } from '@mocks/app-testing.mock';
 import { getScreen } from '@mocks/screen.mock';
 
@@ -12,6 +12,7 @@ import { SessionStore } from '@common/stores/session.store';
 
 import { CatalogAlbumPage } from './album/album';
 import { CatalogPage } from './catalog/catalog';
+import { searchCatalog } from './functions/search-catalog.function';
 
 import { CatalogStore } from './stores/catalog.store';
 import { UploadsStore } from './stores/uploads.store';
@@ -78,6 +79,33 @@ describe('Catalog', () => {
             screen.all('ll-option').find((one) => one.textContent!.trim() === 'Con nota')!.click();
             await screen.settle();
             expect(titles()).toStrictEqual(['El patio']);
+        });
+
+        it('should tell apart the artists with the same name, and say which ones are not clear', async () => {
+            const album = (id: string, detail: string, unsure: string[] = []) => ({
+                ...{ ...PATIO, id, title: `Uno de ${detail}`, unsure },
+                artist: { id: `triana-${detail}`, name: 'Triana', detail },
+            });
+            api.catalog.get.mockResolvedValue({ ...CATALOG, albums: [album('a', 'Chile'), album('b', 'Sevilla', ['triana-Sevilla'])] });
+            api.catalog.vocabulary.mockResolvedValue({
+                ...{ artists: [], aliases: [], genres: [], moods: [], tags: [], suggestions: true },
+                people: getPeople({ name: 'Triana', detail: 'Chile', mixed: true }, 'Smash'),
+            });
+            const catalog = TestBed.inject(CatalogStore);
+            await Promise.all([catalog.load(), catalog.loadVocabulary()]);
+            const screen = await render(CatalogPage, { place: 'draft' });
+
+            expect(screen.text()).toContain('Parecen tener juntos los discos de varios artistas');
+            expect(screen.all('ll-alert a').map((one) => one.textContent)).toStrictEqual(['Triana (Chile)']);
+            expect(screen.all('.row--link')).toHaveLength(2);
+            expect(screen.all('.row__badges')[1].textContent).toContain('Artista por confirmar');
+            const { albums } = await catalog['api'].catalog.get();
+            const filter = { text: '', artist: '', warning: '', order: 'artist' as const };
+            const ids = (changes: Partial<typeof filter>) => searchCatalog(albums, { ...filter, ...changes }).map(({ id }) => id);
+            expect(ids({})).toStrictEqual(['a', 'b']);
+            expect(ids({ artist: 'Triana (Sevilla)' })).toStrictEqual(['b']);
+            expect(ids({ warning: 'unsure' })).toStrictEqual(['b']);
+            expect(ids({ text: 'triana chile' })).toStrictEqual(['a']);
         });
 
         it('should open where there is something, and say how each one is', async () => {
@@ -190,6 +218,32 @@ describe('Catalog', () => {
             expect(api.catalog.setState).toHaveBeenCalledWith('patio', 'published');
             expect(screen.all('h1')[0].textContent).toBe('El patio (vivo)');
             expect(() => screen.button('Publicar')).toThrow();
+        });
+
+        it('should not publish it until somebody says who its artists are', async () => {
+            const unsure = { ...PATIO, unsure: ['triana'] };
+            api.catalog.album.mockResolvedValue(unsure);
+            api.catalog.vocabulary.mockResolvedValue({
+                ...{ artists: [], aliases: [], genres: [], moods: [], tags: [], suggestions: false },
+                people: getPeople('Triana', { name: 'Triana', detail: 'Chile' }),
+            });
+            const catalog = TestBed.inject(CatalogStore);
+            await Promise.all([catalog.loadAlbum('patio'), catalog.loadVocabulary()]);
+            const screen = await render(CatalogAlbumPage);
+            expect(screen.text()).toContain('Hay varios artistas que se llaman «Triana»');
+
+            api.catalog.setState.mockRejectedValueOnce(Object.assign(new Error(), { code: 'ARTIST_UNSURE' }));
+            await screen.press('Publicar');
+            expect(screen.text()).toContain('Antes de publicarlo, di cuál es cada artista');
+
+            screen.all('.choice')[0].click();
+            await screen.settle();
+            expect(screen.text()).not.toContain('Hay varios artistas');
+            api.catalog.update.mockResolvedValue(PATIO);
+            api.catalog.setState.mockResolvedValue(PATIO);
+            await screen.press('Publicar');
+            expect(api.catalog.update).toHaveBeenLastCalledWith('patio', expect.objectContaining({ artist: { id: 'triana' } }));
+            expect(api.catalog.setState).toHaveBeenLastCalledWith('patio', 'published');
         });
 
         it('should withdraw it, and take it to the trash and out of it', async () => {

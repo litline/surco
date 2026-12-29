@@ -84,6 +84,14 @@
             "items": {
                 "$ref": "./warning.model.json"
             }
+        },
+        "unsure": {
+            "type": "array",
+            "description": "Its artists that may be others with the same name. It can not be published until somebody says it",
+            "items": {
+                "type": "string",
+                "format": "uuid"
+            }
         }
     },
     "required": [
@@ -99,6 +107,7 @@
         "unlabelled",
         "pending",
         "updatedAt",
-        "warnings"
+        "warnings",
+        "unsure"
     ]
 }

@@ -14,7 +14,7 @@
             <h2 class="ll-label-md">{{ 'explore.kinds.artists' | transloco }}</h2>
             <div class="artists">
                 @for (artist of artists(); track artist.id) {
-                    <ll-tag removable (removed)="removeArtist(artist.id)">{{ artist.name }}</ll-tag>
+                    <ll-tag removable (removed)="removeArtist(artist.id)">{{ labelOf(artist) }}</ll-tag>
                 }
                 <ll-form-field class="artists__field">
                     <input
@@ -34,7 +34,7 @@
                     (optionSelected)="addArtist($any($event.option.value())); input.value = ''"
                 >
                     @for (artist of suggested(); track artist.id) {
-                        <ll-option [value]="artist.id">{{ artist.name }}</ll-option>
+                        <ll-option [value]="artist.id">{{ labelOf(artist) }}</ll-option>
                     }
                 </ll-autocomplete>
                 @if (others().length || filter().everyName) {

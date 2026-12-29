@@ -5,6 +5,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 
 import { LlCoverTile } from '@litline/design/cover';
 
+import { JoinPipe } from '@common/pipes/join.pipe';
 import { Rest } from '@common/components/rest/rest';
 import { coverUrl } from '@common/functions/cover-url.function';
 import { fewAtFirst } from '@common/functions/few-at-first.function';
@@ -15,7 +16,7 @@ import { MusicStore } from '../music.store';
 /** Everybody who plays something, also the guests in the records of others */
 @Component({
     selector: 'app-artists',
-    imports: [LlCoverTile, Nothing, Rest, RouterLink, TranslocoPipe],
+    imports: [JoinPipe, LlCoverTile, Nothing, Rest, RouterLink, TranslocoPipe],
     template: `
         <main class="surco-main">
             <header class="surco-header">
@@ -29,7 +30,7 @@ import { MusicStore } from '../music.store';
                                 ll-cover-tile
                                 shape="round"
                                 [name]="artist.name"
-                                [line]="(artist.tracks === 1 ? 'albums.song' : 'albums.songs') | transloco: { count: artist.tracks }"
+                                [line]="[artist.detail, (artist.tracks === 1 ? 'albums.song' : 'albums.songs') | transloco: { count: artist.tracks }] | join"
                                 [src]="coverUrl(artist.photoId)"
                                 [routerLink]="['/artists', artist.id]"
                             ></a>

@@ -2,7 +2,9 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 
 import { AlbumOrder, AlbumUpdate, Catalog, CatalogAlbumDetail, CoverWrite, EditionQuery, Vocabulary } from '@package';
 
-import { CatalogName } from '../../../../music/catalog-name.interface';
+import { keyOf } from '../../../../music/key-of.function';
+import { labelOf } from '../../../../music/label-of.function';
+import { IPerson, People } from '../../../../music/people.class';
 
 import { CommonTokens } from '@common/common.tokens';
 import { onceRendered } from '@common/functions/once-rendered.function';
@@ -12,7 +14,7 @@ import { completeLabels, ILabels } from '../functions/complete-labels.function';
 
 /** ms */
 const SOON = 2000;
-const NO_WORDS: Vocabulary = { artists: [], aliases: [], genres: [], moods: [], tags: [], suggestions: false };
+const NO_WORDS: Vocabulary = { artists: [], aliases: [], people: [], genres: [], moods: [], tags: [], suggestions: false };
 
 /** The records as who keeps them sees them */
 @Injectable({ providedIn: 'root' })
@@ -21,6 +23,7 @@ export class CatalogStore {
     private readonly all = signal<Catalog | undefined>(undefined);
     private readonly one = signal<CatalogAlbumDetail | undefined>(undefined);
     private readonly known = signal<Vocabulary>(NO_WORDS);
+    private readonly others = signal<IPerson[]>([]);
     private readonly wrong = signal<'error' | 'missing' | undefined>(undefined);
 
     private soon?: ReturnType<typeof setTimeout>;
@@ -45,8 +48,15 @@ export class CatalogStore {
     /** The one that is open */
     public readonly album = this.one.asReadonly();
     public readonly vocabulary = this.known.asReadonly();
-    /** The artists, and what else they are called */
-    public readonly artistNames = computed((): CatalogName[] => [...this.known().artists, ...this.known().aliases]);
+    /** The artists, also the ones that are going to be created with the name of another one */
+    public readonly people = computed(() => {
+        const there = this.known().people;
+        const labels = new Set(there.map((one) => keyOf(labelOf(one))));
+
+        return new People([...there, ...this.others().filter((one) => !labels.has(keyOf(labelOf(one))))]);
+    });
+    /** How they are written, and what else they are called */
+    public readonly artistNames = computed(() => this.people().names);
     /** Why there is nothing on the screen */
     public readonly failure = this.wrong.asReadonly();
 
@@ -63,6 +73,13 @@ export class CatalogStore {
     /** Only to suggest: without it, everything else works */
     public async loadVocabulary() {
         this.known.set(await this.firstWords().catch(() => NO_WORDS));
+    }
+
+    /** One more with a name that others already have. It is created with the first record that has it */
+    public addNamesake(name: string, detail: string) {
+        this.others.update((others) => [...others, { name, detail, albums: 0, songs: 0 }]);
+
+        return labelOf({ name, detail });
     }
 
     public async refresh() {
@@ -110,7 +127,7 @@ export class CatalogStore {
     public async complete(id: string, labels: ILabels) {
         const album = await this.api.catalog.update(
             id,
-            toUpdate(completeLabels(toDraft(await this.api.catalog.album(id)), labels)),
+            toUpdate(completeLabels(toDraft(await this.api.catalog.album(id)), labels), this.people()),
         );
 
         this.show(album);

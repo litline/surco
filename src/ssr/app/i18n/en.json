@@ -114,7 +114,9 @@
             "icon": "The image that there is is also in other records, so it was not chosen. It is usually the icon of a program.",
             "twins": "An artist that is nearly the same as another one: {{what}}",
             "pieces": "It seems to be a piece of another record: {{what}}",
-            "mistakes": "The title, the artist or something of a song is missing"
+            "mistakes": "The title, the artist or something of a song is missing",
+            "unsure": "There are several artists with this name: {{what}}",
+            "stranger": "It could be another artist with the same name: {{what}}"
         },
         "clean": {
             "title": "Clean titles and artists",
@@ -286,7 +288,8 @@
             "FILE_TOO_LARGE": "One of the songs is too large.",
             "SONG_IN_USE": "One of the songs is already in another record.",
             "IN_TRASH": "That record is in the trash.",
-            "UNKNOWN": "It could not be saved. Try again."
+            "UNKNOWN": "It could not be saved. Try again.",
+            "unsure": "Before publishing it, say who each artist is."
         },
         "opening": "Opening {{name}}",
         "broken": "They could not be opened: {{names}}. Are they whole, and without a password?",
@@ -396,8 +399,10 @@
             "years": "Different years",
             "names": "Another name",
             "quality": "Low quality",
-            "released": "Unclear year"
-        }
+            "released": "Unclear year",
+            "unsure": "Artist to confirm"
+        },
+        "mixed": "They seem to have together the records of several artists with the same name:"
     },
     "album": {
         "withdraw": "Withdraw",
@@ -424,7 +429,8 @@
             "draft": "Not published",
             "hide": "Withdraw this song",
             "show": "Show it again"
-        }
+        },
+        "unsure": "Before publishing it, say who each artist is."
     },
     "music": {
         "missing": "This is not here anymore.",
@@ -464,7 +470,10 @@
         "join": "Already an artist: {{names}}. Their records and songs will go to {{name}}, and it can not be undone.",
         "joinAndSave": "Join and save",
         "nameInUse": "That name is already of another artist.",
-        "exists": "One of those names is already an artist. Open it again to join them."
+        "exists": "One of those names is already an artist. Open it again to join them.",
+        "detailHint": "Only needed when another one has the same name: a country, a time or a style.",
+        "unsure": "There are several artists with that name. Write it with what goes in brackets.",
+        "detailInUse": "Another artist with that name is already told apart like that."
     },
     "search": {
         "title": "Search",
@@ -965,5 +974,30 @@
             "missing": "The program {{program}} is missing.",
             "blocked": "YouTube asks to stop. It goes on in half an hour."
         }
+    },
+    "who": {
+        "new": "New artist",
+        "toCreate": "Created when you save",
+        "unsure": "There are several artists called “{{name}}”. Which one is it?",
+        "stranger": "This record does not look like it is by the “{{name}}” already in the catalogue. Is it the same one?",
+        "in": "Appears in: {{songs}}.",
+        "another": "Another artist called “{{name}}”",
+        "other": "Another artist called “{{name}}”",
+        "detail": "What tells it apart",
+        "detailHint": "A country, a time or a style. It will be shown as “{{name}}”.",
+        "taken": "“{{name}}” already exists.",
+        "create": "Create"
+    },
+    "split": {
+        "button": "Split records",
+        "title": "Split the records of {{name}}",
+        "text": "Choose the ones that are by another artist with the same name.",
+        "guest": "On a record by {{artist}}",
+        "to": "Whose they are",
+        "detail": "What tells the other one apart",
+        "all": "These are all of them: {{name}} would have no records left.",
+        "none": "Split",
+        "save": "Split {{count}}",
+        "done": "Records that are now by {{name}}: {{count}}"
     }
 }

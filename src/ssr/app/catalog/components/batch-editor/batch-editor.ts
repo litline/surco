@@ -2,41 +2,25 @@ import { Component, computed, input, output, signal } from '@angular/core';
 
 import { TranslocoPipe } from '@jsverse/transloco';
 
-import { LL_AUTOCOMPLETE } from '@litline/design/autocomplete';
 import { LlButton } from '@litline/design/button';
-import { LlOption } from '@litline/design/core';
-import { LL_FORM_FIELD_DIRECTIVES } from '@litline/design/form-field';
-import { LlInput } from '@litline/design/input';
-
-import { keyOf } from '../../../../../music/key-of.function';
 
 import { IChanges } from '../../stores/uploads.store';
+import { ArtistField } from '../artist-field/artist-field';
 import { WordPicker } from '../word-picker/word-picker';
 
 /** What is going to be written in several records at once. What is empty is not changed */
 @Component({
     selector: 'app-batch-editor',
-    imports: [...LL_AUTOCOMPLETE, ...LL_FORM_FIELD_DIRECTIVES, LlButton, LlInput, LlOption, TranslocoPipe, WordPicker],
+    imports: [ArtistField, LlButton, TranslocoPipe, WordPicker],
     template: `
         <div class="fields">
-            <ll-form-field>
-                <ll-label>{{ 'editor.artist' | transloco }}</ll-label>
-                <input
-                    #name
-                    llInput
-                    maxlength="200"
-                    autocomplete="off"
-                    [llAutocomplete]="names"
-                    [value]="artist()"
-                    (input)="artist.set(name.value)"
-                />
-                <ll-hint>{{ 'uploads.batch.artistHint' | transloco }}</ll-hint>
-            </ll-form-field>
-            <ll-autocomplete #names (optionSelected)="artist.set($any($event.option.value()))">
-                @for (one of artists(); track one) {
-                    <ll-option [value]="one">{{ one }}</ll-option>
-                }
-            </ll-autocomplete>
+            <app-artist-field
+                [label]="'editor.artist' | transloco"
+                [hint]="'uploads.batch.artistHint' | transloco"
+                [names]="[artist()]"
+                [words]="known().artists"
+                (named)="artist.set($event.names[0]); sure.set(!!$event.sure)"
+            />
             <app-word-picker [label]="'editor.genres' | transloco" [known]="known().genres" [(words)]="genres" />
             <app-word-picker [label]="'editor.tags' | transloco" [known]="known().tags" [(words)]="tags" />
         </div>
@@ -59,10 +43,6 @@ import { WordPicker } from '../word-picker/word-picker';
             gap: var(--ll-space-md);
             width: 100%;
         }
-
-        ll-autocomplete {
-            display: none;
-        }
     `,
 })
 export class BatchEditor {
@@ -71,19 +51,16 @@ export class BatchEditor {
     public readonly applied = output<IChanges>();
 
     protected readonly artist = signal('');
+    /** It was chosen from the list, and not only written */
+    protected readonly sure = signal(false);
     protected readonly genres = signal<string[]>([]);
     protected readonly tags = signal<string[]>([]);
     protected readonly empty = computed(() => !this.artist().trim() && !this.genres().length && !this.tags().length);
-    protected readonly artists = computed(() =>
-        this.known()
-            .artists.filter((name) => keyOf(name).includes(keyOf(this.artist())) && name !== this.artist())
-            .slice(0, 20),
-    );
 
     protected apply() {
         const artist = this.artist().trim();
 
-        this.applied.emit({ ...(artist && { artist }), genres: this.genres(), tags: this.tags() });
+        this.applied.emit({ ...(artist && { artist, sure: this.sure() }), genres: this.genres(), tags: this.tags() });
         this.artist.set('');
         this.genres.set([]);
         this.tags.set([]);

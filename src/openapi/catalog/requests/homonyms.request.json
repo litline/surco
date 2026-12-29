@@ -1,0 +1,39 @@
+{
+    "type": "object",
+    "description": "Records that are not here yet",
+    "properties": {
+        "records": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 50,
+            "items": {
+                "type": "object",
+                "properties": {
+                    "artistId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "songs": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 5,
+                        "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 500
+                        }
+                    }
+                },
+                "required": [
+                    "artistId",
+                    "songs"
+                ],
+                "additionalProperties": false
+            }
+        }
+    },
+    "required": [
+        "records"
+    ],
+    "additionalProperties": false
+}

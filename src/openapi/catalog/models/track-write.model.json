@@ -13,11 +13,9 @@
         "artists": {
             "type": "array",
             "items": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 200
+                "$ref": "./artist-ref.model.json"
             },
-            "description": "Names. The ones that do not exist are created",
+            "description": "The ones that do not exist are created",
             "minItems": 1,
             "maxItems": 30
         },

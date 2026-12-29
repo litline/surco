@@ -7,9 +7,18 @@ import { HTTPError } from '../../crosscutting/common/errors/http-error';
 import { DatabaseTokens, IDatabase } from '../../crosscutting/database';
 import { IVitralService, VitralTokens } from '../../vitral';
 
-import { albumTags, folderName, ITaggedAlbum, ITaggedTrack, namedTag, trackTags } from '../functions/track-tags.function';
+import {
+    albumTags,
+    artistFolder as artistFolderName,
+    artistTag,
+    folderName,
+    ITaggedAlbum,
+    ITaggedTrack,
+    trackTags,
+} from '../functions/track-tags.function';
 import { weekOf } from '../functions/week-of.function';
-import { ISyncService } from '../interfaces/services.interface';
+import { CatalogTokens } from '../catalog.tokens';
+import { IArtistTagService, ISyncService } from '../interfaces/services.interface';
 
 /** Minutes until the next try: each one waits twice the one before, up to a day */
 const WAIT = 1;
@@ -51,6 +60,7 @@ export class SyncService implements ISyncService {
         @inject(DatabaseTokens.IDatabase) private readonly database: IDatabase,
         @inject(VitralTokens.IVitralService) private readonly vitral: IVitralService,
         @inject(CommonTokens.ILoggerService) private readonly loggerService: ILoggerService,
+        @inject(CatalogTokens.IArtistTagService) private readonly artistTags: IArtistTagService,
     ) {}
 
     /** One at a time for each record */
@@ -105,6 +115,7 @@ export class SyncService implements ISyncService {
         }
 
         try {
+            await this.artistTags.settle();
             await (row.next === 'trashed' ? this.throwAway(id, row) : this.write(id, row));
             await this.database.query(
                 `update albums set dirty = case when dirty = $2 then 0 else dirty end, attempts = 0, error = null,
@@ -197,10 +208,10 @@ export class SyncService implements ISyncService {
         const [ofArtist, ofAlbum] = albumTags(album);
         const parentId = await this.vitral.folder({
             id: artistFolder,
-            name: folderName(album.artist),
+            name: artistFolderName(album.artist),
             parentId: catalog,
             // Everything where it plays, also in the records of others
-            rule: { all: [[ofArtist, namedTag('artist', album.artist)]] },
+            rule: { all: [[ofArtist, artistTag('artist', album.artist)]] },
         });
         await this.database.query('update artists set folder_id = $2 where id = $1', [album.artist.id, parentId]);
 

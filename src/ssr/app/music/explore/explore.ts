@@ -22,6 +22,7 @@ import { FeedbackService } from '@common/services/feedback.service';
 import { SessionStore } from '@common/stores/session.store';
 
 import { keyOf } from '../../../../music/key-of.function';
+import { labelOf } from '../../../../music/label-of.function';
 import { toFilter } from '../../../../music/to-filter.function';
 import { IViewDialogData, ViewDialog } from '../../catalog/components/view-dialog/view-dialog';
 import { ViewsStore } from '../../catalog/stores/views.store';
@@ -116,6 +117,7 @@ export class Explore {
     /** The list of this person whose songs are being chosen again */
     protected readonly list = computed(() => this.address()['list'] as string | undefined);
 
+    protected readonly labelOf = labelOf;
     protected readonly artists = computed(() => {
         const known = [...(this.music.chosen.data() ?? []), ...this.picked()];
 

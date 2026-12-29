@@ -5,6 +5,7 @@ import type { KnownFile, SurcoApiClient, Upload } from '../package';
 import { findPieces, joinAlbums } from '../music/find-pieces.function';
 import { findTwins, twinsOf } from '../music/find-twins.function';
 import { findWarnings } from '../music/find-warnings.function';
+import { People } from '../music/people.class';
 import { isAudio, isWanted } from '../music/is-music.function';
 import { IMusicFile } from '../music/music-file.interface';
 import { openZips } from '../music/open-zips.function';
@@ -47,7 +48,7 @@ const KNOWN = 100;
 /** Songs that move at once */
 const FILES = 4;
 /** What the catalogue finds again by itself is not written in the note */
-const FOUND_AGAIN = ['gap', 'noTrack', 'repeatedSong', 'repeatedTrack', 'years'];
+const FOUND_AGAIN = ['unsure', 'gap', 'noTrack', 'repeatedSong', 'repeatedTrack', 'years'];
 const NOTE = 2000;
 
 /** The same as the screen does, with everything as a draft: somebody has to look at it. Returns how many failed */
@@ -79,8 +80,8 @@ export async function upload({ folder, dry, join, api, connect, about = {}, made
         song.facts = await readFacts(song.file).catch(() => NO_FACTS);
     });
 
-    const { artists, aliases } = await api.catalog.vocabulary();
-    const names = [...artists, ...aliases];
+    const people = new People((await api.catalog.vocabulary()).people);
+    const { names } = people;
     const albums = toRecords(
         toAlbums(
             songs.map(({ key, file, path, facts }) => ({ key, name: file.name, path, facts })),
@@ -108,6 +109,7 @@ export async function upload({ folder, dry, join, api, connect, about = {}, made
                 ...pieces
                     .filter((group) => group.some(({ key }) => key === `${index}`))
                     .map((group) => ({ code: 'pieces', what: group.map((one) => one.album.title).join(', ') })),
+                ...people.doubts(album).map(({ name, state }) => ({ code: state, what: name })),
                 ...twinsOf(album, twins).map(({ name, like }) => ({ code: 'twins', what: `${name} → ${like}` })),
                 ...findWarnings(album),
             ];
@@ -131,7 +133,7 @@ export async function upload({ folder, dry, join, api, connect, about = {}, made
                     .slice(0, NOTE);
                 const license = about.license ?? album.license;
 
-                const { id } = await api.catalog.create(toCreate({ ...album, license, note }, ids));
+                const { id } = await api.catalog.create(toCreate({ ...album, license, note }, ids, undefined, people));
 
                 await made?.(id);
                 failed += await send(api, queue, own, log);

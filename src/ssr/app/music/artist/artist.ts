@@ -17,7 +17,10 @@ import { JoinPipe } from '@common/pipes/join.pipe';
 import { FeedbackService } from '@common/services/feedback.service';
 import { SessionStore } from '@common/stores/session.store';
 
+import { labelOf } from '../../../../music/label-of.function';
+
 import { ArtistDialog } from '../../catalog/components/artist-dialog/artist-dialog';
+import { ISplit, SplitDialog } from '../../catalog/components/split-dialog/split-dialog';
 import { imageError, pickImage } from '../../catalog/functions/pick-image.function';
 import { CatalogStore } from '../../catalog/stores/catalog.store';
 import { PlayerStore } from '../../player/player.store';
@@ -54,6 +57,7 @@ export class ArtistPage {
     private readonly player = inject(PlayerStore);
 
     protected readonly coverUrl = coverUrl;
+    protected readonly labelOf = labelOf;
     protected readonly session = inject(SessionStore);
     protected readonly working = signal(false);
     protected readonly artist = this.music.artist.data;
@@ -66,6 +70,12 @@ export class ArtistPage {
             { kind: 'groups', artists: groups },
             { kind: 'members', artists: members },
         ].filter(({ artists }) => artists.length);
+    });
+    /** With only one record, whoever it is of has nothing to tell apart */
+    protected readonly canSplit = computed(() => {
+        const { records = [], appearsOn = [] } = this.artist() ?? {};
+
+        return records.length + appearsOn.length > 1;
     });
     /** With nobody else, there is no one to cross */
     protected readonly companions = computed(() => this.artist()?.with.slice(0, 12) ?? []);
@@ -98,6 +108,27 @@ export class ArtistPage {
 
             if (await firstValueFrom(closed, { defaultValue: undefined })) {
                 await this.music.artist.load(id);
+            }
+        });
+    }
+
+    /** Some of its records are of another one with the same name */
+    protected async split(id: string) {
+        await this.work(async () => {
+            const [data] = await Promise.all([this.api.catalog.artist(id), this.catalog.loadVocabulary()]);
+            const { closed } = this.dialog.open<ISplit>(SplitDialog, { data });
+            const done = await firstValueFrom(closed, { defaultValue: undefined });
+
+            if (done) {
+                const { id: from, label: name, albums } = done;
+
+                await this.music.artist.load(id);
+                this.feedback.done('split.done', { name, count: albums.length }, () => {
+                    void this.work(async () => {
+                        await this.api.catalog.split(from, { to: { id }, albums });
+                        await this.music.artist.load(id);
+                    });
+                });
             }
         });
     }

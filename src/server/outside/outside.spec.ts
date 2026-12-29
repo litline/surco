@@ -355,6 +355,57 @@ describe('What is said outside', () => {
         expect(sources.ownersOf).not.toHaveBeenCalled();
     });
 
+    it('should see when the songs of one artist are of two, by looking at all of its records', async () => {
+        const id = await publish('El patio', 'Triana');
+        await publish('Otro', 'Triana');
+        const { outside } = getOutside({
+            // The second one of each record is of somebody else
+            ownersOf: vi.fn(async (songs: IWanted[]) =>
+                songs.map(({ title }) => ({ ...owner(), artist: title === 'Dos' ? `${ID}2` : `${ID}1` })),
+            ),
+        });
+
+        await outside.learn();
+        const { id: triana } = (await surco.catalog.album(id)).artist;
+        await expect(surco.names.one(triana)).resolves.toMatchObject({ mixed: true });
+        expect((await surco.catalog.vocabulary()).people).toMatchObject([{ id: triana, mixed: true }]);
+
+        // Who says that they were two asks again
+        await surco.names.split(ADA, triana, { to: { name: 'Triana', detail: 'Cádiz' }, albums: [id] });
+        await expect(surco.names.one(triana)).resolves.not.toHaveProperty('mixed');
+    });
+
+    it('should say which records are of another one with the same name, before they are here', async () => {
+        const id = await publish('El patio', 'Triana');
+        const { outside, sources } = getOutside();
+        const { id: triana } = (await surco.catalog.album(id)).artist;
+        const records = [
+            { artistId: triana, songs: ['Suya', 'Otra'] },
+            { artistId: triana, songs: ['Ajena'] },
+            { artistId: ADA, songs: ['Uno'] },
+            { artistId: triana, songs: ['Nadie la conoce'] },
+        ];
+
+        // Nobody knows who it is yet
+        await expect(outside.homonyms(records)).resolves.toStrictEqual([]);
+        await outside.learn();
+        sources.ownersOf.mockImplementation(async (songs: IWanted[]) =>
+            songs.map(({ title }) =>
+                title.startsWith('Nadie') ? undefined : { ...owner(), artist: title === 'Suya' ? `${ID}1` : `${ID}2` },
+            ),
+        );
+        await expect(outside.homonyms(records)).resolves.toStrictEqual([{ record: 1 }]);
+
+        const { id: other } = await surco.record(['Uno'], { title: 'Cai', artist: { name: 'Triana', detail: 'Cádiz' } });
+        const { id: cadiz } = (await surco.catalog.album(other)).artist;
+        await database.query('insert into artist_links (artist_id, mbid) values ($1, $2)', [cadiz, `${ID}2`]);
+        await expect(outside.homonyms(records)).resolves.toStrictEqual([{ record: 1, artistId: cadiz }]);
+
+        sources.ownersOf.mockRejectedValue(new Error('No'));
+        await expect(outside.homonyms(records)).resolves.toStrictEqual([]);
+        await expect(getOutside({ ready: false }).outside.homonyms(records)).resolves.toStrictEqual([]);
+    });
+
     it('should compare a record that is not here yet, by all the names of its artist', async () => {
         await publish('El patio', 'Triana');
         await database.query(

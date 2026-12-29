@@ -1,0 +1,30 @@
+.content,
+.records,
+.others {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.content {
+    gap: var(--ll-space-md);
+}
+
+.records,
+.others {
+    gap: 8px;
+}
+
+.records {
+    margin: 0;
+    padding: 0;
+    overflow-wrap: anywhere;
+    list-style: none;
+}
+
+.record__facts {
+    display: block;
+}
+
+p {
+    margin: 0;
+}

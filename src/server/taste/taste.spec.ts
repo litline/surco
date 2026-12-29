@@ -17,7 +17,7 @@ describe('What is proposed to each person', () => {
 
         for (const [name, { genre, songs, year }] of Object.entries(artists)) {
             const [{ artist, album, ids }] = await database.query<{ artist: string; album: string; ids: string[] }>(
-                `with artist as (insert into artists (id, name, key) values (gen_random_uuid(), $1, lower($1::text)) returning id),
+                `with artist as (insert into artists (id, name, key, called) values (gen_random_uuid(), $1, lower($1::text), lower($1::text)) returning id),
                  album as (
                     insert into albums (id, artist_id, title, label, type, state, folder_id, published_at)
                     select gen_random_uuid(), id, $1, $1, 'album', 'published', gen_random_uuid(), now() from artist

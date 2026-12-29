@@ -23,6 +23,7 @@ import {
     ALBUM_UPDATE,
     COVER,
     EDITION,
+    HOMONYMS,
     TRACK_STATE,
 } from '../consts/schemas.const';
 import { IAlbumService, ICatalogService, ICheckService, IFileService } from '../interfaces/services.interface';
@@ -42,7 +43,7 @@ export class CatalogController implements IHTTPController {
         @inject(CatalogTokens.IAlbumService) private readonly albumService: IAlbumService,
         @inject(CatalogTokens.IFileService) private readonly fileService: IFileService,
         @inject(CatalogTokens.ICheckService) private readonly checkService: Pick<ICheckService, 'compare'>,
-        @inject(OutsideTokens.IOutsideService) outside: Pick<IOutsideService, 'compare' | 'ready' | 'suggest'>,
+        @inject(OutsideTokens.IOutsideService) outside: Pick<IOutsideService, 'compare' | 'homonyms' | 'ready' | 'suggest'>,
     ) {
         const { GET, POST, PUT, PATCH, DELETE } = EHTTPMethod;
         const albums = this.albumService;
@@ -63,6 +64,12 @@ export class CatalogController implements IHTTPController {
                 '/edition',
                 async ({ body }) => ({ edition: await outside.compare(body) }),
                 EDITION,
+            ),
+            this.route(
+                POST,
+                '/homonyms',
+                async ({ body }) => ({ others: await outside.homonyms(body.records) }),
+                HOMONYMS,
             ),
             {
                 method: POST,

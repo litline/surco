@@ -75,6 +75,12 @@ commit both.
 the calls to Vitral until both are equal. So a change is never lost because Vitral is down: the record says that it is
 waiting.
 
+**An artist is its id.** Two of them can have the same `name`; `detail` is what tells them apart for people, and
+`called` in PostgreSQL is both together, which is unique. In a request an artist is an `ArtistRef`: a text, `{ id }` or
+`{ name, detail }` for a new one. A text that can be several takes the likely one (`ArtistFinder`) and leaves it in
+`albums.unsure`, which does not let the record be published. In the web and in the terminal, only `People`
+(`src/music/people.class.ts`) says who a written name is.
+
 ## Upload from a terminal
 
 Make a key in "Subir música" → "Subir desde un terminal". Then, from this folder:

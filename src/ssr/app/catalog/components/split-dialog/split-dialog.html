@@ -1,0 +1,61 @@
+<form (submit)="$event.preventDefault(); save()">
+    <ll-dialog-header>
+        <h2 llDialogTitle>{{ 'split.title' | transloco: { name } }}</h2>
+    </ll-dialog-header>
+    <ll-dialog-content class="content">
+        <p class="ll-body-md">{{ 'split.text' | transloco }}</p>
+        <ul class="records">
+            @for (record of data.records; track record.id) {
+                <li>
+                    <ll-checkbox [checked]="chosen().includes(record.id)" (change)="choose(record.id, $event.checked)">
+                        <span class="ll-body-md">{{ record.title }}</span>
+                        <span class="record__facts ll-body-sm surco-muted">{{
+                            [
+                                record.released?.slice(0, 4),
+                                record.genres.join(', '),
+                                record.own ? '' : ('split.guest' | transloco: { artist: record.artist }),
+                            ] | join
+                        }}</span>
+                    </ll-checkbox>
+                </li>
+            }
+        </ul>
+        @if (others().length) {
+            <ll-radio-group class="others" [attr.aria-label]="'split.to' | transloco" [value]="to()" (change)="to.set($any($event.value))">
+                @for (person of others(); track person.id) {
+                    <ll-radio-button [value]="person.id">
+                        {{ labelOf(person) }}
+                        <app-artist-facts class="ll-body-sm surco-muted" [person]="person" />
+                    </ll-radio-button>
+                }
+                <ll-radio-button [value]="another">{{ 'who.another' | transloco: { name: data.name } }}</ll-radio-button>
+            </ll-radio-group>
+        }
+        @if (to() === another) {
+            <ll-form-field>
+                <ll-label>{{ 'split.detail' | transloco }}</ll-label>
+                <input
+                    #field
+                    llInput
+                    maxlength="60"
+                    autocomplete="off"
+                    [value]="detail()"
+                    (focus)="field.select()"
+                    (input)="detail.set(field.value)"
+                />
+                <ll-hint>{{
+                    (taken() ? 'who.taken' : 'who.detailHint') | transloco: { name: labelOf(fresh()) }
+                }}</ll-hint>
+            </ll-form-field>
+        }
+        @if (all()) {
+            <ll-alert color="info" icon="info">{{ 'split.all' | transloco: { name } }}</ll-alert>
+        }
+    </ll-dialog-content>
+    <ll-dialog-actions>
+        <button ll-button="text" type="button" (click)="ref.close()">{{ 'cancel' | transloco }}</button>
+        <button ll-button="filled" type="submit" [disabled]="!ready()" [loading]="working()">
+            {{ (chosen().length ? 'split.save' : 'split.none') | transloco: { count: chosen().length } }}
+        </button>
+    </ll-dialog-actions>
+</form>

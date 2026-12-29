@@ -4,6 +4,7 @@ import {
     AlbumUpdate,
     ArtistNames,
     ArtistNamesUpdate,
+    ArtistSplit,
     Catalog,
     CatalogAlbumDetail,
     CatalogView,
@@ -54,6 +55,14 @@ export interface IArtistNamesService {
     one(id: string): Promise<ArtistNames>;
     /** All of it, as it will be. With `join`, a name can be the one of another artist, which becomes this one */
     update(userId: string, id: string, names: ArtistNamesUpdate): Promise<void>;
+    /** Gives some of its records to another one with the same name. Returns the id of who has them now */
+    split(userId: string, id: string, split: ArtistSplit): Promise<string>;
+}
+
+/** How the artists are called in Vitral */
+export interface IArtistTagService {
+    /** Leaves them as they are now. There is only something to do the first time after the change */
+    settle(): Promise<void>;
 }
 
 /** A song, or a file that is in no record */

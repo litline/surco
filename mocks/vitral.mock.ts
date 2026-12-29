@@ -293,12 +293,14 @@ export function getVitral() {
         fail: (path: RegExp, answer: Answer | Error = new TypeError('fetch failed'), times = 1) =>
             broken.push({ path, times, answer }),
         mend: () => broken.splice(0),
-        /** Names of the tags of a file */
-        tagsOf: (id: string) => namesOf(files.get(id)!),
-        /** What there is in each folder, by its whole path */
-        tree: () => {
-            const pathOf = ({ name, parentId }: Folder): string =>
-                parentId ? `${pathOf(folders.get(parentId)!)}/${name}` : name;
+        /** Names of the tags of a file. Without the id of the artists, unless `whole` */
+        tagsOf: (id: string, whole = false) =>
+            namesOf(files.get(id)!).map((name) => (whole ? name : name.replace(/^((?:album-)?artist:)[0-9a-f-]{36}-/, '$1'))),
+        /** What there is in each folder, by its whole path. Without the piece of id of the artists, unless `whole` */
+        tree: (whole = false) => {
+            const nameOf = ({ name }: Folder) => (whole ? name : name.replace(/ ~[0-9a-f]{6}$/, ''));
+            const pathOf = (folder: Folder): string =>
+                folder.parentId ? `${pathOf(folders.get(folder.parentId)!)}/${nameOf(folder)}` : nameOf(folder);
 
             return Object.fromEntries(
                 [...folders.values()].map((folder) => [

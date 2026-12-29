@@ -1,0 +1,48 @@
+{
+    "description": "An artist, in one of three ways. By its name: it is created if nobody has it. By its id: the only way that is never another one. Or with a detail: one more with a name that others already have, created if it is not there",
+    "oneOf": [
+        {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+        },
+        {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "unsure": {
+                    "type": "boolean",
+                    "description": "There are others with its name, and nobody has said that it is this one"
+                }
+            },
+            "required": [
+                "id"
+            ],
+            "additionalProperties": false
+        },
+        {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                },
+                "detail": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60,
+                    "description": "What tells it apart from others with the same name: `Reino Unido`"
+                }
+            },
+            "required": [
+                "name",
+                "detail"
+            ],
+            "additionalProperties": false
+        }
+    ]
+}

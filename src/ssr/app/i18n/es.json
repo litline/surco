@@ -114,7 +114,9 @@
             "icon": "La imagen que hay está también en otros discos, así que no se ha elegido. Suele ser el icono de un programa.",
             "twins": "Un artista casi igual que otro: {{what}}",
             "pieces": "Parece un trozo de otro disco: {{what}}",
-            "mistakes": "Falta el título, el artista o algún dato de una canción"
+            "mistakes": "Falta el título, el artista o algún dato de una canción",
+            "unsure": "Hay varios artistas que se llaman así: {{what}}",
+            "stranger": "Puede ser otro artista que se llama igual: {{what}}"
         },
         "clean": {
             "title": "Limpiar títulos y artistas",
@@ -286,7 +288,8 @@
             "FILE_TOO_LARGE": "Una de las canciones es demasiado grande.",
             "SONG_IN_USE": "Una de las canciones ya está en otro disco.",
             "IN_TRASH": "Ese disco está en la papelera.",
-            "UNKNOWN": "No se ha podido guardar. Vuelve a intentarlo."
+            "UNKNOWN": "No se ha podido guardar. Vuelve a intentarlo.",
+            "unsure": "Antes de publicarlo, di cuál es cada artista."
         },
         "opening": "Abriendo {{name}}",
         "broken": "No se han podido abrir: {{names}}. ¿Están enteros, y sin contraseña?",
@@ -396,8 +399,10 @@
             "years": "Años distintos",
             "names": "Otro nombre",
             "quality": "Baja calidad",
-            "released": "Año dudoso"
-        }
+            "released": "Año dudoso",
+            "unsure": "Artista por confirmar"
+        },
+        "mixed": "Parecen tener juntos los discos de varios artistas que se llaman igual:"
     },
     "album": {
         "withdraw": "Retirar",
@@ -424,7 +429,8 @@
             "draft": "Sin publicar",
             "hide": "Retirar esta canción",
             "show": "Volver a mostrarla"
-        }
+        },
+        "unsure": "Antes de publicarlo, di cuál es cada artista."
     },
     "music": {
         "missing": "Esto ya no está aquí.",
@@ -464,7 +470,10 @@
         "join": "Ya es un artista: {{names}}. Sus discos y canciones pasarán a {{name}}, y no se puede deshacer.",
         "joinAndSave": "Juntar y guardar",
         "nameInUse": "Ese nombre ya es de otro artista.",
-        "exists": "Uno de esos nombres ya es un artista. Vuelve a abrirlo para juntarlos."
+        "exists": "Uno de esos nombres ya es un artista. Vuelve a abrirlo para juntarlos.",
+        "detailHint": "Solo hace falta cuando otro se llama igual: un país, una época o un estilo.",
+        "unsure": "Hay varios artistas con ese nombre. Escríbelo con lo que va entre paréntesis.",
+        "detailInUse": "Otro artista con ese nombre ya se distingue así."
     },
     "search": {
         "title": "Buscar",
@@ -965,5 +974,30 @@
             "missing": "Falta el programa {{program}}.",
             "blocked": "YouTube pide parar. Sigue dentro de media hora."
         }
+    },
+    "who": {
+        "new": "Artista nuevo",
+        "toCreate": "Se crea al guardar",
+        "unsure": "Hay varios artistas que se llaman «{{name}}». ¿Cuál es?",
+        "stranger": "Este disco no parece del «{{name}}» que ya está en el catálogo. ¿Es el mismo?",
+        "in": "Está en: {{songs}}.",
+        "another": "Otro artista que se llama «{{name}}»",
+        "other": "Otro artista que se llama «{{name}}»",
+        "detail": "Qué lo distingue",
+        "detailHint": "Un país, una época o un estilo. Se verá como «{{name}}».",
+        "taken": "«{{name}}» ya existe.",
+        "create": "Crear"
+    },
+    "split": {
+        "button": "Separar discos",
+        "title": "Separar los discos de {{name}}",
+        "text": "Marca los que son de otro artista que se llama igual.",
+        "guest": "En un disco de {{artist}}",
+        "to": "De quién son",
+        "detail": "Qué distingue al otro",
+        "all": "Son todos: {{name}} se quedaría sin discos.",
+        "none": "Separar",
+        "save": "Separar {{count}}",
+        "done": "Discos que ahora son de {{name}}: {{count}}"
     }
 }

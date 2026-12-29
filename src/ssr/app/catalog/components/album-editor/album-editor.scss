@@ -1,5 +1,7 @@
 @use '@litline/design' as ll;
 
+@use '../artist-field/cell';
+
 :host {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -17,9 +19,14 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
-/* It opens in an overlay: here it would only take a cell */
-ll-autocomplete {
-    display: none;
+.artist {
+    display: grid;
+    gap: 4px;
+}
+
+.artist__who {
+    margin: 0;
+    padding-inline: 2px;
 }
 
 .wrong {
@@ -143,27 +150,8 @@ ll-autocomplete {
     }
 }
 
-/* It looks like text until somebody goes to write in it */
 .cell {
-    box-sizing: border-box;
-    width: 100%;
-    height: 36px;
-    padding: 0 8px;
-    border: 1px solid transparent;
-    border-radius: var(--ll-radius);
-    background: none;
-    color: inherit;
-    text-overflow: ellipsis;
-    @include ll.type(body-md);
-
-    &:hover {
-        border-color: var(--ll-rule);
-    }
-
-    &:focus-visible {
-        border-color: var(--ll-app);
-        outline: 0;
-    }
+    @include cell.cell;
 }
 
 /* The whole title, in the lines that it needs. Where the browser can not do it, as a normal field */

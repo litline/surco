@@ -4,25 +4,30 @@
         <input llInput required maxlength="200" [ngModel]="album().title" (ngModelChange)="set({ title: $event })" />
         <ll-hint class="wrong">{{ mistakes().includes('title') ? ('editor.wrong.title' | transloco) : '' }}</ll-hint>
     </ll-form-field>
-    <ll-form-field class="wide">
-        <ll-label>{{ 'editor.artist' | transloco }}</ll-label>
-        <input
-            llInput
+    <div class="artist">
+        <app-artist-field
             required
-            maxlength="200"
-            autocomplete="off"
-            [llAutocomplete]="names"
-            [ngModel]="album().artist"
-            (ngModelChange)="set({ artist: $event ?? '' })"
+            [label]="'editor.artist' | transloco"
+            [names]="[album().artist]"
+            [words]="words()?.artists ?? []"
+            [wrong]="mistakes().includes('artist')"
+            [hint]="mistakes().includes('artist') ? ('editor.wrong.artist' | transloco) : ''"
+            (named)="setArtist($event)"
         />
-        <ll-hint class="wrong">{{ mistakes().includes('artist') ? ('editor.wrong.artist' | transloco) : '' }}</ll-hint>
-    </ll-form-field>
-    <ll-autocomplete #names>
-        @for (name of artists(); track name) {
-            <ll-option [value]="name">{{ name }}</ll-option>
+        @if (artist(); as who) {
+            <p class="artist__who ll-body-sm surco-muted">
+                @if (who.state === 'new') {
+                    {{ 'who.new' | transloco }}
+                } @else if (who.state === 'known') {
+                    <app-artist-facts [person]="who.person!" />
+                }
+            </p>
         }
-    </ll-autocomplete>
+    </div>
 </div>
+@for (who of doubts(); track who.name) {
+    <app-artist-question [who]="who" [album]="album()" (chosen)="answer(who.name, $event)" />
+}
 <div class="fields fields--words">
     <ll-form-field>
         <ll-label>{{ 'editor.type' | transloco }}</ll-label>
@@ -215,13 +220,13 @@
                     }
                 </div>
                 <div class="song__artists">
-                    <input
-                        #people
-                        class="cell"
-                        [attr.aria-label]="'editor.artists' | transloco"
-                        [title]="'editor.artistsHint' | transloco"
-                        [value]="song.artists.join('; ')"
-                        (change)="setArtists(song.key, people.value)"
+                    <app-artist-field
+                        several
+                        [label]="'editor.artists' | transloco"
+                        [hint]="'editor.artistsHint' | transloco"
+                        [names]="song.artists"
+                        [words]="words()?.artists ?? []"
+                        (named)="setArtists(song.key, $event)"
                     />
                     @if (change?.artists; as text) {
                         <span class="song__will">{{ 'editor.clean.will' | transloco: { text } }}</span>

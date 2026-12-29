@@ -16,6 +16,7 @@ import { AlbumCover } from '@common/components/album-cover/album-cover';
 import { FeedbackService } from '@common/services/feedback.service';
 
 import { IAlbumDraft, ISongDraft } from '../../../../music/album-draft.interface';
+import { labelOf } from '../../../../music/label-of.function';
 
 import { AlbumEditor } from '../components/album-editor/album-editor';
 import { TagSuggestion } from '../components/tag-suggestion/tag-suggestion';
@@ -59,6 +60,7 @@ export class CatalogAlbumPage {
     protected readonly catalog = inject(CatalogStore);
     protected readonly album = this.catalog.album;
     protected readonly colors = COLORS;
+    protected readonly labelOf = labelOf;
     protected readonly working = signal(false);
     protected readonly checked = signal(false);
     /** What is written and not saved */
@@ -112,7 +114,7 @@ export class CatalogAlbumPage {
         }
 
         return this.work(async () => {
-            await this.catalog.update(album.id, toUpdate(written));
+            await this.catalog.update(album.id, toUpdate(written, this.catalog.people()));
             this.undo();
         });
     }
@@ -129,13 +131,16 @@ export class CatalogAlbumPage {
             return;
         }
 
-        await this.work(async () => {
+        await this.work(
+            async () => {
             const album = await this.catalog.setState(id, state);
 
             if (state === 'trashed' && !album.error) {
                 await this.router.navigate(['/catalog']);
             }
-        });
+            },
+            (error) => ((error as { code?: string }).code === 'ARTIST_UNSURE' ? 'album.unsure' : 'error'),
+        );
     }
 
     protected async pickCover() {

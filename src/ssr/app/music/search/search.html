@@ -19,6 +19,7 @@
                             ll-cover-tile
                             shape="round"
                             [name]="artist.name"
+                            [line]="artist.detail ?? ''"
                             [src]="coverUrl(artist.photoId)"
                             [routerLink]="['/artists', artist.id]"
                         ></a>

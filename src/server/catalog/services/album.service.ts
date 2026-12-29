@@ -10,7 +10,7 @@ import { toName } from '../../crosscutting/common/functions/to-name.function';
 import { DatabaseTokens, IDatabase } from '../../crosscutting/database';
 
 import { CatalogTokens } from '../catalog.tokens';
-import { findOrAddArtist, writeAlias } from '../functions/artist-names.function';
+import { ArtistFinder, writeAlias } from '../functions/artist-names.function';
 import { freeLabel } from '../functions/free-label.function';
 import { lockNames } from '../functions/lock-names.function';
 import { toCover } from '../functions/to-cover.function';
@@ -27,6 +27,7 @@ interface IAlbumRow {
     state: AlbumState;
     next: AlbumState | null;
     publishedAt: Date | null;
+    unsure: string[];
 }
 
 const WORDS = ['genres', 'moods', 'tags'] as const;
@@ -42,17 +43,19 @@ export class AlbumService implements IAlbumService {
         const id = await this.database.transaction(async (transaction) => {
             await lockNames(transaction);
 
+            const finder = await this.finder(transaction, albumId);
             const row = albumId
                 ? await this.find(transaction, albumId)
-                : await this.insert(transaction, userId, album);
+                : await this.insert(transaction, userId, album, finder);
 
             if (row.state === 'trashed' || row.next === 'trashed') {
                 throw conflict('IN_TRASH', 'The record is in the trash');
             }
 
             await this.checkFiles(transaction, songs);
-            await this.writeSongs(transaction, row.id, songs);
-            await this.writeAliases(transaction, aliases);
+            await this.writeSongs(transaction, row, songs, finder);
+            await this.writeAliases(transaction, aliases, finder);
+            await this.writeUnsure(transaction, row, finder);
             await this.touch(transaction, row.id);
             await writeActivity(transaction, userId, albumId ? 'changed' : 'created', `${row.artist}: ${row.title}`);
 
@@ -69,7 +72,8 @@ export class AlbumService implements IAlbumService {
             await lockNames(transaction);
 
             const row = await this.find(transaction, id);
-            const [artist] = changes.artist ? await this.artists(transaction, [changes.artist]) : [row.artistId];
+            const finder = await this.finder(transaction, id);
+            const artist = changes.artist ? await finder.find(changes.artist) : row.artistId;
             const title = changes.title === undefined ? row.title : toName(changes.title);
             const released = changes.released === undefined ? row.released : changes.released;
             const moved = artist !== row.artistId || keyOf(title) !== keyOf(row.title) || title !== row.title;
@@ -106,15 +110,16 @@ export class AlbumService implements IAlbumService {
                     throw notFound('Song');
                 }
 
-                await this.writeSongs(transaction, id, songs);
+                await this.writeSongs(transaction, { id, artistId: artist }, songs, finder);
             }
 
-            await this.writeAliases(transaction, aliases);
+            await this.writeAliases(transaction, aliases, finder);
+            await this.writeUnsure(transaction, row, finder);
 
             // What is of the record is written on every song
             await transaction.query('update tracks set dirty = dirty + 1 where album_id = $1', [id]);
             await this.touch(transaction, id);
-            await writeActivity(transaction, userId, 'changed', `${changes.artist ?? row.artist}: ${title}`);
+            await writeActivity(transaction, userId, 'changed', `${(await this.find(transaction, id)).artist}: ${title}`);
         });
         await this.sync.run(id);
     }
@@ -123,7 +128,7 @@ export class AlbumService implements IAlbumService {
         await this.database.transaction(async (transaction) => {
             await lockNames(transaction);
 
-            const { artist, title, state, next, publishedAt } = await this.find(transaction, id);
+            const { artist, title, state, next, publishedAt, unsure } = await this.find(transaction, id);
             const now = next ?? state;
 
             if ((order === 'restored') !== (now === 'trashed') && !(order === 'trashed' && now === 'trashed')) {
@@ -134,6 +139,10 @@ export class AlbumService implements IAlbumService {
             }
 
             if (order === 'published') {
+                if (unsure.length) {
+                    throw conflict('ARTIST_UNSURE', 'There are several artists with the same name, and nobody has said which one it is');
+                }
+
                 await this.checkSongs(transaction, id);
             }
 
@@ -205,7 +214,7 @@ export class AlbumService implements IAlbumService {
     private async find(database: IDatabase, id: string): Promise<IAlbumRow> {
         const [row] = await database.query<IAlbumRow>(
             `select albums.id, artist_id as "artistId", name as artist, title, label, released, state,
-                next_state as next, published_at as "publishedAt"
+                next_state as next, published_at as "publishedAt", unsure
              from albums join artists on artists.id = artist_id where albums.id = $1`,
             [id],
         );
@@ -221,10 +230,11 @@ export class AlbumService implements IAlbumService {
         transaction: IDatabase,
         userId: string,
         { artist, title: written, type, released, license, credits, note }: Omit<AlbumCreate, 'albumId' | 'aliases' | 'songs'>,
+        finder: ArtistFinder,
     ) {
         const id = randomUUID();
         const title = toName(written);
-        const [artistId] = await this.artists(transaction, [artist]);
+        const artistId = await finder.find(artist);
         const label = await this.label(transaction, { artist: artistId, title, released, id });
 
         await transaction.query(
@@ -239,21 +249,38 @@ export class AlbumService implements IAlbumService {
         return this.find(transaction, id);
     }
 
-    /** Ids of the artists with these names. The ones that do not exist are created */
-    private async artists(transaction: IDatabase, names: string[]) {
-        const ids: string[] = [];
+    /** Who is already in the record is who its names mean. A new one has nobody */
+    private async finder(transaction: IDatabase, id?: string) {
+        const there = await transaction.query<{ id: string }>(
+            `select artist_id as id from albums where id = $1
+             union select unnest(artists) from tracks where album_id = $1`,
+            [id ?? null],
+        );
 
-        for (const written of names) {
-            ids.push(await findOrAddArtist(transaction, written));
-        }
+        return new ArtistFinder(
+            transaction,
+            there.map((one) => one.id),
+        );
+    }
 
-        return [...new Set(ids)];
+    /** The ones that nobody has said yet, of the ones that it still has */
+    private async writeUnsure(transaction: IDatabase, { id, unsure }: IAlbumRow, finder: ArtistFinder) {
+        const wanted = [...unsure.filter((one) => !finder.said.has(one)), ...finder.unsure];
+
+        await transaction.query(
+            `update albums set unsure = array(
+                select unnest($2::uuid[]) intersect (
+                    select artist_id from albums where id = $1 union select unnest(artists) from tracks where album_id = $1
+                )
+             ) where id = $1`,
+            [id, wanted],
+        );
     }
 
     /** What the songs said about who is who, once it is confirmed */
-    private async writeAliases(transaction: IDatabase, aliases: { artist: string; other: string }[]) {
+    private async writeAliases(transaction: IDatabase, aliases: NonNullable<AlbumCreate['aliases']>, finder: ArtistFinder) {
         for (const alias of aliases) {
-            await writeAlias(transaction, alias);
+            await writeAlias(transaction, finder, alias);
         }
 
         if (aliases.length) {
@@ -317,7 +344,12 @@ export class AlbumService implements IAlbumService {
         }
     }
 
-    private async writeSongs(transaction: IDatabase, albumId: string, songs: TrackWrite[]) {
+    private async writeSongs(
+        transaction: IDatabase,
+        { id: albumId, artistId }: Pick<IAlbumRow, 'artistId' | 'id'>,
+        songs: TrackWrite[],
+        finder: ArtistFinder,
+    ) {
         const spelled = await this.spelling(transaction);
 
         for (const song of songs) {
@@ -344,7 +376,7 @@ export class AlbumService implements IAlbumService {
                     song.id,
                     albumId,
                     toName(song.title),
-                    await this.artists(transaction, song.artists),
+                    await finder.all(song.artists, [artistId]),
                     song.disc,
                     song.track ?? null,
                     song.year ?? null,

@@ -14,6 +14,12 @@ const closed = <T extends object>(properties: T, required: string[]) => ({
     additionalProperties: false,
 });
 
+const DETAIL = { type: 'string', minLength: 1, maxLength: 60, pattern: '\\S' };
+/** By its name, by its id, or one more with a name that others already have */
+const ARTIST = {
+    oneOf: [NAME, closed({ id: UUID, unsure: { type: 'boolean' } }, ['id']), closed({ name: NAME, detail: DETAIL }, ['name', 'detail'])],
+};
+
 const SONGS = {
     type: 'array',
     minItems: 1,
@@ -22,7 +28,7 @@ const SONGS = {
         {
             id: UUID,
             title: { type: 'string', minLength: 1, maxLength: 500 },
-            artists: { type: 'array', minItems: 1, maxItems: 30, items: NAME },
+            artists: { type: 'array', minItems: 1, maxItems: 30, items: ARTIST },
             disc: { type: 'integer', minimum: 1, maximum: 99 },
             track: { type: 'integer', minimum: 1, maximum: 999 },
             year: { type: 'integer', minimum: 1000, maximum: 2999 },
@@ -34,10 +40,10 @@ const SONGS = {
     ),
 };
 /** `Kami aka Kiki Sound` */
-const ALIASES = { type: 'array', maxItems: 50, items: closed({ artist: NAME, other: NAME }, ['artist', 'other']) };
+const ALIASES = { type: 'array', maxItems: 50, items: closed({ artist: ARTIST, other: ARTIST }, ['artist', 'other']) };
 const ALBUM = {
     title: NAME,
-    artist: NAME,
+    artist: ARTIST,
     type: { type: 'string', enum: ['album', 'ep', 'single', 'compilation'] },
     songs: SONGS,
     aliases: ALIASES,
@@ -91,10 +97,37 @@ export const COVER = closed({ small: IMAGE, large: IMAGE, fileId: UUID }, ['smal
 export const PHOTO = closed({ small: IMAGE, large: IMAGE }, ['small', 'large']);
 
 const NAMES = { type: 'array', maxItems: 50, items: NAME };
+const ARTISTS = { type: 'array', maxItems: 50, items: ARTIST };
 
 export const ARTIST_NAMES = closed(
-    { names: NAMES, also: NAMES, groups: NAMES, members: NAMES, join: { type: 'boolean' } },
+    {
+        ...{ names: NAMES, also: ARTISTS, groups: ARTISTS, members: ARTISTS },
+        ...{ join: { type: 'boolean' }, detail: { type: 'string', maxLength: 60 } },
+    },
     ['names', 'also', 'groups', 'members'],
+);
+
+export const ARTIST_SPLIT = closed(
+    { to: ARTIST, albums: { type: 'array', minItems: 1, maxItems: 1000, items: UUID } },
+    ['to', 'albums'],
+);
+
+export const HOMONYMS = closed(
+    {
+        records: {
+            type: 'array',
+            minItems: 1,
+            maxItems: 50,
+            items: closed(
+                {
+                    artistId: UUID,
+                    songs: { type: 'array', minItems: 1, maxItems: 5, items: { type: 'string', minLength: 1, maxLength: 500 } },
+                },
+                ['artistId', 'songs'],
+            ),
+        },
+    },
+    ['records'],
 );
 
 export const TRACK_STATE = closed({ withdrawn: { type: 'boolean' } }, ['withdrawn']);

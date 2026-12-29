@@ -36,7 +36,7 @@ describe('What is not labelled', () => {
     const api = getApi();
     const start = async (suggestions = true) => {
         api.catalog.vocabulary.mockResolvedValue({
-            ...{ artists: [], aliases: [], genres: [], moods: [], tags: [], suggestions },
+            ...{ artists: [], aliases: [], people: [], genres: [], moods: [], tags: [], suggestions },
         });
         const store = TestBed.inject(CatalogStore);
         await store.loadVocabulary();

@@ -33,6 +33,7 @@ describe('The API', () => {
                     new CatalogController(guard, surco.catalog, surco.albums, surco.files, surco.check, {
                         ready: true,
                         compare: async ({ title, artist, songs }) => ({ title, artist, songs: songs.map((song) => ({ track: 1, ...song })), url: 'http://music' }),
+                        homonyms: async (records) => records.map((_, record) => ({ record })),
                         suggest: async (id: string) =>
                             id === ADA ? undefined : { title: 'B', artist: 'A', genres: ['Rock'], url: 'http://music' },
                     }),
@@ -166,6 +167,11 @@ describe('The API', () => {
         await expect(catalog.call('POST', '/catalog/edition', wanted)).resolves.toMatchObject({
             body: { edition: { title: 'B', songs: [{ title: 'One', track: 1 }] } },
         });
+        const records = [{ artistId: ADA, songs: ['One'] }];
+        await expect(catalog.call('POST', '/catalog/homonyms', { records })).resolves.toMatchObject({
+            body: { others: [{ record: 0 }] },
+        });
+        await expect(catalog.call('POST', '/catalog/homonyms', { records: [{ songs: ['One'] }] })).resolves.toMatchObject({ status: 400 });
         await expect(catalog.call('POST', '/catalog/edition', { ...wanted, songs: [] })).resolves.toMatchObject({ status: 400 });
         await expect(catalog.call('GET', `/catalog/albums/${ADA}/suggestion`)).resolves.toMatchObject({ status: 200, body: {} });
     });
@@ -262,6 +268,11 @@ describe('The API', () => {
         await expect(call('PUT', `/catalog/artists/${kami}`, names)).resolves.toMatchObject({ status: 200, body: names });
         await expect(call('GET', `/catalog/artists/${kami}`)).resolves.toMatchObject({ body: { name: 'Kami', ...names } });
         await expect(call('PUT', `/catalog/artists/${kami}`, { names: [] })).resolves.toMatchObject({ status: 400 });
+        for (const wrong of [{ to: { name: 'Kami' }, albums: [ADA] }, { to: { name: 'Kami', detail: ' ' }, albums: [ADA] }, { to: 'Kami', albums: [] }]) {
+            await expect(call('POST', `/catalog/artists/${kami}/split`, wrong)).resolves.toMatchObject({ status: 400 });
+        }
+        const split = { to: { name: 'Kami', detail: 'Chile' }, albums: [ADA] };
+        await expect(call('POST', `/catalog/artists/${kami}/split`, split)).resolves.toMatchObject({ status: 404 });
         await expect(call('GET', '/catalog/views')).resolves.toMatchObject({ body: [{ id: body.id }] });
         await expect(call('PATCH', path, { limit: 25 })).resolves.toMatchObject({ body: { limit: 25 } });
         await expect(call('PATCH', path, { limit: 501 })).resolves.toMatchObject({ status: 400 });

@@ -101,8 +101,8 @@ Vitral propone etiquetas para cualquier fichero: el tipo, el año, las carpetas 
 
 | Etiqueta | Ejemplo |
 |---|---|
-| `album-artist:` | `album-artist:Los Planetas`: de quién es el disco |
-| `artist:` | `artist:Los Planetas`: quién suena en la canción. Una por cada uno, también los invitados |
+| `album-artist:` | `album-artist:<id>-Los Planetas`: de quién es el disco |
+| `artist:` | `artist:<id>-Los Planetas`: quién suena en la canción. Una por cada uno, también los invitados |
 | `album:` | `album:Una semana en el motor de un autobús` |
 | `type:` | `type:album`, `type:ep`, `type:single`, `type:compilation` |
 | `released:`, `year:`, `decade:` | `released:1998-04-13`, `year:1998`, `decade:1990`. Las dos últimas las pone Surco solo |
@@ -122,6 +122,7 @@ Van separadas para que un invitado no parezca autor del disco. En un recopilator
 - **Un remaster que suena distinto es otra canción**, en su disco y con `tag:remaster`.
 - **Los géneros se eligen de los que ya hay.** Si uno sube "Pop", otro "pop español" y otro "Pop/Rock", "Pop de los 60" sale a medias.
 - **Surco es el único que las escribe.** Van en inglés porque nadie las ve.
+- **Un artista es su identificador, no su nombre.** `<id>` es su uuid en Surco, y el nombre va detrás solo para quien mire en Vitral, hasta donde quepa. Así [dos que se llaman igual](#dos-artistas-con-el-mismo-nombre) no se mezclan. En esta página se escribe solo el nombre, para que se lea.
 - **Renombrar un artista es cambiar dos etiquetas y una carpeta**, no todos sus ficheros.
 - **Una etiqueta no pasa de 64 letras**, contando `album:` o lo que lleve delante. Es el límite de Vitral. La que no cabe se corta, y lleva detrás un trozo de su identificador: `album:Una semana en el motor de...~3f2a91`. El nombre entero está en Surco.
 
@@ -131,10 +132,10 @@ Una carpeta de Vitral es una pregunta guardada sobre etiquetas. Surco crea las s
 
 ```
 Catálogo                     kind:audio y published
-├── Los Planetas             album-artist:Los Planetas o artist:Los Planetas
+├── Los Planetas ~0f1e2d     album-artist:Los Planetas o artist:Los Planetas
 │   ├── Super 8              album-artist:Los Planetas y album:Super 8
 │   └── Una semana en el...  album-artist:Los Planetas y album:Una semana...
-└── Triana                   album-artist:Triana o artist:Triana
+└── Triana ~9a8b7c           album-artist:Triana o artist:Triana
     └── El patio             album-artist:Triana y album:El patio
 Portada                      carpeta Catálogo
 ├── Pop de los 60            genre:pop y decade:1960
@@ -150,6 +151,7 @@ Carátulas                    kind:cover
 - **Para que un oyente vea una canción tienen que decirlo los dos:** está en la carpeta, y Surco la tiene publicada.
 - **Una canción que aún está subiendo no está en ninguna carpeta.** Aparece al llegar entera.
 - **Un disco vacío no se enseña** a los oyentes: es un borrador.
+- **La carpeta de un artista lleva detrás un trozo de su identificador**, porque puede haber otro con su nombre. Los oyentes no la ven.
 - **Dos discos de un autor con el mismo título** llevan algo detrás que los distingue: dentro de una carpeta los nombres no se repiten.
 
 ### Preguntar sobre las carpetas
@@ -266,9 +268,10 @@ Una carpeta es un nombre y una regla. No tiene carátula, ni fecha, ni foto, y n
 |---|---|
 | `users`, `sessions` | Quién ha entrado y sus sesiones, como en Vitral |
 | `upload_keys` | Las claves para subir sin pantalla: de quién son y su SHA-256, nunca la clave |
-| `artists` | Nombre, carpeta de Vitral, foto y qué persona es |
+| `artists` | Nombre, qué lo distingue de otros que se llaman igual, carpeta de Vitral, foto y qué persona es |
+| `former_artists` | Los que se juntaron con otro, para que su dirección siga llevando a alguien |
 | `artist_names`, `memberships` | Las otras formas de escribir cada artista, y quién está en cada grupo |
-| `albums` | Carpeta de Vitral, tipo (álbum, EP, sencillo, recopilatorio), fecha de salida, carátula, créditos, licencia, nota interna, estado y lo que le falta por escribir en Vitral |
+| `albums` | Carpeta de Vitral, tipo (álbum, EP, sencillo, recopilatorio), fecha de salida, carátula, créditos, licencia, nota interna, estado, qué artistas están por confirmar y lo que le falta por escribir en Vitral |
 | `files` | Todo lo que Surco tiene en Vitral, desde antes de su primer byte, y las etiquetas que le ha puesto |
 | `tracks` | La ficha de cada canción, en su disco |
 | `covers` | Carátulas ya reducidas |
@@ -279,7 +282,7 @@ Una carpeta es un nombre y una regla. No tiene carátula, ni fecha, ni foto, y n
 | `playlists` | Sus listas. La que lleva un filtro se llena sola; la que no, tiene las canciones que le pongan |
 | `playlist_tracks` | Las canciones de esas listas, en orden |
 | `prints` | La huella de cada canción, y quién la ha dicho. Con ella se comprueba [lo que da otro dispositivo](#entre-dispositivos) |
-| `artist_links` | Quién es cada artista en MusicBrainz, y qué géneros suele hacer |
+| `artist_links` | Quién es cada artista en MusicBrainz, y qué géneros suele hacer. También si sus canciones parecen de varios |
 | `artist_likes` | A qué otros artistas escucha quien escucha a cada uno, según ListenBrainz |
 | `imports` | Los [enlaces de YouTube](#traer-de-youtube): quién lo pidió, cómo va y qué borradores salieron |
 | `sharing` | Bytes de cada día, según de dónde llegaron. Solo sumas |
@@ -316,6 +319,7 @@ Vitral ya usa esa librería, pero se queda con cuatro datos: título, artista, �
 - **Avisa de los años:** si la carpeta dice 1996 y las canciones 2000, se elige con un botón. 2000 suele ser cuando se copió el CD.
 - **Junta los trozos:** si varias propuestas salen de la misma carpeta, son del mismo artista y no repiten pistas, propone juntarlas.
 - **Pregunta por los artistas casi iguales**, del catálogo o de la misma subida: "«Extremeduro» sería un artista nuevo. ¿Es Extremoduro?".
+- **Pregunta cuál es** cuando hay [varios artistas con ese nombre](#dos-artistas-con-el-mismo-nombre), y avisa cuando el disco no parece del que ya está.
 - **Avisa de lo repetido:** el mismo fichero, o la misma canción en otro formato.
 - **Se corrige en bloque:** el artista, el año o el género de todo un disco, o de varios discos, a la vez. El orden, arrastrando.
 - **Se compara con MusicBrainz** antes de guardar: busca la edición que más se parece, sobre todo por lo que dura cada canción, y enseña las diferencias. Se aceptan una a una o todas. Las canciones que faltan, solo se dicen.
@@ -369,7 +373,7 @@ Sin género ni año, Surco sabe poco de una canción. "Repasar etiquetas", en Ca
 | [Wikidata](https://query.wikidata.org) | Géneros del artista | CC0 |
 | [ListenBrainz](https://labs.api.listenbrainz.org) | De quién es una canción, y artistas parecidos | Abierta. Es un servicio de pruebas y puede cambiar |
 
-- **Sale el nombre de artistas, discos y canciones. Nunca quién escucha, ni ningún fichero.**
+- **Sale el nombre de artistas, discos y canciones. Nunca quién escucha, ni ningún fichero.** También al subir, antes de publicar: hasta 5 títulos de cada disco cuyo artista ya está en el catálogo, para saber [si es el mismo](#dos-artistas-con-el-mismo-nombre).
 - **Hace falta `METADATA_CONTACT`,** un correo o una página de quien lleva el servidor: lo piden MusicBrainz y Wikidata. Sin él no se pregunta nada, y lo demás funciona igual.
 - **Una pregunta cada 2 segundos a cada uno**, como mucho: piden no pasar de una por segundo. MusicBrainz rechaza muchas cuando está cargado, así que se intenta hasta 8 veces, cada vez con más espera: buscar un disco puede tardar medio minuto. Si pide esperar más de 30 segundos, se deja.
 - **Los artistas se aprenden poco a poco**, 5 cada 5 minutos, y se repasan a los 90 días.
@@ -394,6 +398,25 @@ Además, un artista **forma parte de** grupos: Kamikaze, de CPV. Todo se escribe
 - **Juntar dos artistas no se puede deshacer.** Pasa cuando el otro nombre ya era un artista: sus discos, canciones, foto, enlaces, vistas y listas pasan a este, y sus canciones se vuelven a etiquetar. Se avisa antes. La dirección de su ficha lleva a la nueva.
 - **La carpeta del que desaparece** se borra en la limpieza de la noche, cuando ya no queda ningún disco por escribir: hasta entonces puede tener los suyos dentro.
 - **Los oyentes no ven a quien no tiene nada publicado**, tampoco como otro nombre o como grupo.
+
+### Dos artistas con el mismo nombre
+
+Hay varios Nirvana. Cada uno es un artista aparte, con su ficha, su foto y sus recomendaciones. Lo que los separa para la gente es un texto corto, "Qué lo distingue": un país, una época o un estilo. Se ven como `Nirvana` y `Nirvana (Reino Unido)`.
+
+| Cuándo | Qué hace Surco |
+|---|---|
+| Se escribe un artista, del disco o invitado | Enseña los que hay con su foto, discos, géneros y años, y siempre ofrece "Otro artista que se llama igual" |
+| Hay varios con ese nombre | Propone el más probable y pregunta. **El disco no se publica hasta que alguien lo diga** |
+| Hay uno, pero el disco no parece suyo | Avisa. No impide publicar |
+| Ya se mezclaron | "Separar discos", en su ficha, pasa los que se marquen al otro. Se puede deshacer |
+
+- **El más probable** es el que ya ha tocado con los demás artistas del disco. Si no lo ha hecho ninguno, el que más canciones tiene.
+- **No parece suyo** si ListenBrainz dice que esas canciones son de otro, o si no comparte ningún género y hay más de 20 años entre ellos.
+- **Con `METADATA_CONTACT`, Catálogo dice qué artistas parecen varios:** aquellos de los que dos canciones o más son, fuera, de otro que se llama igual.
+- **Sin pantalla es igual:** lo que llega de [un terminal](#subir-sin-pantalla) o de [YouTube](#traer-de-youtube) y no está claro queda como "Artista por confirmar", y se puede filtrar por ello.
+- **Escrito entero siempre es uno:** `Nirvana (Reino Unido)`, también dentro de un fichero, es ese y no otro.
+- **Límite: dos que se llaman igual en la misma canción** solo quedan separados si se escriben enteros.
+- **Al actualizar desde una versión anterior**, el primer arranque cambia las etiquetas de Vitral, dos por artista, y sigue donde se quedó si se corta. Las carpetas cambian de nombre cuando se vuelve a escribir algo suyo.
 
 ### Que no se pierda nada
 
@@ -495,7 +518,7 @@ Explorar propone música que cada persona no ha escuchado. Todo se calcula en el
 | Géneros, estados, etiquetas y década | A qué se parece una canción. Lo que tienen pocas dice más |
 | [Quién es quién](#quién-es-quién) y las colaboraciones | Artistas que van juntos |
 | Lo que escucha la gente de Surco | Dos artistas van juntos si los escuchan las mismas personas, dos como mínimo |
-| Artistas parecidos de ListenBrainz | Lo mismo, pero con mucha más gente. Es lo que ayuda cuando aquí hay pocos oyentes |
+| Artistas parecidos de ListenBrainz | Lo mismo, pero con mucha más gente. Es lo que ayuda cuando aquí hay pocos oyentes. Se busca por quién es cada uno: por el nombre, solo si nadie más se llama así |
 
 **Cómo se decide:**
 

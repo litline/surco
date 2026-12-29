@@ -118,7 +118,7 @@ export const routes: Routes = [
                     },
                     {
                         path: 'catalog',
-                        resolve: { catalog: catalogResolver },
+                        resolve: { catalog: catalogResolver, vocabulary: vocabularyResolver },
                         loadComponent: () => import('./catalog/catalog/catalog').then((c) => c.CatalogPage),
                     },
                     {

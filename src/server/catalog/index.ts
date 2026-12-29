@@ -8,6 +8,7 @@ import { ViewsController } from './controllers/views.controller';
 import {
     IAlbumService,
     IArtistNamesService,
+    IArtistTagService,
     ICatalogService,
     ICheckService,
     IFileService,
@@ -16,6 +17,7 @@ import {
 } from './interfaces/services.interface';
 import { AlbumService } from './services/album.service';
 import { ArtistNamesService } from './services/artist-names.service';
+import { ArtistTagService } from './services/artist-tag.service';
 import { CatalogService } from './services/catalog.service';
 import { CheckService } from './services/check.service';
 import { FileService } from './services/file.service';
@@ -25,6 +27,7 @@ import { ViewService } from './services/view.service';
 const catalogModule = new ContainerModule(({ bind }) => {
     bind<IAlbumService>(CatalogTokens.IAlbumService).to(AlbumService).inSingletonScope();
     bind<IArtistNamesService>(CatalogTokens.IArtistNamesService).to(ArtistNamesService).inSingletonScope();
+    bind<IArtistTagService>(CatalogTokens.IArtistTagService).to(ArtistTagService).inSingletonScope();
     bind<ICatalogService>(CatalogTokens.ICatalogService).to(CatalogService).inSingletonScope();
     bind<ICheckService>(CatalogTokens.ICheckService).to(CheckService).inSingletonScope();
     bind<IFileService>(CatalogTokens.IFileService).to(FileService).inSingletonScope();
@@ -34,4 +37,4 @@ const catalogModule = new ContainerModule(({ bind }) => {
     bind<IHTTPController>(CatalogTokens.IViewsController).to(ViewsController);
 });
 
-export { catalogModule, CatalogTokens, ICheckService, ISyncService, IViewService };
+export { catalogModule, CatalogTokens, IArtistTagService, ICheckService, ISyncService, IViewService };

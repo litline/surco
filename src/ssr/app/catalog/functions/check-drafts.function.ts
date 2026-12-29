@@ -1,13 +1,13 @@
 import { IAlbumDraft } from '../../../../music/album-draft.interface';
-import { CatalogName } from '../../../../music/catalog-name.interface';
 import { findPieces, IPiece } from '../../../../music/find-pieces.function';
 import { findTwins, ITwin, twinsOf } from '../../../../music/find-twins.function';
 import { findWarnings, WarningCode } from '../../../../music/find-warnings.function';
+import { People } from '../../../../music/people.class';
 
 import { findMistakes } from './album-form.function';
 
 export interface IDraftWarning {
-    code: WarningCode | 'cover' | 'icon' | 'mistakes' | 'pieces' | 'twins';
+    code: WarningCode | 'cover' | 'icon' | 'mistakes' | 'pieces' | 'stranger' | 'twins' | 'unsure';
     what: string;
 }
 
@@ -24,10 +24,10 @@ export interface ICheckedDraft {
 }
 
 /** What there is to look at in each record, also by comparing it with the rest. By its key */
-export function checkDrafts<T extends IChecked>(drafts: T[], catalog: CatalogName[]) {
+export function checkDrafts<T extends IChecked>(drafts: T[], people: People) {
     const twins = findTwins(
         drafts.map(({ album }) => album),
-        catalog,
+        people.names,
     );
     const groups = findPieces(drafts);
     const checked = new Map(
@@ -46,6 +46,7 @@ export function checkDrafts<T extends IChecked>(drafts: T[], catalog: CatalogNam
                         ...(pieces
                             ? [{ code: 'pieces' as const, what: pieces.map(({ album }) => album.title).join(', ') }]
                             : []),
+                        ...people.doubts(draft.album).map(({ name, state }) => ({ code: state as 'stranger' | 'unsure', what: name })),
                         ...own.map(({ name, like }) => ({ code: 'twins' as const, what: `${name} → ${like}` })),
                         ...(draft.cover ? [] : [{ code: icon ? ('icon' as const) : ('cover' as const), what: '' }]),
                         ...findWarnings(draft.album),

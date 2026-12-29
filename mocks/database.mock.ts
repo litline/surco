@@ -3,7 +3,7 @@ import { PGlite, Transaction } from '@electric-sql/pglite';
 import { migrate } from '../src/server/crosscutting/database/functions/migrate.function';
 import { IDatabase } from '../src/server/crosscutting/database/interfaces';
 
-const wrap = (lite: Pick<Transaction, 'query'>): IDatabase => {
+export const wrap = (lite: Pick<Transaction, 'query'>): IDatabase => {
     const database: IDatabase = {
         query: async (sql, params) => (await lite.query(sql, params)).rows as never,
         transaction: (work) => work(database),

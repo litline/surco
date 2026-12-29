@@ -1,0 +1,47 @@
+@if (several()) {
+    <input
+        #cell
+        class="cell"
+        [attr.aria-label]="label()"
+        [title]="hint()"
+        [llAutocomplete]="options"
+        [value]="text()"
+        (focus)="query.set(cell.value)"
+        (input)="type(cell.value)"
+        (change)="leave(cell.value)"
+    />
+} @else {
+    <ll-form-field>
+        <ll-label>{{ label() }}</ll-label>
+        <input
+            #field
+            llInput
+            [required]="required()"
+            maxlength="200"
+            [llAutocomplete]="options"
+            [value]="text()"
+            (focus)="query.set(field.value)"
+            (input)="type(field.value)"
+        />
+        <ll-hint [class.wrong]="wrong()">{{ hint() }}</ll-hint>
+    </ll-form-field>
+}
+<ll-autocomplete #options [displayWith]="$any(write)" (optionSelected)="choose($event)" (closed)="query.set(undefined)">
+    @for (person of found(); track labelOf(person)) {
+        <ll-option [value]="labelOf(person)">
+            <span class="person">
+                <ll-cover shape="round" size="28" [src]="coverUrl(person.photoId, 'small')" [name]="person.name" />
+                <span class="person__text">
+                    <span>{{ labelOf(person) }}</span>
+                    <app-artist-facts class="ll-body-sm surco-muted" [person]="person" />
+                </span>
+            </span>
+        </ll-option>
+    }
+    @for (name of fresh(); track name) {
+        <ll-option [value]="name">{{ name }}</ll-option>
+    }
+    @if (another(); as name) {
+        <ll-option [value]="{ another: name }">{{ 'who.another' | transloco: { name } }}</ll-option>
+    }
+</ll-autocomplete>
