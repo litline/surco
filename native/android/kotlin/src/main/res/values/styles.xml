@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The widgets: `WidgetPainter` says what each one has, and how big -->
+<resources>
+    <style name="SurcoWidget">
+        <item name="android:background">@drawable/surco_widget_glass</item>
+        <item name="android:foreground">@drawable/surco_widget_edge</item>
+        <item name="android:clipToOutline">true</item>
+        <item name="android:theme">@style/SurcoWidgetTheme</item>
+    </style>
+    <!-- The same one by day and by night -->
+    <style name="SurcoWidgetTheme" parent="@android:style/Theme.DeviceDefault">
+        <item name="android:colorControlHighlight">#33E8E6DF</item>
+    </style>
+    <style name="SurcoWidgetButton">
+        <item name="android:layout_width">44dp</item>
+        <item name="android:layout_height">44dp</item>
+        <item name="android:scaleType">center</item>
+        <item name="android:tint">#DBE3DE</item>
+        <item name="android:background">@drawable/surco_widget_press</item>
+    </style>
+    <style name="SurcoWidgetText">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:scaleType">matrix</item>
+    </style>
+</resources>

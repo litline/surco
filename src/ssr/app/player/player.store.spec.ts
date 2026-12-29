@@ -371,6 +371,33 @@ describe('PlayerStore', () => {
         expect(queue()).toStrictEqual(['one']);
     });
 
+    it('should remember that it was mixed, and how it was before', async () => {
+        const songs = Array.from({ length: 12 }, (_, index) => getSong(`${index}`));
+        const queue = () => player.queue().map(({ song }) => song.id);
+
+        player.playShuffled(songs);
+        player.pause();
+        const mixed = queue();
+        await begin();
+        expect(player.shuffle()).toBe(true);
+        expect(queue()).toStrictEqual(mixed);
+        player.toggleShuffle();
+        expect(queue()).toStrictEqual(songs.map(({ id }) => id));
+        // The keys of the new ones are not of any other
+        player.add([ONE], 'last');
+        expect(new Set(player.queue().map(({ key }) => key)).size).toBe(13);
+    });
+
+    it('should be ready to start again when it ends, also after closing it', async () => {
+        player.play([ONE]);
+        await settle();
+        heard().opens(100);
+        heard().reaches(100);
+        player.next();
+        expect(player.playing()).toBe(false);
+        expect(JSON.parse(localStorage.getItem('surco-queue-ada')!)).toHaveProperty('time', 0);
+    });
+
     it('should remember the queue in the device, for each person', async () => {
         player.play([ONE, TWO], 1);
         await settle();

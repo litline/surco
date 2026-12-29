@@ -11,4 +11,21 @@
     <string name="surco_lists">Lists</string>
     <string name="surco_downloaded">Downloaded</string>
     <string name="surco_silent">Surco does not answer. Open it on your phone and try again.</string>
+    <!-- In the widgets -->
+    <string name="surco_widget_player">Player</string>
+    <string name="surco_widget_player_text">What is playing, with its buttons and what you can listen to next. From one cell to the whole width.</string>
+    <string name="surco_widget_record">Record</string>
+    <string name="surco_widget_record_text">What is playing, as a record: the needle lights its groove.</string>
+    <string name="surco_widget_surco">Surco</string>
+    <string name="surco_widget_empty">Press to listen</string>
+    <string name="surco_widget_closed">Open it to log in</string>
+    <string name="surco_widget_silent">Surco does not answer. Try again.</string>
+    <string name="surco_widget_play">Play %s</string>
+    <string name="surco_widget_like">Add to Favourites</string>
+    <string name="surco_widget_unlike">Remove from Favourites</string>
+    <string name="surco_widget_mix">Any order</string>
+    <string name="surco_widget_mixed">Any order, on</string>
+    <string name="surco_widget_repeat">Repeat</string>
+    <string name="surco_widget_repeats">Everything repeats</string>
+    <string name="surco_widget_repeats_one">This song repeats</string>
 </resources>

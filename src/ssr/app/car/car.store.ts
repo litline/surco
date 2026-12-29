@@ -1,5 +1,6 @@
 import { DOCUMENT } from '@angular/common';
-import { inject, Injectable } from '@angular/core';
+import { effect, inject, Injectable, Injector } from '@angular/core';
+import { Router } from '@angular/router';
 
 import { TranslocoService } from '@jsverse/transloco';
 
@@ -17,14 +18,16 @@ import { FAVORITES } from '../mine/favorites.const';
 import { MineStore } from '../mine/mine.store';
 import { withAlbum } from '../music/functions/with-album.function';
 import { MusicStore } from '../music/music.store';
-import { carLine } from '../native/car-line.function';
+import { carLine, ICarLine } from '../native/car-line.function';
 import { PlayerStore } from '../player/player.store';
 
-import { CarAnswer, CarProblem, CarQuestion, ICarItem } from './car.interface';
+import { CarAnswer, CarMode, CarProblem, CarQuestion, ICarItem } from './car.interface';
 import { hasWords, plain } from './functions/plain.function';
 
 /** After a place: all of it, in any order. The app draws it with its own icon */
 const SHUFFLED = '*';
+/** The most that fits in the biggest widget */
+const SHELF = 10;
 
 class Refusal extends Error {
     constructor(public readonly problem: CarProblem) {
@@ -37,16 +40,20 @@ class Refusal extends Error {
  * in each place, and to play something of it.
  *
  * A place is `home`, `lists`, `downloads`, `find:<words>`, or `<kind>:<id>` of something with songs. What plays is
- * `<place>/<song>`, so that the rest of the place comes after it
+ * `<place>/<song>`, so that the rest of the place comes after it. Without a song, from the first one.
+ *
+ * The widgets of the phone ask through here too
  */
 @Injectable({ providedIn: 'root' })
 export class CarStore {
     private readonly api = inject(CommonTokens.API);
     private readonly device = inject(DeviceStore);
     private readonly downloads = inject(DownloadsStore);
+    private readonly injector = inject(Injector);
     private readonly mine = inject(MineStore);
     private readonly music = inject(MusicStore);
     private readonly player = inject(PlayerStore);
+    private readonly router = inject(Router);
     private readonly session = inject(SessionStore);
     private readonly words = inject(TranslocoService);
     private readonly window = inject(DOCUMENT).defaultView;
@@ -72,6 +79,20 @@ export class CarStore {
             }
         });
         line.postMessage(JSON.stringify({ type: 'ready' }));
+        effect(() => this.tellModes(line), { injector: this.injector });
+    }
+
+    /** How it plays, for the widgets of the phone */
+    private tellModes(line: ICarLine) {
+        const song = this.player.song();
+
+        if (song) {
+            // Without knowing the favourites, there is no heart
+            const favorite = this.mine.missing() ? undefined : this.mine.isFavorite(song.id);
+            const modes = { favorite, shuffle: this.player.shuffle(), repeat: this.player.repeat() };
+
+            line.postMessage(JSON.stringify({ type: 'modes', modes }));
+        }
     }
 
     private async answer(question: CarQuestion): Promise<CarAnswer | { error: CarProblem; text: string }> {
@@ -126,9 +147,25 @@ export class CarStore {
 
                 return { done: true };
             case 'say':
-                await this.say(question.text.trim());
+                await this.say(question.text.trim(), question.then);
 
                 return { done: true };
+            case 'change':
+                await this.change(question.what);
+
+                return { done: true };
+            case 'now':
+                await this.router.navigateByUrl('/now');
+
+                return { done: true };
+            case 'shelf': {
+                const items = await this.shelf();
+
+                // The first widget may arrive when nothing changes
+                this.tellModes(carLine()!);
+
+                return { items };
+            }
         }
     }
 
@@ -165,6 +202,33 @@ export class CarStore {
             ...recent.map((album) => ({ ...this.showAlbum(album), group: group('recent') })),
             ...latest.map((album) => ({ ...this.showAlbum(album), group: group('latest') })),
         ];
+    }
+
+    /** What is one press away in the phone. Each one plays */
+    private async shelf(): Promise<ICarItem[]> {
+        await this.mine.load();
+
+        const favorites = this.mine.favorites();
+        const own: ICarItem[] =
+            favorites && (!this.session.offline() || this.device.find(`list:${FAVORITES}`))
+                ? [{ id: `list:${FAVORITES}`, title: this.words.translate<string>('mine.favorites'), text: this.count(favorites) }]
+                : [];
+        const all = new Map([...own, ...(await this.lately())].map((item) => [item.id, item]));
+
+        return [...all.values()].slice(0, SHELF).map(({ id, title, text, cover, opens }) => ({
+            ...{ title, text, cover },
+            id: opens || id === `list:${FAVORITES}` ? `${id}/` : id,
+        }));
+    }
+
+    private async lately(): Promise<ICarItem[]> {
+        if (this.session.offline()) {
+            return this.kept().filter(({ id }) => !id.endsWith(`/${SHUFFLED}`));
+        }
+
+        const { recent, latest } = await this.api.home();
+
+        return [...recent, ...latest].map((album) => this.showAlbum(album));
     }
 
     private async lists(): Promise<ICarItem[]> {
@@ -319,9 +383,9 @@ export class CarStore {
      * Nobody can choose from a list while driving: it plays the best one. First what is called exactly like that, and
      * then the biggest thing that has those words
      */
-    private async say(text: string) {
+    private async say(text: string, then?: 'next' | 'previous') {
         if (!text) {
-            return this.anything();
+            return this.anything(then);
         }
 
         const { artists, albums, songs } = await this.search(text);
@@ -341,9 +405,35 @@ export class CarStore {
         }
     }
 
-    /** What was playing. Without it, the favourites and, without any, what is new or what there is here */
-    private async anything() {
+    private async change(what: CarMode) {
+        const song = this.player.song();
+
+        if (!song) {
+            throw new Refusal('nothing');
+        }
+
+        switch (what) {
+            case 'favorite':
+                await this.mine.load();
+
+                return this.mine.toggleFavorite(song);
+            case 'repeat':
+                return this.player.toggleRepeat();
+            case 'shuffle':
+                return this.player.toggleShuffle();
+        }
+    }
+
+    /**
+     * What was playing, or the one at its side. Without it, the favourites and, without any, what is new or what there
+     * is here
+     */
+    private async anything(then?: 'next' | 'previous') {
         if (this.player.song()) {
+            if (then) {
+                this.player[then]();
+            }
+
             if (!this.player.playing()) {
                 this.player.toggle();
             }

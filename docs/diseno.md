@@ -518,6 +518,21 @@ La aplicación de Android sale entre las de música del coche. Android Auto dibu
 
 **Una vez por móvil:** Android Auto esconde lo que no viene de Google Play. En sus ajustes, pulsar diez veces en «Versión» para abrir los de desarrollador, y ahí marcar «Orígenes desconocidos». Después, elegir Surco en «Personalizar aplicaciones».
 
+### En la pantalla de inicio, con los widgets
+
+Son dos, y cada uno enseña lo que cabe en el tamaño que se le dé. El fondo es el cristal negro del reproductor, también de día.
+
+| Widget | De | A | Qué lleva |
+|---|---|---|---|
+| Reproductor | 1×1 | Todo el ancho | La carátula y un botón. Al crecer: nombre, anterior y siguiente, favorito, por dónde va, aleatorio, repetir, y hasta dos filas de discos |
+| El disco | 2×2 | Toda la pantalla | Lo mismo que la pantalla de lo que suena: el surco, la aguja y la carátula en el centro |
+
+- **Un toque en un disco lo pone a sonar.** Primero van los favoritos, después lo último escuchado y lo recién publicado. Sin red, lo descargado.
+- **Preguntan a la página por la misma vía que el coche**, así que funcionan con Surco cerrado. Aleatorio, repetir y favorito se cambian sin que suene nada.
+- **La aguja avanza cada 5 segundos**, y solo con la pantalla encendida. Android no deja animar un widget de forma continua.
+- **Las letras y el disco llegan como imágenes**, porque un widget no puede cargar fuentes. Crecen con el tamaño de letra del móvil, hasta un 30 %, y los lectores de pantalla dicen lo mismo.
+- **Lo que enseñan se guarda en el móvil** para que siga ahí al reiniciarlo: la última canción, los nombres de los discos y sus carátulas, sin cifrar y fuera de las copias de Google. Nunca el audio. Solo se escribe si hay algún widget, y se borra al quitar el último, o cuando Surco ve que ya no hay nadie dentro.
+
 ## 7. En el dispositivo, cifrado
 
 | | Qué es | Cuánto |
@@ -835,6 +850,26 @@ En un Android 17 emulado, con una aplicación del sistema que hace de coche y un
 Hubo que resolver que **Android 17 silencia lo que arranca sin ventana**: el aviso de que suena tiene que salir en cuanto se pulsa, antes de que la página abra. Si llega tarde, todo parece ir bien y no se oye nada.
 
 **Sin probar:** un coche y el Android Auto de verdad.
+
+### Resultados de los widgets
+
+En el mismo Android 17 emulado, con el lanzador del Pixel, otra aplicación que los pone en cualquier tamaño y un Surco simulado.
+
+| Prueba | Resultado |
+|---|---|
+| Con Surco cerrado, se pulsa un disco, play o siguiente | Suena, y Android no lo silencia |
+| Con Surco cerrado, se pulsa aleatorio | Cambia, y no suena nada |
+| Favorito, siguiente y pausa mientras suena | Sí, y el favorito llega al servidor |
+| Sin servidor y con Surco cerrado | Suena lo descargado, y los discos son los descargados |
+| La aguja | Avanza cada 5 s. Con la pantalla apagada no se dibuja nada, y al encenderla está en su sitio |
+| Se toca el fondo, con Surco cerrado, detrás o sonando sin ventana | Abre lo que suena, sin cortarlo |
+| Se reinicia el móvil | Sigue la última canción |
+| Ya no hay nadie dentro, o se quita el último widget | Se borra lo guardado |
+| Letra del móvil al 150 % | Crece, y no se corta nada |
+
+Si Surco muere mientras suena, el botón se queda en pausa hasta el siguiente toque, que solo lo corrige: un botón de pausa nunca hace sonar nada.
+
+**Sin probar:** un móvil de verdad y otros lanzadores, como el de Nothing.
 
 ### Resultados de compartir entre dispositivos
 

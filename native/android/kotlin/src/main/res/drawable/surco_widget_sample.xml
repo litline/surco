@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The cover of a record that does not exist, for who is choosing a widget -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="60dp" android:height="60dp" android:viewportWidth="60" android:viewportHeight="60">
+    <path android:fillColor="#1D3A50" android:pathData="M0,0h60v60h-60z" />
+    <path android:fillColor="#F3C57C" android:pathData="M29,22a10,10 0 1,0 20,0a10,10 0 1,0 -20,0z" />
+    <path android:fillColor="#2F7086" android:pathData="M0,38Q15,32 30,38T60,38V46Q45,50 30,46T0,46Z" />
+    <path android:fillColor="#12283A" android:pathData="M0,46Q15,42 30,46T60,46V60H0Z" />
+</vector>

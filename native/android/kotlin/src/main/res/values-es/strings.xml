@@ -11,4 +11,21 @@
     <string name="surco_lists">Listas</string>
     <string name="surco_downloaded">Descargado</string>
     <string name="surco_silent">Surco no responde. Ábrelo en el móvil y vuelve a intentarlo.</string>
+    <!-- In the widgets -->
+    <string name="surco_widget_player">Reproductor</string>
+    <string name="surco_widget_player_text">Lo que suena, con sus botones y lo que puedes escuchar después. De una casilla a todo el ancho.</string>
+    <string name="surco_widget_record">El disco</string>
+    <string name="surco_widget_record_text">Lo que suena, como un disco: la aguja ilumina su surco.</string>
+    <string name="surco_widget_surco">Surco</string>
+    <string name="surco_widget_empty">Pulsa para escuchar</string>
+    <string name="surco_widget_closed">Ábrelo para entrar</string>
+    <string name="surco_widget_silent">Surco no responde. Vuelve a intentarlo.</string>
+    <string name="surco_widget_play">Reproducir %s</string>
+    <string name="surco_widget_like">Añadir a Favoritos</string>
+    <string name="surco_widget_unlike">Quitar de Favoritos</string>
+    <string name="surco_widget_mix">Orden aleatorio</string>
+    <string name="surco_widget_mixed">Orden aleatorio, activado</string>
+    <string name="surco_widget_repeat">Repetir</string>
+    <string name="surco_widget_repeats">Se repite todo</string>
+    <string name="surco_widget_repeats_one">Se repite esta canción</string>
 </resources>

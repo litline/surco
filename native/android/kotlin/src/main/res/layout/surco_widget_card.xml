@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    style="@style/SurcoWidget"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:gravity="center_vertical"
+    android:padding="14dp">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical">
+        <ImageView
+            android:id="@+id/surco_cover"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:importantForAccessibility="no" />
+        <ImageView
+            android:id="@+id/surco_text"
+            style="@style/SurcoWidgetText"
+            android:layout_marginStart="12dp" />
+        <ImageView
+            android:id="@+id/surco_favorite"
+            style="@style/SurcoWidgetButton" />
+    </LinearLayout>
+    <ProgressBar
+        android:id="@+id/surco_line"
+        style="@android:style/Widget.ProgressBar.Horizontal"
+        android:layout_width="match_parent"
+        android:layout_height="2dp"
+        android:layout_marginTop="12dp"
+        android:progressDrawable="@drawable/surco_widget_line"
+        android:importantForAccessibility="no" />
+    <LinearLayout
+        android:id="@+id/surco_controls"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:layout_marginTop="12dp">
+        <ImageView
+            android:id="@+id/surco_shuffle"
+            style="@style/SurcoWidgetButton" />
+        <FrameLayout
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+        <ImageView
+            android:id="@+id/surco_previous"
+            style="@style/SurcoWidgetButton"
+            android:src="@drawable/surco_widget_previous"
+            android:contentDescription="@string/surco_previous" />
+        <FrameLayout
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+        <FrameLayout
+            android:id="@+id/surco_play"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="@drawable/surco_widget_ink"
+            android:clipToOutline="true">
+            <ImageView
+                android:id="@+id/surco_symbol"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no" />
+            <ProgressBar
+                android:id="@+id/surco_waiting"
+                style="@android:style/Widget.ProgressBar.Horizontal"
+                android:layout_width="match_parent"
+                android:layout_height="2dp"
+                android:layout_gravity="bottom"
+                android:indeterminate="true"
+                android:indeterminateDrawable="@drawable/surco_widget_wait"
+                android:indeterminateOnly="true"
+                android:importantForAccessibility="no" />
+        </FrameLayout>
+        <FrameLayout
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+        <ImageView
+            android:id="@+id/surco_next"
+            style="@style/SurcoWidgetButton"
+            android:src="@drawable/surco_widget_next"
+            android:contentDescription="@string/surco_next" />
+        <FrameLayout
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+        <ImageView
+            android:id="@+id/surco_repeat"
+            style="@style/SurcoWidgetButton" />
+    </LinearLayout>
+    <LinearLayout
+        android:id="@+id/surco_shelf"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp" />
+    <LinearLayout
+        android:id="@+id/surco_shelf_more"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp" />
+</LinearLayout>

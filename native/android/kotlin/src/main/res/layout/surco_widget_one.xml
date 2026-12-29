@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    style="@style/SurcoWidget"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+    <ImageView
+        android:id="@+id/surco_cover"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:scaleType="centerCrop"
+        android:importantForAccessibility="no" />
+    <FrameLayout
+        android:id="@+id/surco_play"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:layout_gravity="bottom|end"
+        android:layout_margin="8dp"
+        android:background="@drawable/surco_widget_ink"
+        android:clipToOutline="true">
+        <ImageView
+            android:id="@+id/surco_symbol"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_gravity="center"
+            android:importantForAccessibility="no" />
+        <ProgressBar
+            android:id="@+id/surco_waiting"
+            style="@android:style/Widget.ProgressBar.Horizontal"
+            android:layout_width="match_parent"
+            android:layout_height="2dp"
+            android:layout_gravity="bottom"
+            android:indeterminate="true"
+            android:indeterminateDrawable="@drawable/surco_widget_wait"
+            android:indeterminateOnly="true"
+            android:importantForAccessibility="no" />
+    </FrameLayout>
+</FrameLayout>

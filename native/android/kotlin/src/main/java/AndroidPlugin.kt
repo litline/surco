@@ -8,6 +8,7 @@ import android.graphics.drawable.GradientDrawable
 import android.net.ConnectivityManager
 import android.net.InetAddresses
 import android.os.Build
+import android.os.SystemClock
 import android.view.View
 import android.provider.MediaStore
 import android.webkit.CookieManager
@@ -59,6 +60,20 @@ class Playing {
 
     /** Somebody pressed play, and the page has not answered yet. The page never says it */
     var waiting = false
+
+    /** When it was said */
+    private val at = SystemClock.elapsedRealtime()
+
+    /** Where it is now */
+    fun second() = if (playing && !waiting) {
+        (position + (SystemClock.elapsedRealtime() - at) / 1000.0).let { if (duration > 0) minOf(it, duration) else it }
+    } else {
+        position
+    }
+
+    /** Without what is only of this moment */
+    fun write(): JSONObject = JSONObject().put("title", title).put("artist", artist).put("album", album)
+        .put("position", second()).put("duration", duration)
 
     companion object {
         fun of(said: JSONObject) = Playing().apply {
@@ -124,6 +139,7 @@ class AndroidPlugin(private val activity: Activity) : Plugin(activity) {
         if (activity.intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) {
             attend(activity.intent)
         }
+        Widgets.preview(activity.applicationContext)
     }
 
     override fun onNewIntent(intent: Intent) = attend(intent)
@@ -239,6 +255,8 @@ class AndroidPlugin(private val activity: Activity) : Plugin(activity) {
             }
         } else if (intent.action == MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH) {
             PlayerService.look(activity, intent.getStringExtra(SearchManager.QUERY), intent.extras)
+        } else if (intent.getBooleanExtra(Widgets.NOW, false)) {
+            Pages.ask(activity, JSONObject().put("type", "now")) {}
         }
     }
 

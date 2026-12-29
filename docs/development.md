@@ -66,6 +66,10 @@ npm run build:app -- android                        # only one of them: linux, w
   another one without a window. `src/ssr/app/car/` answers. Both sides talk in JSON through `surcoCar`, and an app that is
   already installed has to go on understanding the new web. To try it without a car there is the
   [Desktop Head Unit](https://developer.android.com/training/cars/testing/dhu) of Google.
+- **The widgets** ask through the same line: `Widgets` is what they do, `WidgetPainter` what fits in each size, `Drawings`
+  the images, and `Memory` what stays when Surco is closed. The groove, the covers without image and the icons are the ones
+  of `@litline/design`, written again in Kotlin or in `res`: if they change there, they have to change here.
+  `res/font` is its Saira in TTF, only with the weights and widths of the widgets.
 
 ## Release
 

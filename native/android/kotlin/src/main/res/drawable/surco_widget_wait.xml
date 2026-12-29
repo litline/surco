@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The line of a button that is working, as `ll-button` -->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt">
+    <aapt:attr name="android:drawable">
+        <vector android:width="44dp" android:height="2dp" android:viewportWidth="100" android:viewportHeight="2">
+            <group android:name="line">
+                <path android:fillColor="#1787C4" android:pathData="M0,0h30v2h-30z" />
+            </group>
+        </vector>
+    </aapt:attr>
+    <target android:name="line">
+        <aapt:attr name="android:animation">
+            <objectAnimator android:propertyName="translateX" android:valueFrom="0" android:valueTo="70"
+                android:valueType="floatType" android:duration="1100" android:repeatCount="infinite"
+                android:repeatMode="reverse" android:interpolator="@android:interpolator/fast_out_slow_in" />
+        </aapt:attr>
+    </target>
+</animated-vector>

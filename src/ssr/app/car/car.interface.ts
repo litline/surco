@@ -14,11 +14,17 @@ export interface ICarItem {
 /** What the car asks. The answer goes with the same `id` */
 export type CarQuestion = { id: number } & (
     | { type: 'browse'; place: string }
+    | { type: 'change'; what: CarMode }
     | { type: 'cover'; cover: string }
     | { type: 'find'; text: string }
+    | { type: 'now' }
     | { type: 'play'; item: string }
-    | { type: 'say'; text: string }
+    | { type: 'say'; text: string; then?: 'next' | 'previous' }
+    | { type: 'shelf' }
 );
+
+/** What the widgets of the phone can change of what plays */
+export type CarMode = 'favorite' | 'repeat' | 'shuffle';
 
 export type CarAnswer = { items: ICarItem[] } | { image: string } | { done: true };
 

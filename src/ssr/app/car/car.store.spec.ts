@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 
 import { ADA_ME, getApi, getSong } from '@mocks/api.mock';
 import { provideAppTesting } from '@mocks/app-testing.mock';
@@ -28,7 +29,10 @@ const status = (code: number) => Object.assign(new Error('no'), { status: code }
 describe('CarStore', () => {
     const api = getApi();
     const said: Record<string, unknown>[] = [];
-    const playing = { song: vi.fn(), playing: vi.fn(), toggle: vi.fn(), play: vi.fn(), playShuffled: vi.fn() };
+    const playing = {
+        ...{ song: vi.fn(), playing: vi.fn(), toggle: vi.fn(), play: vi.fn(), playShuffled: vi.fn() },
+        ...{ shuffle: vi.fn(), repeat: vi.fn(), toggleShuffle: vi.fn(), toggleRepeat: vi.fn(), next: vi.fn(), previous: vi.fn() },
+    };
     let hear: (event: { data: string }) => void;
     let session: SessionStore;
     let last = 0;
@@ -69,6 +73,8 @@ describe('CarStore', () => {
         api.mine.get.mockResolvedValue({ favorites: [], lists: [LIST] });
         playing.song.mockReturnValue(undefined);
         playing.playing.mockReturnValue(false);
+        playing.shuffle.mockReturnValue(false);
+        playing.repeat.mockReturnValue('off');
         TestBed.configureTestingModule({
             providers: [
                 provideAppTesting(api),
@@ -228,6 +234,71 @@ describe('CarStore', () => {
         playing.playing.mockReturnValue(true);
         await ask({ type: 'say', text: '' });
         expect(playing.toggle).toHaveBeenCalledTimes(1);
+    });
+
+    it('should have what is one press away in the widgets, and play it', async () => {
+        const other = { ...PATIO, id: 'other', title: 'Otro' };
+        api.home.mockResolvedValue({ views: [], habits: [], recent: [PATIO], latest: [other, PATIO] });
+        await begin();
+        const record = { text: 'Triana', cover: 'cover' };
+        const records = [
+            { id: 'album:patio/', title: 'El patio', ...record },
+            { id: 'album:other/', title: 'Otro', ...record },
+        ];
+        const shelf = async () => (await ask({ type: 'shelf' })).items;
+        expect(await shelf()).toStrictEqual(records);
+
+        api.mine.get.mockResolvedValue({ favorites: ['two'], lists: [] });
+        expect(await shelf()).toStrictEqual([
+            { id: 'list:favorites/', title: 'Favoritos', text: '1 canción' },
+            ...records,
+        ]);
+        await ask({ type: 'play', item: 'album:patio/' });
+        expect(playing.play).toHaveBeenLastCalledWith([expect.anything(), expect.anything()], 0, false);
+
+        await lose();
+        expect(await shelf()).toStrictEqual([]);
+        const device = TestBed.inject(DeviceStore);
+        await device.ask({ kind: 'album', detail: RECORD });
+        await device.ask({ kind: 'song', detail: ONE });
+        expect((await shelf()).map(({ id }) => id)).toStrictEqual(['album:patio/', 'downloads/one']);
+    });
+
+    it('should say how it plays, and change it from a widget', async () => {
+        api.mine.get.mockResolvedValue({ favorites: ['one'], lists: [] });
+        expect((await begin(), await ask({ type: 'change', what: 'shuffle' })).error).toBe('nothing');
+        expect(said.filter(({ type }) => type === 'modes')).toStrictEqual([]);
+
+        playing.song.mockReturnValue(ONE);
+        await ask({ type: 'change', what: 'shuffle' });
+        expect(playing.toggleShuffle).toHaveBeenCalledTimes(1);
+        await ask({ type: 'change', what: 'repeat' });
+        expect(playing.toggleRepeat).toHaveBeenCalledTimes(1);
+        await ask({ type: 'change', what: 'favorite' });
+        expect(api.mine.setFavorite).toHaveBeenLastCalledWith('one', false);
+
+        await ask({ type: 'say', text: '', then: 'next' });
+        expect(playing.next).toHaveBeenCalledTimes(1);
+        expect(playing.toggle).toHaveBeenCalledTimes(1);
+        playing.playing.mockReturnValue(true);
+        await ask({ type: 'say', text: '', then: 'previous' });
+        expect(playing.previous).toHaveBeenCalledTimes(1);
+        expect(playing.toggle).toHaveBeenCalledTimes(1);
+    });
+
+    it('should tell the widgets the modes of the song, and open its screen', async () => {
+        const go = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+        const modes = () => said.filter(({ type }) => type === 'modes').map((one) => one['modes']);
+        playing.song.mockReturnValue(ONE);
+        api.mine.setFavorite.mockResolvedValue(undefined);
+        await begin();
+        TestBed.tick();
+        expect(modes()).toStrictEqual([{ favorite: false, shuffle: false, repeat: 'off' }]);
+        await TestBed.inject(MineStore).toggleFavorite(ONE);
+        TestBed.tick();
+        expect(modes().at(-1)).toStrictEqual({ favorite: true, shuffle: false, repeat: 'off' });
+        await ask({ type: 'now' });
+        expect(go).toHaveBeenCalledWith('/now');
     });
 
     it('should bring the covers', async () => {

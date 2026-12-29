@@ -16,7 +16,9 @@ import org.json.JSONObject
 
 /**
  * What the car asks goes to the page, which is who knows the music and who plays it (`src/ssr/app/car`). It is the one
- * of the window or, when nobody has opened the app, another one that nobody sees. Always in the main thread
+ * of the window or, when nobody has opened the app, another one that nobody sees. Always in the main thread.
+ *
+ * The widgets ask through here too
  */
 object Pages {
     private class Line(val web: WebView) {
@@ -77,6 +79,13 @@ object Pages {
         alone = null
     }
 
+    /** A widget asked for something, and there is nothing playing nor anybody looking */
+    fun settle() {
+        if (asked.isEmpty() && !PlayerService.here) {
+            leave()
+        }
+    }
+
     fun press(action: String, seconds: Double?) {
         alone?.let { say(it, JSONObject().put("type", "press").put("action", action).put("seconds", seconds)) }
     }
@@ -119,12 +128,14 @@ object Pages {
                 line.reply = reply
                 asked.values.forEach { reply.postMessage(it.text) }
                 PlayerService.renew()
+                Widgets.fill(context)
             }
             "answer" -> asked.remove(said.optInt("id"))?.answer?.invoke(said)
             // The one of the window says it through the app
             "playing" -> if (line === alone) {
                 PlayerService.tell(context, said.optJSONObject("now")?.let(Playing::of))
             }
+            "modes" -> said.optJSONObject("modes")?.let { Widgets.hear(context, Modes.of(it)) }
         }
     }
 

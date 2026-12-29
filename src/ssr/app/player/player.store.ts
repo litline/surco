@@ -35,6 +35,8 @@ interface ISaved {
     index: number;
     time: number;
     repeat: Repeat;
+    /** Which place had each song before mixing them. Only when they are mixed */
+    order?: number[];
 }
 
 /** Songs that are brought whole before they are needed */
@@ -554,6 +556,7 @@ export class PlayerStore {
             // The end: ready to start again
             this.pause();
             this.seek(0);
+            this.save();
         } else if (this.items().length) {
             this.go(next);
         }
@@ -665,6 +668,7 @@ export class PlayerStore {
             index: this.place(),
             time: this.second(),
             repeat: this.repeats(),
+            order: this.mixed() ? this.items().map(({ key }) => key) : undefined,
         };
 
         try {
@@ -680,7 +684,11 @@ export class PlayerStore {
             const saved = JSON.parse(this.window?.localStorage.getItem(this.key()) ?? 'null') as ISaved | null;
 
             if (saved?.songs.length && !this.items().length) {
-                this.items.set(saved.songs.map((song) => ({ key: ++this.keys, song })));
+                const { order } = saved;
+
+                this.items.set(saved.songs.map((song, index) => ({ key: order?.[index] ?? index + 1, song })));
+                this.keys = Math.max(...this.items().map(({ key }) => key));
+                this.mixed.set(!!order);
                 this.place.set(Math.min(saved.index, saved.songs.length - 1));
                 this.second.set(saved.time);
                 this.repeats.set(saved.repeat);

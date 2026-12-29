@@ -51,13 +51,13 @@ class PlayerService : MediaBrowserServiceCompat() {
     private var failed = false
 
     private val outside = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) =
+        override fun onReceive(context: Context, intent: Intent) = when (intent.action) {
             // The headphones were taken off: nobody wants the rest of the bus to listen
-            if (intent.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) {
-                press("pause")
-            } else {
-                press(intent.action!!.removePrefix(PRESSED))
-            }
+            AudioManager.ACTION_AUDIO_BECOMING_NOISY -> press("pause")
+            // Nobody has moved the widgets while they were not seen
+            Intent.ACTION_SCREEN_ON -> Widgets.draw(context)
+            else -> press(intent.action!!.removePrefix(PRESSED))
+        }
     }
 
     override fun onCreate() {
@@ -82,7 +82,10 @@ class PlayerService : MediaBrowserServiceCompat() {
         sessionToken = session.sessionToken
         registerReceiver(
             outside,
-            IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY).apply { BUTTONS.forEach { addAction(PRESSED + it) } },
+            IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY).apply {
+                addAction(Intent.ACTION_SCREEN_ON)
+                BUTTONS.forEach { addAction(PRESSED + it) }
+            },
             RECEIVER_NOT_EXPORTED,
         )
         running = this
@@ -304,6 +307,7 @@ class PlayerService : MediaBrowserServiceCompat() {
         session.setPlaybackState(state(PlaybackStateCompat.STATE_STOPPED).build())
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
+        Widgets.draw(this)
     }
 
     private fun draw(now: Playing): Notification {
@@ -376,8 +380,32 @@ class PlayerService : MediaBrowserServiceCompat() {
         val wanted get() = current != null
         val playing get() = current?.playing == true
 
+        /** What the widgets show */
+        val now get() = current
+        val image get() = cover
+
+        /** The last thing that the page said, for a widget that arrives later */
+        var told: Playing? = null
+            private set
+
+        /** Nobody is inside anymore */
+        fun forget() {
+            cover = null
+            told = null
+        }
+
+        /** It plays, it is going to, or the car is looking */
+        val here get() = running != null || current != null
+
         private fun press(action: String, seconds: Double? = null) =
             if (Pages.inWindow) onPress(action, seconds) else Pages.press(action, seconds)
+
+        /** In a widget, which is still there when nothing plays. Then it goes on with the last thing, or its neighbour */
+        fun pressInWidget(context: Context, action: String) = when {
+            current != null -> press(action)
+            action == "pause" -> Widgets.draw(context)
+            else -> start(context, JSONObject().put("type", "say").put("text", "").put("then", action.takeIf { it != "play" }))
+        }
 
         /** What somebody has said. Without words, anything: the page goes on with the last thing that played */
         fun look(context: Context, text: String?, extras: Bundle?) {
@@ -403,24 +431,29 @@ class PlayerService : MediaBrowserServiceCompat() {
          * The page has to play something. Android only lets this start for some seconds after somebody pressed it, and a
          * page that has to open needs more: the notice goes first
          */
-        fun start(context: Context, question: JSONObject) {
+        fun start(context: Context, question: JSONObject, title: String = "", artist: String = "") {
             if (!playing) {
                 current = Playing().apply {
+                    this.title = title
+                    this.artist = artist
                     playing = true
                     waiting = true
                 }
+                Widgets.draw(context)
 
                 try {
                     context.startForegroundService(Intent(context, PlayerService::class.java))
                 } catch (_: IllegalStateException) {
                     // It was not somebody who pressed it
                     current = null
+                    Widgets.draw(context)
                     return
                 }
             }
 
             Pages.ask(context, question) { answer ->
                 if (answer?.optBoolean("done") != true) {
+                    Widgets.fail(context, answer)
                     running?.fail(answer)
                 } else {
                     // What the page says of its sound comes by another way, and later: until then, it is still waiting
@@ -437,7 +470,10 @@ class PlayerService : MediaBrowserServiceCompat() {
 
             // It only comes with a new song. An empty one says that it has none
             now?.cover?.let { image ->
-                cover = Base64.decode(image, Base64.DEFAULT).let { BitmapFactory.decodeByteArray(it, 0, it.size) }
+                val bytes = Base64.decode(image, Base64.DEFAULT)
+
+                cover = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                Widgets.keep(context, bytes)
             }
 
             // One that has just opened says what it had. Somebody has asked for something else
@@ -447,8 +483,12 @@ class PlayerService : MediaBrowserServiceCompat() {
 
             if (now == null) {
                 stop()
+                Widgets.draw(context)
                 return
             }
+
+            told = now
+            Widgets.hear(context, now)
 
             // To pause before having played is nothing that the phone has to know. The car shows it
             if (!now.playing && service?.shown != true) {
@@ -465,6 +505,8 @@ class PlayerService : MediaBrowserServiceCompat() {
             } else if (!starting) {
                 context.startForegroundService(Intent(context, PlayerService::class.java))
             }
+
+            Widgets.draw(context)
         }
 
         /** There is a page again: what the car could not see may be there now */
