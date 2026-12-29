@@ -5,6 +5,27 @@
         ],
         "operationId": "getArtists",
         "summary": "Whoever has something published, by name",
+        "parameters": [
+            {
+                "name": "limit",
+                "in": "query",
+                "schema": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100
+                },
+                "description": "How many of them. Without it nor `after`, all"
+            },
+            {
+                "name": "after",
+                "in": "query",
+                "schema": {
+                    "type": "string",
+                    "format": "uuid"
+                },
+                "description": "The last one of the part before"
+            }
+        ],
         "responses": {
             "200": {
                 "description": "Done",
@@ -18,6 +39,9 @@
                         }
                     }
                 }
+            },
+            "400": {
+                "$ref": "../../common/responses/bad-request.response.json"
             },
             "401": {
                 "$ref": "../../common/responses/unauthorized.response.json"

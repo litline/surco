@@ -1,15 +1,19 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
 import { TranslocoPipe } from '@jsverse/transloco';
 
-import { LlButton } from '@litline/design/button';
+import { LlButton, LlIconButton } from '@litline/design/button';
 import { LlCover, LlCoverTile } from '@litline/design/cover';
 import { LlDialog } from '@litline/design/dialog';
 import { LlGlyph } from '@litline/design/glyph';
 import { LlIcon } from '@litline/design/icon';
-import { LlShelf, LlShelfAside } from '@litline/design/shelf';
+import { LL_MENU } from '@litline/design/menu';
+import { LlShelfAside } from '@litline/design/shelf';
+import { LlTag, LlTagSet } from '@litline/design/tag';
+
+import { AlbumType } from '@package';
 
 import { CommonTokens } from '@common/common.tokens';
 import { coverUrl } from '@common/functions/cover-url.function';
@@ -25,24 +29,45 @@ import { imageError, pickImage } from '../../catalog/functions/pick-image.functi
 import { CatalogStore } from '../../catalog/stores/catalog.store';
 import { PlayerStore } from '../../player/player.store';
 import { AlbumShelf } from '../components/album-shelf/album-shelf';
+import { ArtistShelf } from '../components/artist-shelf/artist-shelf';
 import { Nothing } from '../components/nothing/nothing';
+import { PlayButtons } from '../components/play-buttons/play-buttons';
+import { SongList } from '../components/song-list/song-list';
 import { MusicStore } from '../music.store';
 
-/** The records of an artist, the ones that it signs with other names, the ones of others where it plays, and with whom */
+/** What the records of an artist can be chosen by */
+const KINDS: Record<'albums' | 'compilations' | 'short', AlbumType[]> = {
+    albums: ['album'],
+    short: ['single', 'ep'],
+    compilations: ['compilation'],
+};
+type Kind = keyof typeof KINDS;
+
+/** Songs and records, until somebody asks for more */
+const SONGS = 5;
+const RECORDS = 12;
+
+/** How to begin with an artist, its records, the ones that it signs with other names, the ones of others where it plays, and with whom */
 @Component({
     selector: 'app-artist',
     imports: [
+        ...LL_MENU,
         AlbumShelf,
+        ArtistShelf,
         JoinPipe,
         LlButton,
         LlCover,
         LlCoverTile,
         LlGlyph,
         LlIcon,
-        LlShelf,
+        LlIconButton,
         LlShelfAside,
+        LlTag,
+        LlTagSet,
         Nothing,
+        PlayButtons,
         RouterLink,
+        SongList,
         TranslocoPipe,
     ],
     templateUrl: './artist.html',
@@ -54,8 +79,8 @@ export class ArtistPage {
     private readonly dialog = inject(LlDialog);
     private readonly feedback = inject(FeedbackService);
     private readonly music = inject(MusicStore);
-    private readonly player = inject(PlayerStore);
 
+    protected readonly player = inject(PlayerStore);
     protected readonly coverUrl = coverUrl;
     protected readonly labelOf = labelOf;
     protected readonly session = inject(SessionStore);
@@ -80,14 +105,48 @@ export class ArtistPage {
     /** With nobody else, there is no one to cross */
     protected readonly companions = computed(() => this.artist()?.with.slice(0, 12) ?? []);
 
-    /** Everything where it plays, also in the records of others */
-    protected play(id: string) {
-        return this.work(async () => {
-            const { songs } = await this.api.songs.list({ artists: [id] }, 'released');
+    private readonly id = computed(() => this.artist()?.id);
+    /** Behind its name. The small one is enough: nobody sees more than its colours */
+    protected readonly backdrop = computed(() => {
+        const { photoId, records = [], appearsOn = [] } = this.artist() ?? {};
 
-            this.player.play(songs);
-        });
-    }
+        return coverUrl(photoId ?? [...records, ...appearsOn].find(({ coverId }) => coverId)?.coverId, 'small');
+    });
+
+    // From one artist to another the screen is the same one: what was open is closed
+    protected readonly everySong = linkedSignal({ source: this.id, computation: () => false });
+    protected readonly songs = computed(() => {
+        const songs = this.artist()?.top.songs ?? [];
+
+        return { shown: this.everySong() ? songs : songs.slice(0, SONGS), more: songs.length > SONGS };
+    });
+    /** All of them, for who plays the first ones. Also the ones in the records of others */
+    protected readonly whole = async () => {
+        const id = this.id()!;
+        // Without an answer, the ones that are here are enough
+        const { songs } = await this.api.songs.list({ artists: [id] }, 'released').catch(() => ({ songs: [] }));
+
+        return songs;
+    };
+
+    /** The ones that it has. With only one there is nothing to choose */
+    protected readonly kinds = computed(() => {
+        const { records = [] } = this.artist() ?? {};
+        const kinds = (Object.keys(KINDS) as Kind[]).filter((kind) => records.some(({ type }) => KINDS[kind].includes(type)));
+
+        return kinds.length > 1 ? [undefined, ...kinds] : [];
+    });
+    protected readonly kind = linkedSignal<string | undefined, Kind | undefined>({
+        source: this.id,
+        computation: () => undefined,
+    });
+    protected readonly everyRecord = linkedSignal({ source: () => [this.id(), this.kind()], computation: () => false });
+    protected readonly records = computed(() => {
+        const kind = this.kind();
+        const records = (this.artist()?.records ?? []).filter(({ type }) => !kind || KINDS[kind].includes(type));
+
+        return { shown: this.everyRecord() ? records : records.slice(0, RECORDS), count: records.length };
+    });
 
     protected async changePhoto(id: string) {
         await this.work(async () => {

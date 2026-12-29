@@ -1,5 +1,6 @@
 import { inject, injectable } from 'inversify';
 
+import { TRACK_WAITS } from '../../catalog/consts/track-waits.const';
 import { DatabaseTokens, IDatabase } from '../../crosscutting/database';
 import { IMetricsService, MetricsTokens } from '../../crosscutting/metrics';
 import { SEEN_TRACKS, TRACK_SEEN } from '../../music/consts/seen.const';
@@ -31,7 +32,7 @@ export class StateService implements IStateService {
             this.one<'pending'>(
                 `select count(*)::int as pending from albums where dirty > 0 or next_state is not null or exists (
                     select from tracks join files on files.id = file_id
-                    where album_id = albums.id and tracks.dirty > 0 and arrived_at is not null
+                    where album_id = albums.id and ${TRACK_WAITS}
                  )`,
             ),
             this.one<'known' | 'unknown' | 'waiting'>(

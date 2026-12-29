@@ -1,0 +1,47 @@
+<main class="surco-main">
+    <header class="surco-header">
+        <h1 class="ll-headline-lg">{{ 'artists.title' | transloco }}</h1>
+    </header>
+    @if (loaded()) {
+        @if (list().artists; as artists) {
+            @if (artists.length) {
+                @if (rows().length) {
+                    <div class="rows">
+                        @for (row of rows(); track row.kind) {
+                            <app-artist-shelf
+                                counted
+                                [label]="'artists.rows.' + row.kind | transloco"
+                                [artists]="row.artists"
+                            />
+                        }
+                    </div>
+                    <h2 class="ll-headline-md surco-subtitle">{{ 'artists.everybody' | transloco }}</h2>
+                }
+                <ul class="surco-tiles">
+                    @for (artist of artists; track artist.id) {
+                        <li>
+                            <a
+                                ll-cover-tile
+                                shape="round"
+                                [name]="artist.name"
+                                [line]="[artist.detail, (artist.tracks === 1 ? 'albums.song' : 'albums.songs') | transloco: { count: artist.tracks }] | join"
+                                [src]="coverUrl(artist.photoId)"
+                                [routerLink]="['/artists', artist.id]"
+                            ></a>
+                        </li>
+                    }
+                    @if (list().more) {
+                        <!-- Another one for each part: it only says once that it is seen -->
+                        @for (count of [artists.length]; track count) {
+                            <li [appRest]="page" (reached)="music.moreArtists()"></li>
+                        }
+                    }
+                </ul>
+            } @else {
+                <p class="surco-empty ll-body-md surco-muted">{{ 'artists.none' | transloco }}</p>
+            }
+        }
+    } @else {
+        <app-nothing [problem]="problem()" />
+    }
+</main>

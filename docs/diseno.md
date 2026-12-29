@@ -227,6 +227,30 @@ Para lo que un oyente filtra en Explorar no se crea una carpeta: serían infinit
 - **Una lista larga se dibuja poco a poco,** 40 cada vez. Con 500 de golpe, un móvil se quedaba parado varios segundos.
 - **El buscador de texto** (`search`) es para la caja de buscar, dentro de "Catálogo". No vale para lo anterior: mira trozos, y `album:D` trae también *Discovery*.
 
+### Los artistas, por partes
+
+Pedirlos todos cuenta las canciones de cada uno, y con ellas mira el catálogo entero. **La pantalla de Artistas ya no lo hace.** Empieza por cuatro filas de 20 como mucho (`GET /api/artists/highlights`):
+
+| Fila | Qué cuenta |
+|---|---|
+| Los que más escuchas | Tus escuchas de los últimos 90 días. Solo la ves tú |
+| En alza | Oyentes de los últimos 7 días, menos los de una semana normal de las 4 anteriores |
+| Los más escuchados | Personas distintas en 30 días, no veces |
+| Con música nueva | De quién son los últimos discos publicados |
+
+Las de todos siguen las reglas de [los rankings](#los-rankings): solo cuenta quien tiene dos oyentes o más, y con menos de 5 artistas la fila no sale.
+
+- **Debajo están todos, de la A a la Z, de 48 en 48.** Cada parte se pide con el último artista de la anterior (`after`), y no con cuántos van: así la última cuesta lo mismo que la primera, y publicar algo mientras tanto no repite ni salta a nadie.
+- **Solo se cuentan las canciones de los que se van a ver.** También en Buscar, en Explorar y en la ficha de un artista.
+- **Primero se buscan sus canciones y luego lo demás** (`THEIR_TRACKS`, en `seen.const.ts`). Si se escribe todo junto, PostgreSQL calcula mal, empieza por todos los discos y tarda más que antes.
+- **Sin `limit` ni `after` llegan todos**, como antes: hay programas que usan `@litline/surco`.
+
+Medido en un portátil, con PostgreSQL 17, 30.000 canciones, 3.000 artistas y 150 personas:
+
+| | Antes | Ahora |
+|---|---|---|
+| Listado de artistas | 200 ms, 282 KB | **19 ms, 5 KB** cada parte |
+
 ### Lo que se recuerda
 
 Los discos, los artistas, los filtros y lo que se busca en Explorar son iguales para todos. **Se preguntan una vez, y no una por persona:** el servidor los recuerda en memoria (`memory.service.ts`).
@@ -830,7 +854,8 @@ A la izquierda, un menú; en el móvil, abajo. El reproductor está siempre a la
 | Pantalla | Qué tiene |
 |---|---|
 | Inicio | Destacado, con [las vistas de los curadores](#las-vistas-de-los-curadores); Para ti, con lo que más pones, las olvidadas si llegan a 5 canciones, los descubrimientos y las mezclas; lo último que escuchaste y lo último publicado |
-| Artistas | Su foto y sus discos, por fecha de salida. También [los que firma con otros nombres, y sus grupos](#quién-es-quién) |
+| Artistas | [Unos pocos para empezar](#los-artistas-por-partes), y todos por orden alfabético, por partes |
+| Un artista | Su foto sobre el cristal oscuro, y cuántos oyentes tuvo este mes si son dos o más. Sus canciones populares; si aún las escucha poca gente, unas de cada disco. Su discografía por tipo, [los que firma con otros nombres, sus grupos](#quién-es-quién), artistas parecidos y dónde aparece |
 | Álbum | Carátula, artista, fecha y canciones en orden |
 | Buscar | Canciones, discos y artistas, sin acentos ni mayúsculas |
 | Explorar | [Lo que Surco propone a cada uno](#recomendaciones), y puertas por género, estado de ánimo y década |

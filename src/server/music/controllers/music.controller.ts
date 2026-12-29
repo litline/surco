@@ -11,7 +11,15 @@ import { HTTPResponse, NoContentHTTPResponse } from '../../crosscutting/http-ser
 import { EHTTPMethod } from '../../crosscutting/http-server/enums/http-method.enum';
 import { IHTTPController, IHTTPMiddleware, IHTTPRoute } from '../../crosscutting/http-server/interfaces';
 
-import { FILTER_ARTISTS_QUERY, FILTERS_QUERY, PLAY, SEARCH_QUERY, SONGS_AVAILABLE, SONGS_QUERY } from '../consts/schemas.const';
+import {
+    ARTISTS_QUERY,
+    FILTER_ARTISTS_QUERY,
+    FILTERS_QUERY,
+    PLAY,
+    SEARCH_QUERY,
+    SONGS_AVAILABLE,
+    SONGS_QUERY,
+} from '../consts/schemas.const';
 import { toFilter } from '../../../music/to-filter.function';
 import { IArtistService, IListenService, IMusicService, ISongService } from '../interfaces/music.service.interface';
 import { MusicTokens } from '../music.tokens';
@@ -41,7 +49,20 @@ export class MusicController implements IHTTPController {
 
         this.routes = [
             this.route(GET, '/home', (_request, response) => music.home(who(response))),
-            this.route(GET, '/artists', () => artists.all()),
+            this.route(
+                GET,
+                '/artists',
+                ({ query: { limit, after } }) =>
+                    limit === undefined && after === undefined
+                        ? artists.all()
+                        : artists.page({
+                              ...(limit !== undefined && { limit: Number(limit) }),
+                              ...(after !== undefined && { after: String(after) }),
+                          }),
+                ARTISTS_QUERY,
+            ),
+            // Before the one of each artist, which would take it as its id
+            this.route(GET, '/artists/highlights', (_request, response) => artists.highlights(who(response))),
             this.route(GET, '/artists/:id', (request) => artists.one(id(request))),
             this.route(
                 GET,

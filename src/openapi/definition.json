@@ -79,6 +79,9 @@
         "/api/artists": {
             "$ref": "./music/paths/artists.path.json"
         },
+        "/api/artists/highlights": {
+            "$ref": "./music/paths/artist-highlights.path.json"
+        },
         "/api/artists/{id}": {
             "$ref": "./music/paths/artist.path.json"
         },

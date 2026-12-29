@@ -18,7 +18,10 @@ export function getApi() {
         explore: no(),
         search: no(),
         access: no(),
-        artists: { list: no(), get: no() },
+        artists: {
+            ...{ list: no(), get: no() },
+            highlights: vi.fn().mockResolvedValue({ yours: [], rising: [], popular: [], fresh: [] }),
+        },
         songs: {
             ...{ list: no(), filters: no(), artists: no(), view: no() },
             ...{ similar: no(), available: no(), download: no(), play: no() },

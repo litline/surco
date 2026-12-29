@@ -53,4 +53,28 @@ describe('How the catalogue is', () => {
         await expect(read('surco_records_pending')).resolves.toBe(1);
         await expect(surco.metrics.text()).resolves.not.toContain(ADA);
     });
+
+    it('should not wait for songs that nobody is going to write', async () => {
+        const surco = await getSurco(database);
+        const state = new StateService(database, surco.metrics, surco.devices);
+        const { id, ids } = await surco.record(['Uno', 'Dos', 'Tres'], { title: 'A medias' });
+        const pending = async () => {
+            await state.look();
+
+            return {
+                metric: await surco.metrics.read('surco_records_pending'),
+                record: (await surco.catalog.album(id)).pending,
+            };
+        };
+
+        await database.query('update albums set dirty = 0');
+        await surco.files.trash(ADA, ids[0]);
+        await database.query('update files set missing_at = now() where id = $1', [ids[1]]);
+        // What is of the record is written on every song, also on these two
+        await surco.albums.update(ADA, id, { title: 'A medias, otra vez' });
+        await expect(pending()).resolves.toStrictEqual({ metric: 0, record: false });
+
+        await database.query('update tracks set dirty = 1 where file_id = $1', [ids[2]]);
+        await expect(pending()).resolves.toStrictEqual({ metric: 1, record: true });
+    });
 });

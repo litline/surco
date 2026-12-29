@@ -43,7 +43,7 @@ export async function getSurco(database: IDatabase) {
     // It has its own test: here everything is asked again
     const memory = { of: <T>(_name: string, ask: () => Promise<T>) => ask() };
     const music = new MusicService(database, vitral.service, habits, memory);
-    const artists = new ArtistService(database, music, memory);
+    const artists = new ArtistService(database, music, memory, taste);
     const songs = new SongService(database, vitral.service, music, artists, memory, tags);
     const explore = new ExploreService(taste, habits, music, artists, songs);
     const devices = new DeviceService();

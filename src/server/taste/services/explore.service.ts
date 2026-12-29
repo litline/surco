@@ -26,17 +26,19 @@ export class ExploreService implements IExploreService {
         @inject(TasteTokens.ITasteService) private readonly taste: ITasteService,
         @inject(MusicTokens.IHabitService) private readonly habits: Pick<IHabitService, 'suggested'>,
         @inject(MusicTokens.IMusicService) private readonly music: Pick<IMusicService, 'albums'>,
-        @inject(MusicTokens.IArtistService) private readonly artists: Pick<IArtistService, 'all'>,
+        @inject(MusicTokens.IArtistService) private readonly artists: Pick<IArtistService, 'some'>,
         @inject(MusicTokens.ISongService) private readonly songs: Pick<ISongService, 'available'>,
     ) {}
 
     public async explore(userId: string): Promise<Explore> {
-        const [suggestions, map, lists, albums, artists] = await Promise.all([
+        const [suggestions, map, lists, albums] = await Promise.all([
             this.taste.of(userId),
             this.taste.map(),
             this.habits.suggested(userId),
             this.music.albums(),
-            this.artists.all(),
+        ]);
+        const artists = await this.artists.some([
+            ...new Set([...suggestions.artists, ...suggestions.because.flatMap((one) => [one.artist, ...one.artists])]),
         ]);
         const albumOf = new Map(albums.map((album) => [album.id, album]));
         const artistOf = new Map(artists.map((artist) => [artist.id, artist]));

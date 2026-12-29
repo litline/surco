@@ -3,7 +3,7 @@
         <li
             ll-track
             [name]="song.title"
-            [number]="albumArtist() ? (song.track ?? null) : null"
+            [number]="albumArtist() ? (song.track ?? null) : ranked() ? $index + 1 : null"
             [duration]="song.duration ?? null"
             [state]="stateOf(song)"
             [onDevice]="device.isDownloaded(song.id)"

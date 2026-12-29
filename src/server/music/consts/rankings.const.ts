@@ -24,6 +24,25 @@ const RANKINGS: Partial<Record<SongOrder, string>> = {
         group by file_id having ${PEOPLE}`,
 };
 
+/** What was listened to, once for each artist. Whoever shows them looks at what can be seen: here it would be for each play */
+export const PLAYED = `plays join tracks using (file_id), unnest(tracks.artists) as artist`;
+/** The same with artists. Whoever listens to all the songs of one is only one person. `$1`: how many */
+export const ARTIST_RANKINGS = {
+    popular: `select artist as id from ${PLAYED} where ${LATELY} and tracks.published and not withdrawn
+        group by artist having ${PEOPLE} order by count(distinct user_id) desc, sum(times) desc, artist limit $1`,
+    rising: `select id from (
+            select artist as id, count(distinct user_id) filter (where ${WEEK} = 0) as now,
+                count(distinct (user_id, ${WEEK})) filter (where ${WEEK} > 0) as before
+            from ${PLAYED} where day > current_date - 35 and tracks.published and not withdrawn group by artist
+        ) as weeks where now >= 2 and now > before / 4.0 order by now - before / 4.0 desc, now desc, id limit $1`,
+};
+/** Of an artist, `$1`. Nothing when it is only one person */
+export const LISTENERS = `select case when ${PEOPLE} then count(distinct user_id)::int end as listeners
+    from plays where ${LATELY} and file_id in (select file_id from tracks where artists @> array[$1::uuid])`;
+/** The songs of `tracks` that more people have listened to, at any time */
+export const MOST_HEARD = `select file_id, count(distinct user_id) as points, sum(times) as tie
+    from plays where file_id in (select file_id from tracks) group by file_id having ${PEOPLE}`;
+
 export const IN_RECORD = 'published_at desc, albums.id, disc, track nulls last, tracks.title, file_id';
 export const RANKED = `points desc, tie desc, ${IN_RECORD}`;
 

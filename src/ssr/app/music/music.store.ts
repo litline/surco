@@ -1,6 +1,6 @@
-import { computed, inject, Injectable, Signal, signal } from '@angular/core';
+import { computed, inject, Injectable, linkedSignal, Signal, signal } from '@angular/core';
 
-import { SongFilter, SongOrder } from '@package';
+import { ArtistSummary, SongFilter, SongOrder } from '@package';
 
 import { CommonTokens } from '@common/common.tokens';
 import { onceRendered } from '@common/functions/once-rendered.function';
@@ -56,6 +56,8 @@ function loaded<T extends object, A extends unknown[] = []>(
 
 /** Songs that are asked for at once, to choose among them */
 export const SONGS_PAGE = 50;
+/** Artists that are asked for at once, by name */
+export const ARTISTS_PAGE = 48;
 
 /** What is published, as each screen asks for it */
 @Injectable({ providedIn: 'root' })
@@ -63,6 +65,8 @@ export class MusicStore {
     private readonly api = inject(CommonTokens.API);
     private readonly device = inject(DeviceStore);
     private readonly session = inject(SessionStore);
+    /** The artist whose next ones are on their way */
+    private asking?: string;
 
     /** The same as its screens, for whoever does not have one */
     public readonly ask = {
@@ -75,7 +79,21 @@ export class MusicStore {
     public readonly explore = loaded('EXPLORE', () => this.api.explore());
     public readonly albums = loaded('ALBUMS', () => this.api.albums.list());
     public readonly album = loaded('ALBUM', this.ask.album);
-    public readonly artists = loaded('ARTISTS', () => this.api.artists.list());
+    /** Some artists to begin with */
+    public readonly highlights = loaded('HIGHLIGHTS', () => this.api.artists.highlights());
+    /** The first ones by name */
+    public readonly artists = loaded('ARTISTS', () => this.api.artists.list({ limit: ARTISTS_PAGE }));
+    /** And the ones that were asked for after them. They stay here: whoever goes back finds the place where it was */
+    public readonly everyArtist = linkedSignal<ArtistSummary[] | undefined, { artists: ArtistSummary[]; more: boolean }>({
+        source: this.artists.data,
+        computation: (first = [], before) => {
+            const { artists = [], more = false } = before?.value ?? {};
+
+            return first.length && first.every(({ id }, index) => id === artists[index]?.id)
+                ? { artists: [...first, ...artists.slice(first.length)], more }
+                : { artists: first, more: first.length === ARTISTS_PAGE };
+        },
+    });
     public readonly artist = loaded('ARTIST', (id: string) => this.api.artists.get(id));
     public readonly view = loaded('VIEW', this.ask.view);
     public readonly list = loaded('LIST', this.ask.list);
@@ -92,6 +110,25 @@ export class MusicStore {
     public readonly found = loaded('FOUND', async (text: string) =>
         text ? this.api.search(text) : { artists: [], albums: [], songs: [] },
     );
+
+    /** The artists that go after the ones that are here */
+    public async moreArtists() {
+        const now = this.everyArtist();
+        const after = now.artists.at(-1)?.id;
+
+        if (!now.more || this.asking === after) {
+            return;
+        }
+
+        this.asking = after;
+        const next = await this.api.artists.list({ limit: ARTISTS_PAGE, after }).catch(() => undefined);
+        this.asking = undefined;
+
+        // The list began again meanwhile
+        if (next && now === this.everyArtist()) {
+            this.everyArtist.set({ artists: [...now.artists, ...next], more: next.length === ARTISTS_PAGE });
+        }
+    }
 
     /** Without network, what was asked to keep is seen as it was */
     private async orKept<T>(kind: DownloadableKind, id: string, ask: () => Promise<T>): Promise<T> {

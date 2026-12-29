@@ -481,7 +481,30 @@
         "exists": "One of those names is already an artist. Open it again to join them.",
         "detailHint": "Only needed when another one has the same name: a country, a time or a style.",
         "unsure": "There are several artists with that name. Write it with what goes in brackets.",
-        "detailInUse": "Another artist with that name is already told apart like that."
+        "detailInUse": "Another artist with that name is already told apart like that.",
+        "rows": {
+            "yours": "The ones you listen to the most",
+            "rising": "On the rise",
+            "popular": "Most listened to",
+            "fresh": "With new music"
+        },
+        "everybody": "Everybody, from A to Z",
+        "kind": "Artist",
+        "listeners": "{{count}} listeners a month",
+        "popular": "Popular",
+        "start": "To begin with",
+        "more": "Show more",
+        "less": "Show less",
+        "discography": "Discography",
+        "kinds": {
+            "all": "Everything",
+            "albums": "Albums",
+            "short": "Singles and EPs",
+            "compilations": "Compilations"
+        },
+        "allRecords": "See the {{count}} records",
+        "similar": "Similar artists",
+        "options": "More options"
     },
     "search": {
         "title": "Search",

@@ -1,67 +1,132 @@
 <main class="surco-main artist">
     @if (artist(); as artist) {
-        <header class="surco-head">
-            <ll-cover shape="round" [src]="coverUrl(artist.photoId)" [name]="artist.name" />
-            <div>
-                <h1 class="ll-headline-lg">{{ artist.name }}</h1>
-                @if (artist.detail) {
-                    <p class="ll-body-md surco-muted">{{ artist.detail }}</p>
+        <header>
+            <div class="hero">
+                @if (backdrop(); as src) {
+                    <img class="hero__back" alt="" [src]="src" />
                 }
-                <p class="ll-body-sm surco-muted ll-tabular">
-                    {{
-                        [
-                            artist.albums ? ((artist.albums === 1 ? 'artists.album' : 'artists.albums') | transloco: { count: artist.albums }) : '',
-                            (artist.tracks === 1 ? 'albums.song' : 'albums.songs') | transloco: { count: artist.tracks },
-                        ] | join
-                    }}
-                </p>
-                @if (artist.names.length) {
-                    <p class="ll-body-sm surco-muted">
-                        {{ 'artists.called' | transloco: { names: artist.names.join(', ') } }}
+                <ll-cover class="hero__photo" shape="round" loading="eager" [src]="coverUrl(artist.photoId)" [name]="artist.name" />
+                <div class="hero__text">
+                    <p class="ll-label-md hero__soft">{{ 'artists.kind' | transloco }}</p>
+                    <h1>{{ artist.name }}</h1>
+                    @if (artist.detail) {
+                        <p class="ll-body-md">{{ artist.detail }}</p>
+                    }
+                    <p class="ll-body-sm hero__soft ll-tabular">
+                        {{
+                            [
+                                artist.listeners ? ('artists.listeners' | transloco: { count: artist.listeners }) : '',
+                                artist.albums ? ((artist.albums === 1 ? 'artists.album' : 'artists.albums') | transloco: { count: artist.albums }) : '',
+                                (artist.tracks === 1 ? 'albums.song' : 'albums.songs') | transloco: { count: artist.tracks },
+                            ] | join
+                        }}
                     </p>
-                }
+                    @if (artist.names.length) {
+                        <p class="ll-body-sm hero__soft">
+                            {{ 'artists.called' | transloco: { names: artist.names.join(', ') } }}
+                        </p>
+                    }
+                </div>
             </div>
-            <div>
-                <button ll-button="filled" type="button" [disabled]="working()" (click)="play(artist.id)">
-                    <ll-icon fill>play_arrow</ll-icon> {{ 'player.play' | transloco }}
-                </button>
-                <a ll-button routerLink="/explore/songs" [queryParams]="{ artists: artist.id }">
-                    {{ 'artists.songs' | transloco }}
-                </a>
+            <app-play-buttons class="buttons" [songs]="artist.top.songs" [whole]="whole">
                 @if (session.curates()) {
-                    <button ll-button="text" type="button" [disabled]="working()" (click)="changePhoto(artist.id)">
-                        <ll-icon>add_a_photo</ll-icon>
-                        {{ (artist.photoId ? 'artists.changePhoto' : 'artists.addPhoto') | transloco }}
+                    <button
+                        ll-icon-button="text"
+                        type="button"
+                        [disabled]="working()"
+                        [attr.aria-label]="'artists.options' | transloco"
+                        [llMenuTriggerFor]="menu"
+                    >
+                        <ll-icon>more_horiz</ll-icon>
                     </button>
-                    <button ll-button="text" type="button" [disabled]="working()" (click)="changeNames(artist.id)">
-                        <ll-icon>badge</ll-icon> {{ 'artists.change' | transloco }}
-                    </button>
-                    @if (canSplit()) {
-                        <button ll-button="text" type="button" [disabled]="working()" (click)="split(artist.id)">
-                            <ll-icon>group</ll-icon> {{ 'split.button' | transloco }}
+                    <ng-template #menu>
+                        <ll-menu>
+                            <button ll-menu-item type="button" (triggered)="changePhoto(artist.id)">
+                                <ll-icon>add_a_photo</ll-icon>
+                                {{ (artist.photoId ? 'artists.changePhoto' : 'artists.addPhoto') | transloco }}
+                            </button>
+                            <button ll-menu-item type="button" (triggered)="changeNames(artist.id)">
+                                <ll-icon>badge</ll-icon> {{ 'artists.change' | transloco }}
+                            </button>
+                            @if (canSplit()) {
+                                <button ll-menu-item type="button" (triggered)="split(artist.id)">
+                                    <ll-icon>group</ll-icon> {{ 'split.button' | transloco }}
+                                </button>
+                            }
+                        </ll-menu>
+                    </ng-template>
+                }
+            </app-play-buttons>
+        </header>
+        @if (songs().shown.length) {
+            <section>
+                <h2 class="ll-headline-md">{{ (artist.top.popular ? 'artists.popular' : 'artists.start') | transloco }}</h2>
+                <app-song-list
+                    class="songs"
+                    [ranked]="artist.top.popular"
+                    [songs]="songs().shown"
+                    [all]="artist.top.songs"
+                    [whole]="whole"
+                />
+                <div class="others">
+                    @if (songs().more) {
+                        <button
+                            ll-button="text"
+                            size="sm"
+                            type="button"
+                            [attr.aria-expanded]="everySong()"
+                            (click)="everySong.set(!everySong())"
+                        >
+                            {{ (everySong() ? 'artists.less' : 'artists.more') | transloco }}
                         </button>
                     }
-                }
-            </div>
-        </header>
+                    <a ll-button="text" size="sm" routerLink="/explore/songs" [queryParams]="{ artists: artist.id }">
+                        {{ 'artists.songs' | transloco }}
+                    </a>
+                </div>
+            </section>
+        }
         @if (artist.records.length) {
-            <app-album-shelf byYear [label]="'albums.title' | transloco" [albums]="artist.records" />
+            <section>
+                <div class="surco-header">
+                    <h2 class="ll-headline-md" id="discography">{{ 'artists.discography' | transloco }}</h2>
+                    @if (kinds().length) {
+                        <ll-tag-set role="group" aria-labelledby="discography">
+                            @for (one of kinds(); track one) {
+                                <button ll-tag type="button" hue="blue" [selected]="kind() === one" (click)="kind.set(one)">
+                                    {{ 'artists.kinds.' + (one ?? 'all') | transloco }}
+                                </button>
+                            }
+                        </ll-tag-set>
+                    }
+                </div>
+                <ul class="surco-tiles records">
+                    @for (album of records().shown; track album.id) {
+                        <li>
+                            <a
+                                ll-cover-tile
+                                [name]="album.title"
+                                [line]="[album.released?.slice(0, 4), 'types.' + album.type | transloco] | join"
+                                [src]="coverUrl(album.coverId)"
+                                [active]="player.playing() && player.song()?.album?.id === album.id"
+                                [routerLink]="['/albums', album.id]"
+                            ></a>
+                        </li>
+                    }
+                </ul>
+                @if (records().count > records().shown.length) {
+                    <button ll-button class="all" type="button" (click)="everyRecord.set(true)">
+                        {{ 'artists.allRecords' | transloco: { count: records().count } }}
+                    </button>
+                }
+            </section>
         }
         @if (artist.also.length) {
-            <ll-shelf [label]="'artists.also' | transloco">
+            <app-artist-shelf [label]="'artists.also' | transloco" [artists]="artist.also">
                 <a llShelfAside routerLink="/explore/songs" [queryParams]="{ artists: artist.id, everyName: true }">{{
                     'artists.everything' | transloco
                 }}</a>
-                @for (other of artist.also; track other.id) {
-                    <a
-                        ll-cover-tile
-                        shape="round"
-                        [name]="other.name"
-                        [src]="coverUrl(other.photoId)"
-                        [routerLink]="['/artists', other.id]"
-                    ></a>
-                }
-            </ll-shelf>
+            </app-artist-shelf>
             @for (other of artist.also; track other.id) {
                 @if (other.records.length) {
                     <app-album-shelf
@@ -73,24 +138,17 @@
             }
         }
         @for (one of people(); track one.kind) {
-            <ll-shelf [label]="'artists.' + one.kind | transloco">
-                @for (other of one.artists; track other.id) {
-                    <a
-                        ll-cover-tile
-                        shape="round"
-                        [name]="other.name"
-                        [src]="coverUrl(other.photoId)"
-                        [routerLink]="['/artists', other.id]"
-                    ></a>
-                }
-            </ll-shelf>
+            <app-artist-shelf [label]="'artists.' + one.kind | transloco" [artists]="one.artists" />
+        }
+        @if (artist.similar.length) {
+            <app-artist-shelf [label]="'artists.similar' | transloco" [artists]="artist.similar" />
         }
         @if (artist.appearsOn.length) {
             <app-album-shelf [label]="'artists.appearsOn' | transloco" [albums]="artist.appearsOn" />
         }
         @if (companions().length) {
             <section>
-                <h2 class="ll-title-md">{{ 'artists.with' | transloco }}</h2>
+                <h2 class="ll-headline-md">{{ 'artists.with' | transloco }}</h2>
                 <ul class="with">
                     @for (other of companions(); track other.id) {
                         <li>

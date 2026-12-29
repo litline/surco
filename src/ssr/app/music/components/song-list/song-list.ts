@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, output } from '@angular/core';
+import { booleanAttribute, Component, computed, inject, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -36,6 +36,8 @@ export class SongList {
     public readonly songs = input.required<Song[]>();
     /** Inside of a record there is no need to say which one, and only the ones with guests say who plays */
     public readonly albumArtist = input<string>();
+    /** Its place says something: each one has its number */
+    public readonly ranked = input(false, { transform: booleanAttribute });
     /** What plays, when it is more than what this list shows: the other discs */
     public readonly all = input<Song[]>();
     /** How many there are after these ones, which are asked for with `wanted` */

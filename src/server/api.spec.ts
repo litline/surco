@@ -221,6 +221,10 @@ describe('The API', () => {
         const { call } = await start('listening', false);
         const [{ id: artist }] = (await call('GET', '/artists')).body;
 
+        await expect(call('GET', '/artists?limit=1')).resolves.toMatchObject({ body: [{ id: artist }] });
+        await expect(call('GET', `/artists?after=${artist}`)).resolves.toMatchObject({ body: [] });
+        await expect(call('GET', '/artists?limit=101')).resolves.toMatchObject({ status: 400 });
+        await expect(call('GET', '/artists/highlights')).resolves.toMatchObject({ body: { yours: [], fresh: [{ id: artist }] } });
         await expect(call('GET', `/artists/${artist}`)).resolves.toMatchObject({ body: { records: [{ id }] } });
         await expect(call('GET', `/songs?artists=${artist}&types=album&types=ep`)).resolves.toMatchObject({
             body: { songs: [{ id: ids[0] }], more: false },

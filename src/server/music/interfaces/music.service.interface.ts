@@ -2,6 +2,8 @@ import {
     Album,
     AlbumDetail,
     ArtistDetail,
+    ArtistHighlights,
+    ArtistPage,
     ArtistSummary,
     Filters,
     Habit,
@@ -30,8 +32,16 @@ export interface IMusicService {
 }
 
 export interface IArtistService {
-    /** The ones with something to listen to, by name. With words, only the ones that have them */
-    all(words?: string[]): Promise<ArtistSummary[]>;
+    /** The ones with something to listen to, by name. It looks at every song: only for who asks for all of them */
+    all(): Promise<ArtistSummary[]>;
+    /** The same, only a part of them */
+    page(page: ArtistPage): Promise<ArtistSummary[]>;
+    /** The first ones that have these words */
+    like(words: string[], limit: number): Promise<ArtistSummary[]>;
+    /** These ones, in the same order. The ones without anything to listen to are not there */
+    some(ids: string[]): Promise<ArtistSummary[]>;
+    /** Some to begin with. Only the ones that this person listens to are of its own */
+    highlights(userId: string): Promise<ArtistHighlights>;
     one(id: string): Promise<ArtistDetail>;
 }
 

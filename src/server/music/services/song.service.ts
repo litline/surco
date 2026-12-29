@@ -50,7 +50,7 @@ export class SongService implements ISongService {
         @inject(DatabaseTokens.IDatabase) private readonly database: IDatabase,
         @inject(VitralTokens.IVitralService) private readonly vitral: Pick<IVitralService, 'filesIn' | 'search'>,
         @inject(MusicTokens.IMusicService) private readonly musicService: Pick<IMusicService, 'albums'>,
-        @inject(MusicTokens.IArtistService) private readonly artistService: Pick<IArtistService, 'all'>,
+        @inject(MusicTokens.IArtistService) private readonly artistService: Pick<IArtistService, 'like'>,
         @inject(MusicTokens.IMemoryService) private readonly memory: Pick<IMemoryService, 'of'>,
         @inject(CatalogTokens.IArtistTagService) private readonly artistTags: IArtistTagService,
     ) {}
@@ -208,7 +208,7 @@ export class SongService implements ISongService {
         }
 
         const [artists, albums, found, songs] = await Promise.all([
-            this.artistService.all(words),
+            this.artistService.like(words, FOUND),
             this.musicService.albums(),
             this.database.query<{ id: string }>(
                 `select albums.id from albums join artists on artists.id = artist_id
@@ -228,7 +228,7 @@ export class SongService implements ISongService {
         const ids = new Set(found.map(({ id }) => id));
 
         return {
-            artists: artists.slice(0, FOUND),
+            artists,
             albums: albums.filter(({ id }) => ids.has(id)).slice(0, FOUND),
             songs: songs.map((song) => withoutNulls(song)),
         };

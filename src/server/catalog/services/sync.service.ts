@@ -18,6 +18,7 @@ import {
 } from '../functions/track-tags.function';
 import { weekOf } from '../functions/week-of.function';
 import { CatalogTokens } from '../catalog.tokens';
+import { TRACK_WAITS } from '../consts/track-waits.const';
 import { IArtistTagService, ISyncService } from '../interfaces/services.interface';
 
 /** Minutes until the next try: each one waits twice the one before, up to a day */
@@ -80,8 +81,7 @@ export class SyncService implements ISyncService {
         const rows = await this.database.query<{ id: string }>(
             `select id from albums where next_attempt_at <= now() and (dirty > 0 or next_state is not null or exists (
                 select from tracks join files on files.id = file_id
-                where album_id = albums.id and tracks.dirty > 0 and arrived_at is not null and trashed_at is null
-                    and missing_at is null
+                where album_id = albums.id and ${TRACK_WAITS}
              )) order by next_attempt_at limit 100`,
         );
 
@@ -229,8 +229,7 @@ export class SyncService implements ISyncService {
             `select file_id as id, title, artists, disc, track, year, genres, moods, tags, tag_ids as written,
                 tracks.dirty
              from tracks join files on files.id = file_id
-             where album_id = $1 and tracks.dirty > 0 and arrived_at is not null and trashed_at is null
-                and missing_at is null
+             where album_id = $1 and ${TRACK_WAITS}
              order by disc, track`,
             [id],
         );

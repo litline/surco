@@ -23,7 +23,7 @@ import { Artists } from './artists/artists';
 import { Explore } from './explore/explore';
 import { Home } from './home/home';
 import { albumsResolver, exploreResolver, homeResolver, searchResolver } from './music.resolvers';
-import { MusicStore } from './music.store';
+import { ARTISTS_PAGE, MusicStore } from './music.store';
 import { Search } from './search/search';
 import { ViewPage } from './view/view';
 
@@ -238,7 +238,7 @@ describe('music', () => {
             records: [record],
             appearsOn: [{ ...record, id: 'other', title: 'Varios' }],
             with: [{ id: 'smash', name: 'Smash' }],
-            ...{ names: [], also: [], groups: [], members: [] },
+            ...{ names: [], also: [], groups: [], members: [], similar: [], top: { songs: [], popular: false } },
         };
         const person = (name: string) => ({ id: name.toLowerCase(), name, albums: 1, tracks: 1 });
 
@@ -254,6 +254,48 @@ describe('music', () => {
             expect(screen.text()).toContain('Todavía no hay artistas');
         });
 
+        it('should begin with some of them, and bring the others by parts', async () => {
+            const part = (from: number, count: number) =>
+                Array.from({ length: count }, (_, index) => person(`Artist ${from + index}`));
+            const empty = { yours: [], rising: [], popular: [], fresh: [] };
+            api.artists.highlights.mockResolvedValue({ ...empty, yours: [triana], fresh: [person('Smash'), triana] });
+            api.artists.list.mockResolvedValue(part(0, ARTISTS_PAGE));
+            await Promise.all([music.highlights.load(), music.artists.load()]);
+            const screen = await render(Artists);
+            const count = () => screen.all('.surco-tiles a').length;
+
+            expect(screen.all('h2').map((one) => one.textContent!.trim())).toStrictEqual([
+                ...['Los que más escuchas', 'Con música nueva', 'Todos, de la A a la Z'],
+            ]);
+            expect(api.artists.list).toHaveBeenCalledWith({ limit: ARTISTS_PAGE });
+            expect(count()).toBe(ARTISTS_PAGE);
+
+            // Without an answer, it can be asked again
+            api.artists.list.mockRejectedValueOnce(down);
+            await music.moreArtists();
+            api.artists.list.mockClear();
+            api.artists.list.mockResolvedValue(part(ARTISTS_PAGE, 2));
+            await Promise.all([music.moreArtists(), music.moreArtists()]);
+            await screen.settle();
+            expect(api.artists.list).toHaveBeenCalledExactlyOnceWith({
+                ...{ limit: ARTISTS_PAGE, after: `artist ${ARTISTS_PAGE - 1}` },
+            });
+            expect(count()).toBe(ARTISTS_PAGE + 2);
+            expect(screen.all('li[aria-hidden]')).toHaveLength(0);
+            await music.moreArtists();
+            expect(api.artists.list).toHaveBeenCalledTimes(1);
+
+            // Going back, everything is still there. With another beginning, it begins again
+            api.artists.list.mockResolvedValue(part(0, ARTISTS_PAGE));
+            await music.artists.load();
+            await screen.settle();
+            expect(count()).toBe(ARTISTS_PAGE + 2);
+            api.artists.list.mockResolvedValue(part(1, ARTISTS_PAGE));
+            await music.artists.load();
+            await screen.settle();
+            expect(count()).toBe(ARTISTS_PAGE);
+        });
+
         it('should show one, with whom it plays, and play everything', async () => {
             api.artists.get.mockResolvedValue(triana);
             await music.artist.load('triana');
@@ -265,11 +307,62 @@ describe('music', () => {
             expect(crossing.search).toBe('?artists=triana&artists=smash');
             expect(screen.text()).not.toContain('Poner foto');
 
-            const songs = [getSong('one')];
-            api.songs.list.mockResolvedValue({ songs, more: false });
-            await screen.press('Escuchar');
-            expect(api.songs.list).toHaveBeenCalledWith({ artists: ['triana'] }, 'released');
+            // Nobody has listened to it, and it has nothing to begin with
+            expect(screen.text()).not.toContain('Populares');
+            expect(screen.text()).not.toContain('oyentes');
+        });
+
+        it('should begin with its songs, and go on with all of them', async () => {
+            const songs = ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => getSong(id));
+            const artist = { ...triana, listeners: 12, top: { songs, popular: true }, similar: [person('Smash')] };
+            api.artists.get.mockResolvedValue(artist);
+            await music.artist.load('triana');
+            const screen = await render(ArtistPage);
+            const rows = () => screen.all('li[ll-track]').length;
+
+            expect(screen.text()).toContain('12 oyentes al mes · 1 disco · 3 canciones');
+            expect(screen.text()).toContain('Populares');
+            expect(screen.text()).toContain('Artistas parecidos');
+            expect(rows()).toBe(5);
+            await screen.press('Ver más');
+            expect(rows()).toBe(6);
+
+            api.songs.list.mockResolvedValue({ songs: [...songs, getSong('g')], more: false });
+            // Each song has its own button with the same name
+            screen.all('app-play-buttons button')[0].click();
+            await screen.settle();
             expect(player.play).toHaveBeenCalledWith(songs);
+            const everything = await vi.mocked(player.complete).mock.calls.at(-1)![0]();
+            expect(api.songs.list).toHaveBeenCalledWith({ artists: ['triana'] }, 'released');
+            expect(everything).toHaveLength(7);
+            api.songs.list.mockRejectedValue(down);
+            await expect(vi.mocked(player.complete).mock.calls.at(-1)![0]()).resolves.toStrictEqual([]);
+
+            // Another one is the same screen: nothing is open in it
+            api.artists.get.mockResolvedValue({ ...artist, id: 'smash', top: { songs, popular: false } });
+            await music.artist.load('smash');
+            await screen.settle();
+            expect(rows()).toBe(5);
+            expect(screen.text()).toContain('Para empezar');
+        });
+
+        it('should choose among its records', async () => {
+            const records = Array.from({ length: 14 }, (_, index) => ({ ...record, id: `r${index}`, title: `Record ${index}` }));
+            const single = { ...record, id: 'single', title: 'Suelta', type: 'single' as const };
+            api.artists.get.mockResolvedValue({ ...triana, records: [...records, single] });
+            await music.artist.load('triana');
+            const screen = await render(ArtistPage);
+            const count = () => screen.all('.surco-tiles a').length;
+
+            expect(count()).toBe(12);
+            await screen.press('Ver los 15 discos');
+            expect(count()).toBe(15);
+            await screen.press('Sencillos y EP');
+            expect(count()).toBe(1);
+            expect(screen.text()).toContain('1975 · Sencillo');
+            expect(screen.text()).not.toContain('Recopilatorios');
+            await screen.press('Todo');
+            expect(count()).toBe(12);
         });
 
         it('should show who else it is, and its groups', async () => {
@@ -288,7 +381,7 @@ describe('music', () => {
 
             expect(screen.text()).toContain('También escrito Trianá, Los Triana');
             expect(screen.all('h2').map((one) => one.textContent!.trim())).toStrictEqual([
-                ...['Discos', 'También es', 'Como Kiki', 'Forma parte de', 'Componentes', 'Aparece en', 'Canciones junto a'],
+                ...['Discografía', 'También es', 'Como Kiki', 'Forma parte de', 'Componentes', 'Aparece en', 'Canciones junto a'],
             ]);
             const links = screen.all<HTMLAnchorElement>('a');
             expect(links.find((one) => one.textContent!.includes('CPV'))!.pathname).toBe('/artists/cpv');
@@ -311,6 +404,7 @@ describe('music', () => {
             await music.artist.load('triana');
             const screen = await render(ArtistPage);
 
+            await screen.press('Más opciones');
             await screen.press('Nombres y grupos');
             await screen.pick('También es', 'kik');
             // Only the ones that there are
@@ -353,6 +447,7 @@ describe('music', () => {
             const screen = await render(ArtistPage);
             expect(screen.text()).toContain('Sevilla');
 
+            await screen.press('Más opciones');
             await screen.press('Separar discos');
             expect(screen.text()).toContain('En un disco de Smash');
             expect(screen.button('Separar').disabled).toBe(true);
@@ -367,6 +462,7 @@ describe('music', () => {
             expect(api.catalog.split).toHaveBeenLastCalledWith('chile', { to: { id: 'triana' }, albums: ['otro'] });
 
             // One more, with what is written
+            await screen.press('Más opciones');
             await screen.press('Separar discos');
             screen.all<HTMLInputElement>('app-split-dialog input[type=radio]')[1].click();
             screen.all<HTMLInputElement>('app-split-dialog input[type=checkbox]')[0].click();
@@ -389,6 +485,7 @@ describe('music', () => {
                 Object.defineProperty(this, 'files', { value: [new File(['x'], 'a.png')] });
                 this.dispatchEvent(new Event('change'));
             });
+            await screen.press('Más opciones');
             await screen.press('Poner foto');
             await vi.waitFor(() =>
                 expect(api.catalog.setPhoto).toHaveBeenCalledWith('triana', { small: 'eA==', large: 'eA==' }),

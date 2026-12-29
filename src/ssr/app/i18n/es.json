@@ -481,7 +481,30 @@
         "exists": "Uno de esos nombres ya es un artista. Vuelve a abrirlo para juntarlos.",
         "detailHint": "Solo hace falta cuando otro se llama igual: un país, una época o un estilo.",
         "unsure": "Hay varios artistas con ese nombre. Escríbelo con lo que va entre paréntesis.",
-        "detailInUse": "Otro artista con ese nombre ya se distingue así."
+        "detailInUse": "Otro artista con ese nombre ya se distingue así.",
+        "rows": {
+            "yours": "Los que más escuchas",
+            "rising": "En alza",
+            "popular": "Los más escuchados",
+            "fresh": "Con música nueva"
+        },
+        "everybody": "Todos, de la A a la Z",
+        "kind": "Artista",
+        "listeners": "{{count}} oyentes al mes",
+        "popular": "Populares",
+        "start": "Para empezar",
+        "more": "Ver más",
+        "less": "Ver menos",
+        "discography": "Discografía",
+        "kinds": {
+            "all": "Todo",
+            "albums": "Álbumes",
+            "short": "Sencillos y EP",
+            "compilations": "Recopilatorios"
+        },
+        "allRecords": "Ver los {{count}} discos",
+        "similar": "Artistas parecidos",
+        "options": "Más opciones"
     },
     "search": {
         "title": "Buscar",

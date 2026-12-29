@@ -1,0 +1,39 @@
+{
+    "type": "object",
+    "properties": {
+        "yours": {
+            "type": "array",
+            "items": {
+                "$ref": "./artist-summary.model.json"
+            },
+            "description": "The ones that who asks listens to the most lately. Nobody else sees them"
+        },
+        "rising": {
+            "type": "array",
+            "items": {
+                "$ref": "./artist-summary.model.json"
+            },
+            "description": "With more listeners this week than in a normal one. Empty when there are few"
+        },
+        "popular": {
+            "type": "array",
+            "items": {
+                "$ref": "./artist-summary.model.json"
+            },
+            "description": "With more listeners in the last 30 days. Empty when there are few"
+        },
+        "fresh": {
+            "type": "array",
+            "items": {
+                "$ref": "./artist-summary.model.json"
+            },
+            "description": "Whoever has the last records that were published"
+        }
+    },
+    "required": [
+        "yours",
+        "rising",
+        "popular",
+        "fresh"
+    ]
+}

@@ -26,6 +26,16 @@ export const SONGS_QUERY = {
     additionalProperties: false,
 };
 
+export const ARTISTS_QUERY = {
+    type: 'object',
+    properties: {
+        // From 1 to 100
+        limit: { type: 'string', pattern: '^([1-9]\\d?|100)$' },
+        after: UUID,
+    },
+    additionalProperties: false,
+};
+
 export const FILTERS_QUERY = {
     type: 'object',
     properties: { artists: { type: 'string', enum: ['true', 'false'] } },

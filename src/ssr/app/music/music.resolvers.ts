@@ -34,7 +34,7 @@ export const homeResolver: ResolveFn<boolean> = (route, state) =>
     inject(SessionStore).offline() ? new RedirectCommand(inject(Router).parseUrl('/downloads')) : loadHome(route, state);
 export const albumsResolver = before((music) => music.albums.load());
 export const albumResolver = before((music, { params }) => music.album.load(params['id']));
-export const artistsResolver = before((music) => music.artists.load());
+export const artistsResolver = before((music) => Promise.all([music.highlights.load(), music.artists.load()]));
 export const artistResolver = before((music, { params }) => music.artist.load(params['id']));
 export const viewResolver = before((music, { params }) => music.view.load(params['id']));
 export const searchResolver = before((music, { queryParams }) => music.found.load(`${queryParams['q'] ?? ''}`.trim()));

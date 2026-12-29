@@ -10,8 +10,10 @@ import { AlbumDetail } from '../types/album-detail.type';
 import { AlbumOrder } from '../types/album-order.type';
 import { AlbumUpdate } from '../types/album-update.type';
 import { ArtistDetail } from '../types/artist-detail.type';
+import { ArtistHighlights } from '../types/artist-highlights.type';
 import { ArtistNames } from '../types/artist-names.type';
 import { ArtistNamesUpdate } from '../types/artist-names-update.type';
+import { ArtistPage } from '../types/artist-page.type';
 import { ArtistSplit } from '../types/artist-split.type';
 import { ArtistSummary } from '../types/artist-summary.type';
 import { Catalog } from '../types/catalog.type';
@@ -112,7 +114,11 @@ export class SurcoApiClient {
     }
 
     public readonly artists = {
-        list: (): Promise<ArtistSummary[]> => this.answer(this.client.GET('/api/artists')),
+        /** By name. Without a page, all of them, which can be thousands */
+        list: (page: ArtistPage = {}): Promise<ArtistSummary[]> =>
+            this.answer(this.client.GET('/api/artists', { params: { query: page } })),
+        /** Some to begin with: what is listened to, and what is new */
+        highlights: (): Promise<ArtistHighlights> => this.answer(this.client.GET('/api/artists/highlights')),
         get: (id: string): Promise<ArtistDetail> =>
             this.answer(this.client.GET('/api/artists/{id}', { params: { path: { id } } })),
     };

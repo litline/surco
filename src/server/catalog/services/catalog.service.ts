@@ -18,6 +18,7 @@ import { notFound } from '../../crosscutting/common/errors/http-error';
 import { DatabaseTokens, IDatabase } from '../../crosscutting/database';
 import { IVitralService, VitralTokens } from '../../vitral';
 
+import { TRACK_WAITS } from '../consts/track-waits.const';
 import { artistColumns, artistJson } from '../functions/artist-columns.function';
 import { IS_SOMEBODY } from '../functions/artist-names.function';
 import { withoutNulls } from '../functions/without-nulls.function';
@@ -64,7 +65,7 @@ const ALBUMS = `
         coalesce(sums.unlabelled, 0) as unlabelled, coalesce(sums.undated, 0) as undated
     from albums join artists on artists.id = artist_id
     left join lateral (
-        select count(*)::int as tracks, bool_or(tracks.dirty > 0 and arrived_at is not null) as dirty,
+        select count(*)::int as tracks, bool_or(${TRACK_WAITS}) as dirty,
             count(*) filter (where arrived_at is null and missing_at is null)::int as arriving,
             count(*) filter (where missing_at is not null)::int as missing,
             count(*) filter (where genres = '{}' or year is null)::int as unlabelled,

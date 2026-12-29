@@ -54,6 +54,37 @@
                         "$ref": "./artist-summary.model.json"
                     },
                     "description": "Who is in it"
+                },
+                "top": {
+                    "type": "object",
+                    "description": "Some songs to begin with, 10 at most",
+                    "properties": {
+                        "songs": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "./song.model.json"
+                            }
+                        },
+                        "popular": {
+                            "type": "boolean",
+                            "description": "They are the ones that more people listen to. If not, some of each record: too few people have listened to them"
+                        }
+                    },
+                    "required": [
+                        "songs",
+                        "popular"
+                    ]
+                },
+                "similar": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "./artist-summary.model.json"
+                    },
+                    "description": "Others that go with it, the closest ones first"
+                },
+                "listeners": {
+                    "type": "integer",
+                    "description": "How many people have listened to it in the last 30 days. Only when they are two or more"
                 }
             },
             "required": [
@@ -63,7 +94,9 @@
                 "names",
                 "also",
                 "groups",
-                "members"
+                "members",
+                "top",
+                "similar"
             ]
         }
     ]
