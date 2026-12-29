@@ -20,7 +20,7 @@ Un surco es la línea de un disco: la aguja la recorre y suena.
 
 **Fuera de la v1:** bibliotecas privadas, enlaces públicos, transcodificar, letras y recomendaciones.
 
-**iPhone y Mac quedan fuera**, igual que en Vitral, por lo que cuesta soportarlos.
+**iPhone y Mac no son prioritarios.** No tienen aplicación propia, por lo que cuesta soportarla: ahí Surco [se instala desde el navegador](#instalar-desde-el-navegador), y solo se arregla lo que es pequeño.
 
 ## 2. Entrar y permisos
 
@@ -498,6 +498,28 @@ Para Linux, Windows y Android, en `native/`, copiadas de Vitral. Son una ventana
 - **No se actualizan solos, pero avisan.** Dentro de la aplicación, si hay un instalador más nuevo para ese sistema, una línea bajo la cabecera lo dice y lo descarga con el navegador de siempre. Se puede cerrar, y vuelve con la versión siguiente. Lo hace la web, así que también avisan las que ya están instaladas.
 - **Ajustes dice las versiones** de la web que está abierta, del servidor y de la aplicación. Si las dos primeras no coinciden, ofrece recargar. Si hay una aplicación más nueva, ofrece descargarla, aunque se haya cerrado el aviso.
 - **El AppImage se apunta solo en el menú** cada vez que se abre, con su icono: es un fichero suelto y nadie más lo hace. Si se borra, desaparece del menú. Si se mueve, basta con abrirlo una vez.
+
+### Instalar desde el navegador
+
+Para quien no tiene instalador, como un Android anterior al 14, un Mac o un iPhone, y para quien no quiere descargar un archivo. Es la misma web en su propia ventana, con su icono, y no hay que actualizarla nunca.
+
+| | Cómo se instala | Qué no tiene |
+|---|---|---|
+| Chrome, Brave, Edge y los que salen de Chrome | Un botón en Surco | En Android: los widgets, Android Auto y descargar con la pantalla apagada |
+| Otros navegadores de Android | Surco dice en qué menú está | Lo mismo |
+| Safari, en Mac (desde la 17) | Surco dice los pasos: Archivo → Añadir al Dock | — |
+| iPhone y iPad | Surco dice los pasos: Compartir → Añadir a pantalla de inicio | Descargar si no se está viendo |
+
+- **Cada dispositivo ve lo suyo**, en la portada y en «Instalar la aplicación» del menú de la cuenta. Si puede con el instalador, va primero. A un Android anterior al 14 no se le recomienda el apk, porque no podría instalarlo.
+- **Un acceso directo no para la música.** Buscar, Tuyo y Descargado salen al mantener pulsado el icono, y abren su pantalla en el Surco que ya está abierto. En Safari no los hay, o no hacen esto.
+- **Avisa cuando la página es vieja.** Instalado puede estar abierto días, y no tiene botón de recargar. Al volver después de una hora se compara con el servidor y, si hay otra versión, una línea bajo la cabecera ofrece recargar.
+- **En iPhone se entra otra vez** después de instalarlo: no comparte la sesión con Safari.
+
+**Con Safari hay dos cuidados.** Solo deja sonar lo que se ha tocado, y Surco usa dos reproductores que se turnan: el primer toque prepara los dos, para que la canción siguiente empiece con la pantalla apagada. Y iOS 26 deja sin sonido lo que ya estaba cargado al volver a una web instalada ([WebKit 295518](https://bugs.webkit.org/show_bug.cgi?id=295518)): la canción se carga otra vez.
+
+**Sin hacer:** guardar música en un Safari anterior al 26, que no tiene la función que la escribe (`createWritable`). Escuchar no la necesita.
+
+**Sin probar:** un iPhone y un Mac de verdad.
 
 ### En el coche, con Android Auto
 

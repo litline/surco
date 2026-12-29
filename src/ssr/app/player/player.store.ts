@@ -152,6 +152,23 @@ export class PlayerStore {
         this.audios = [this.create(), this.create()];
         this.audios.forEach((audio, index) => this.listen(audio, index));
         this.source.serve(this.loader);
+        // Safari only lets play what was touched, each `<audio>` apart: with the screen off, the next song would not
+        // begin. Loading nothing is enough
+        this.document.addEventListener(
+            'click',
+            () => this.audios.forEach((audio) => audio.src || audio.load()),
+            { once: true, capture: true },
+        );
+
+        // iOS 26 leaves without sound what a web app of its home screen had before leaving (WebKit 295518)
+        if ((this.window?.navigator as { standalone?: boolean } | undefined)?.standalone) {
+            this.document.addEventListener('visibilitychange', () => {
+                if (!this.document.hidden && !this.wants()) {
+                    this.loaded.fill(undefined);
+                }
+            });
+        }
+
         const actions: ILockScreenActions = {
             play: () => this.resume(),
             pause: () => this.pause(),

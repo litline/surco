@@ -8,6 +8,7 @@ import { FakeAudio } from '@mocks/audio.mock';
 import { getScreen } from '@mocks/screen.mock';
 
 import { InstallersStore } from '@common/stores/installers.store';
+import { PageVersionStore } from '@common/stores/page-version.store';
 import { SessionStore } from '@common/stores/session.store';
 
 import { CatalogStore } from '../catalog/stores/catalog.store';
@@ -118,6 +119,48 @@ describe('Layout', () => {
         localStorage.removeItem('surco-app-seen');
         vi.unstubAllGlobals();
         vi.restoreAllMocks();
+    });
+
+    it('should not offer to an old Android what it can not install', async () => {
+        const apk = { system: 'android', format: 'apk', name: 'x', version: '1.0.0', size: 1, publishedAt: '' } as const;
+        api.me.mockRejectedValue(Object.assign(new Error('no'), { status: 401 }));
+        api.installers.mockResolvedValue([{ ...apk, url: 'http://github/x.apk' }]);
+        const agent = vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Android 13; Mobile) Firefox/146');
+        await TestBed.inject(InstallersStore).load();
+        const { all, text, settle } = await render();
+        await vi.waitFor(async () => {
+            await settle();
+            expect(text()).toContain('Se instala desde el menú del navegador');
+        });
+        expect(TestBed.inject(InstallersStore).recommended()).toBeUndefined();
+        // For another phone
+        expect(all('app-get-app a').map((one) => one.textContent!.trim())).toStrictEqual(['Android (desde la 14)']);
+        agent.mockRestore();
+    });
+
+    it('should say that the page is old, to whoever has not closed it', async () => {
+        const health = { code: 200, timestamp: '', uptime: 1 };
+        api.me.mockResolvedValue(ADA_ME);
+        api.installers.mockResolvedValue([]);
+        const { all, text, press, settle } = await render();
+        const back = async (version: string, hours: number) => {
+            api.healthCheck.mockResolvedValue({ ...health, version });
+            const now = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + hours * 60 * 60_000);
+            document.dispatchEvent(new Event('visibilitychange'));
+            await settle();
+            now.mockRestore();
+        };
+
+        await back(TestBed.inject(PageVersionStore).page, 1);
+        expect(all('.layout__news')).toHaveLength(0);
+        await back('99.0.0', 2);
+        expect(text()).toContain('Hay una versión nueva de Surco');
+
+        await press('Ahora no');
+        await back('99.0.0', 3);
+        expect(all('.layout__news')).toHaveLength(0);
+        await back('99.1.0', 4);
+        expect(all('.layout__news')).toHaveLength(1);
     });
 
     it('should tell who has no invitation', async () => {

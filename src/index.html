@@ -126,6 +126,18 @@
             </svg>
         </div>
         <script>
+            // It can arrive before the code of Surco, and only arrives once (web-app.service.ts)
+            addEventListener('beforeinstallprompt', (event) => {
+                event.preventDefault();
+                window.surcoInstall = event;
+            });
+
+            // Installed in an iPhone: without this, it does not say what its line at the bottom covers
+            if (navigator.standalone) {
+                document.querySelector('meta[name=viewport]').content += ', viewport-fit=cover';
+            }
+        </script>
+        <script>
             // Here and not in a file, which would arrive with the rest. Without scripts, there is nothing over the page
             (() => {
                 const PATIENCE = 4000;

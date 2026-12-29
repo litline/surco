@@ -42,6 +42,11 @@ its server, use `npm run build` and `npm run start:prod`.
 screen as `native/app/ui`. If one changes, the other too. The code of the other screens (`CalmPreloading`) and what the
 worker keeps wait for `onceLoaded`.
 
+**Installed from the browser**, Surco is what `public/surco.webmanifest` says, and `surco-en.webmanifest` in English:
+what changes in one, changes in the other. `WebApp` knows how each browser installs it. The pictures that Chrome shows
+before installing are `public/install-*`, taken from the screens with invented music. `FIRST_ANDROID`, in
+`installers.store.ts`, is the `minSdk` of the app: if one changes, the other too.
+
 **The icons** come from a font with only the ones that the screens and `@litline/design` use: whole, it is 1.5 MB. With a
 new one, a test asks to run `npm run build:icons`, which needs internet, and to commit `src/fonts`. A name that is put
 together from pieces is not found: write it whole.

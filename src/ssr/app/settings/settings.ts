@@ -1,5 +1,5 @@
 import { DOCUMENT } from '@angular/common';
-import { afterNextRender, Component, computed, inject, signal } from '@angular/core';
+import { afterNextRender, Component, inject } from '@angular/core';
 
 import { TranslocoPipe } from '@jsverse/transloco';
 
@@ -11,14 +11,12 @@ import { LlIcon } from '@litline/design/icon';
 import { LlSelect } from '@litline/design/select';
 import { LlSlideToggle } from '@litline/design/slide-toggle';
 
-import { CommonTokens } from '@common/common.tokens';
 import { NewApp } from '@common/components/get-app/new-app';
 import { Language, LANGUAGE_PARAM, LANGUAGES } from '@common/i18n/language.const';
 import { APP_LANGUAGE } from '@common/i18n/language.provider';
 import { InstallersStore } from '@common/stores/installers.store';
+import { PageVersionStore } from '@common/stores/page-version.store';
 import { SessionStore } from '@common/stores/session.store';
-
-import { version } from '../../../../package.json';
 
 import { SharingStore } from '../sharing/sharing.store';
 
@@ -40,10 +38,10 @@ import { SharingStore } from '../sharing/sharing.store';
     styleUrl: './settings.scss',
 })
 export class SettingsPage {
-    private readonly api = inject(CommonTokens.API);
     private readonly document = inject(DOCUMENT);
 
     protected readonly installers = inject(InstallersStore);
+    protected readonly page = inject(PageVersionStore);
     protected readonly session = inject(SessionStore);
     protected readonly sharing = inject(SharingStore);
     protected readonly theme = inject(LlTheme);
@@ -57,23 +55,9 @@ export class SettingsPage {
         { icon: 'wifi', key: 'cost' },
         { icon: 'lock', key: 'privacy' },
     ];
-    /** The one of this page, which was written in it when it was built: the server may have another one by now */
-    protected readonly version = version;
-    /** Empty when it does not say it, and nothing when it does not answer */
-    protected readonly server = signal<string | undefined>('');
-    protected readonly old = computed(() => !!this.server() && this.server() !== version);
 
     constructor() {
-        afterNextRender(() => {
-            void this.api.healthCheck().then(
-                ({ version = '' }) => this.server.set(version),
-                () => this.server.set(undefined),
-            );
-        });
-    }
-
-    protected reload() {
-        this.document.defaultView!.location.reload();
+        afterNextRender(() => void this.page.load());
     }
 
     /** The server keeps the choice in a cookie, and gives the page again in that language */

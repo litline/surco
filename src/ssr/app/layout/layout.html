@@ -9,6 +9,22 @@
             <p class="layout__offline" role="status">
                 <ll-icon size="18">wifi_off</ll-icon> {{ 'offline.text' | transloco }}
             </p>
+        } @else if (page.news()) {
+            <div class="layout__news" role="status">
+                <span>{{ 'updated.text' | transloco }}</span>
+                <button ll-button="text" size="sm" type="button" (click)="page.reload()">
+                    {{ 'updated.reload' | transloco }}
+                </button>
+                <button
+                    ll-icon-button="text"
+                    size="sm"
+                    type="button"
+                    [attr.aria-label]="'installers.later' | transloco"
+                    (click)="page.dismiss()"
+                >
+                    <ll-icon>close</ll-icon>
+                </button>
+            </div>
         } @else if (installers.news(); as news) {
             @if (news.length) {
                 <div class="layout__news" role="status">
@@ -63,7 +79,7 @@
                         <a ll-button="filled" size="lg" href="/auth/login" (click)="enter()">
                             <ll-icon>login</ll-icon> {{ 'welcome.enter' | transloco }}
                         </a>
-                        @if (!app && installers.all().length) {
+                        @if (!app && !web.installed() && (installers.all().length || web.way())) {
                             <section class="gate__app">
                                 <h2 class="ll-title-md">{{ 'installers.title' | transloco }}</h2>
                                 <p class="ll-body-sm surco-muted">{{ 'installers.text' | transloco }}</p>

@@ -10,7 +10,7 @@ describe('appFiles', () => {
     beforeEach(() => {
         folder = mkdtempSync(join(tmpdir(), 'surco-app-'));
         mkdirSync(join(folder, 'media'));
-        ['main.js', 'media/font.woff2', 'sw.js', 'social-es.png', 'index.csr.html'].forEach((path) =>
+        ['main.js', 'media/font.woff2', 'sw.js', 'social-es.png', 'install-phone-es.webp', 'index.csr.html'].forEach((path) =>
             writeFileSync(join(folder, path), path),
         );
     });

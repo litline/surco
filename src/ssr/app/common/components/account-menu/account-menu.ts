@@ -1,4 +1,4 @@
-import { Component, ElementRef, inject, output, viewChild } from '@angular/core';
+import { Component, computed, ElementRef, inject, output, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -13,6 +13,7 @@ import { DeviceStore } from '../../../device/device.store';
 import { isApp } from '../../../native/is-app.function';
 
 import { FeedbackService } from '../../services/feedback.service';
+import { WebApp } from '../../services/web-app.service';
 import { InstallersStore } from '../../stores/installers.store';
 import { SessionStore } from '../../stores/session.store';
 import { GetAppDialog } from '../get-app/get-app-dialog';
@@ -52,7 +53,7 @@ const PATIENCE = 3000;
                             <ll-icon>group</ll-icon> {{ 'admin.title' | transloco }}
                         </a>
                     }
-                    @if (!app && installers.all().length) {
+                    @if (offers()) {
                         <button ll-menu-item type="button" (triggered)="getApp()">
                             <ll-icon>download</ll-icon> {{ 'installers.get' | transloco }}
                         </button>
@@ -76,6 +77,16 @@ export class AccountMenu {
     protected readonly app = isApp();
     protected readonly installers = inject(InstallersStore);
     protected readonly session = inject(SessionStore);
+    protected readonly web = inject(WebApp);
+
+    /** Installed from the browser, only what this device can change it for */
+    protected readonly offers = computed(
+        () =>
+            !this.app &&
+            (this.web.installed()
+                ? !!this.installers.recommended()
+                : !!this.installers.all().length || !!this.web.way()),
+    );
 
     private readonly device = inject(DeviceStore);
     private readonly dialog = inject(LlDialog);

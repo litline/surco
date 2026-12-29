@@ -115,6 +115,47 @@ describe('PlayerStore', () => {
         expect(player.playing()).toBe(true);
     });
 
+    it('should prepare both sounds with the first thing that is pressed, as Safari asks', async () => {
+        const loads = audios.map((audio) => vi.spyOn(audio, 'load'));
+        document.body.click();
+        document.body.click();
+        expect(loads.map(({ mock }) => mock.calls.length)).toStrictEqual([1, 1]);
+
+        // Something already plays: that would stop it
+        await begin();
+        player.play([ONE]);
+        await settle();
+        document.body.click();
+        expect(heard().src).toBe('/audio/one');
+    });
+
+    it('should load the song again when coming back to the web app of an iPhone, which loses its sound', async () => {
+        Object.defineProperty(navigator, 'standalone', { value: true, configurable: true });
+        await begin();
+        player.play([ONE, TWO]);
+        await settle();
+        const audio = heard();
+        const load = vi.spyOn(audio, 'load');
+        audio.opens(100);
+        audio.reaches(40);
+
+        // It goes on playing: it has not lost anything
+        document.dispatchEvent(new Event('visibilitychange'));
+        player.toggle();
+        player.toggle();
+        await settle();
+        expect(load).not.toHaveBeenCalled();
+
+        player.pause();
+        document.dispatchEvent(new Event('visibilitychange'));
+        player.toggle();
+        await settle();
+        expect(load).toHaveBeenCalledTimes(1);
+        expect(audio.currentTime).toBe(40);
+        expect(player.playing()).toBe(true);
+        delete (navigator as { standalone?: boolean }).standalone;
+    });
+
     it('should start the next one before the end in Android, which takes the network from who is silent', async () => {
         await begin('Mozilla/5.0 (Linux; Android 14)');
         player.play([ONE, TWO]);

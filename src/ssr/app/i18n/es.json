@@ -575,10 +575,14 @@
         "restore": "Restaurar el tamaño",
         "close": "Cerrar la ventana"
     },
+    "updated": {
+        "text": "Hay una versión nueva de Surco.",
+        "reload": "Recargar"
+    },
     "installers": {
         "title": "La aplicación",
-        "text": "En su propia ventana. En Android, también con controles en la pantalla de bloqueo.",
-        "get": "Descargar la aplicación",
+        "text": "En su propia ventana. La que se descarga para Android trae también widgets y Android Auto.",
+        "get": "Instalar la aplicación",
         "newer": "Hay una versión nueva: {{ version }}",
         "later": "Ahora no",
         "download": "Descargar",
@@ -587,7 +591,21 @@
         "exe": "Windows",
         "deb": "Linux (.deb)",
         "AppImage": "Linux (AppImage)",
-        "apk": "Android"
+        "apk": "Android (desde la 14)",
+        "web": {
+            "button": "Instalar desde el navegador",
+            "text": "Se abre en su propia ventana, sin descargar ningún archivo.",
+            "iphone": {
+                "share": "Pulsa Compartir. Si no lo ves, está en el menú «…».",
+                "add": "Elige «Añadir a pantalla de inicio»."
+            },
+            "mac": {
+                "menu": "En Safari, abre el menú «Archivo».",
+                "add": "Elige «Añadir al Dock»."
+            },
+            "menu": "Se instala desde el menú del navegador, en «Instalar aplicación» o «Añadir a pantalla de inicio».",
+            "enter": "Ábrela desde ahí y entra otra vez."
+        }
     },
     "mine": {
         "title": "Tuyo",

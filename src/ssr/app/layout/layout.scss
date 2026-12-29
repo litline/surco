@@ -8,7 +8,10 @@
 .layout {
     display: flex;
     flex-direction: column;
+    box-sizing: border-box;
     height: 100dvh;
+    /* What an iPhone covers: its line at the bottom and, on its side, the camera */
+    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 
 /* It is not a problem of anybody: it only says why there is less, or that there is something new */
@@ -79,7 +82,6 @@
 /* The menu of a phone is at the bottom, and what is playing goes over it */
 @media (max-width: 767px) {
     .layout {
-        box-sizing: border-box;
         padding-bottom: var(--surco-bottom);
     }
 }

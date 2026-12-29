@@ -32,7 +32,9 @@ import { currentUrl } from '@common/functions/current-url.function';
 import { screenScroll } from '@common/functions/screen-scroll.function';
 import { APP_VERSION } from '@common/providers/app-version.provider';
 import { AppWindow } from '@common/services/app-window.service';
+import { WebApp } from '@common/services/web-app.service';
 import { InstallersStore } from '@common/stores/installers.store';
+import { PageVersionStore } from '@common/stores/page-version.store';
 import { SessionStore } from '@common/stores/session.store';
 
 import { DownloadsStore } from '../device/downloads.store';
@@ -77,9 +79,11 @@ export class Layout {
 
     protected readonly frame = inject(AppWindow);
     protected readonly installers = inject(InstallersStore);
+    protected readonly page = inject(PageVersionStore);
     protected readonly player = inject(PlayerStore);
     protected readonly session = inject(SessionStore);
     protected readonly version = inject(APP_VERSION);
+    protected readonly web = inject(WebApp);
     protected readonly app = isApp();
     /** The app opens the browser of the user, and enters by itself when it ends there */
     protected readonly waiting = signal(false);
@@ -100,6 +104,8 @@ export class Layout {
         afterNextRender(() => {
             this.drawn.set(true);
             void this.installers.watch();
+            this.page.watch();
+            this.web.start();
         });
         const place = screenScroll(() => this.content()?.nativeElement.scrollTop ?? 0);
 

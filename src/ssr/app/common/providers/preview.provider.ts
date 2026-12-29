@@ -1,4 +1,4 @@
-import { EnvironmentProviders, inject, provideAppInitializer } from '@angular/core';
+import { DOCUMENT, EnvironmentProviders, inject, provideAppInitializer } from '@angular/core';
 import { Meta } from '@angular/platform-browser';
 
 import { TranslocoService } from '@jsverse/transloco';
@@ -18,6 +18,7 @@ const LOCALES = { es: 'es_ES', en: 'en_US' };
 export function providePreview(): EnvironmentProviders {
     return provideAppInitializer(async () => {
         const language = inject(APP_LANGUAGE);
+        const document = inject(DOCUMENT);
         const meta = inject(Meta);
         const transloco = inject(TranslocoService);
         const { publicUrl } = new EnvironmentService();
@@ -25,6 +26,11 @@ export function providePreview(): EnvironmentProviders {
         await firstValueFrom(transloco.load(language));
         const title = transloco.translate('preview.title', {}, language);
         const description = transloco.translate('preview.text', {}, language);
+
+        // What the browser says of Surco when it installs it
+        if (language !== 'es') {
+            document.querySelector('link[rel=manifest]')?.setAttribute('href', `surco-${language}.webmanifest`);
+        }
 
         meta.updateTag({ name: 'description', content: description });
         Object.entries({

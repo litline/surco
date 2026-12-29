@@ -54,20 +54,20 @@
         <h2 class="ll-title-md">{{ 'settings.versions.title' | transloco }}</h2>
         <dl class="versions ll-body-md">
             <dt class="surco-muted">{{ 'settings.versions.page' | transloco }}</dt>
-            <dd class="ll-tabular">{{ version }}</dd>
-            @if (server() !== '') {
+            <dd class="ll-tabular">{{ page.page }}</dd>
+            @if (page.server() !== '') {
                 <dt class="surco-muted">{{ 'settings.versions.server' | transloco }}</dt>
-                <dd class="ll-tabular">{{ server() ?? ('settings.versions.silent' | transloco) }}</dd>
+                <dd class="ll-tabular">{{ page.server() ?? ('settings.versions.silent' | transloco) }}</dd>
             }
             @if (installers.installed() !== undefined) {
                 <dt class="surco-muted">{{ 'settings.versions.app' | transloco }}</dt>
                 <dd class="ll-tabular">{{ installers.installed() || ('settings.versions.unknown' | transloco) }}</dd>
             }
         </dl>
-        @if (old()) {
+        @if (page.old()) {
             <ll-alert color="warning" icon="sync">
                 {{ 'settings.versions.old' | transloco }}
-                <button llAlertAction ll-button="text" size="sm" type="button" (click)="reload()">
+                <button llAlertAction ll-button="text" size="sm" type="button" (click)="page.reload()">
                     {{ 'settings.versions.reload' | transloco }}
                 </button>
             </ll-alert>
